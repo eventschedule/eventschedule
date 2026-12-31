@@ -19,6 +19,7 @@ use App\Services\Accounts\SignupCodes;
 use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\PageDesign;
+use App\Services\Install\ReadySchema;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
@@ -341,7 +342,8 @@ class RegisteredUserController extends Controller
     /**
      * Run the next slice of a fresh install's migrations, for the setup wizard (issue #133).
      *
-     * A fresh install has close to four hundred migrations. Run in the one request that also
+     * A fresh install has some four hundred migrations, or, on an empty database, the hundred and
+     * forty tables they make (ReadySchema). Run in the one request that also
      * creates the account, they took 23 seconds on a fast local MySQL and longer on a shared
      * host, where the web server's FastCGI or proxy timeout (often 30 to 60 seconds) cut the
      * request off: a 500 with nothing in the log, because the worker was killed, and no .env,
@@ -371,9 +373,20 @@ class RegisteredUserController extends Controller
         try {
             $migrator = app('migrator');
             $files = $migrator->getMigrationFiles(array_merge($migrator->paths(), [database_path('migrations')]));
-            $ran = $migrator->repositoryExists() ? $migrator->getRepository()->getRan() : [];
-            $pending = array_values(array_diff(array_keys($files), $ran));
             $started = microtime(true);
+
+            if (! $migrator->repositoryExists()) {
+                $migrator->getRepository()->createRepository();
+            }
+
+            // Every table in one go, on a database that has none; the loop below runs what is newer.
+            $tables = new ReadySchema(DB::connection());
+
+            if ($tables->load(self::SETUP_MIGRATION_SECONDS, wait: 5) === false) {
+                return response()->json(['done' => false, 'migrated' => $tables->progress()[0], 'total' => count($files)]);
+            }
+
+            $pending = array_values(array_diff(array_keys($files), $migrator->getRepository()->getRan()));
 
             while ($pending !== [] && microtime(true) - $started < self::SETUP_MIGRATION_SECONDS) {
                 Artisan::call('migrate', [

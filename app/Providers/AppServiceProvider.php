@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\MigrateCommand;
 use App\Http\Controllers\Api\SelfhostSupportController;
 use App\Http\Middleware\StartSession;
 use App\Listeners\MarkRealtimeAdminVisits;
@@ -45,6 +46,7 @@ use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Database\Console\Migrations\MigrateCommand as LaravelMigrateCommand;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Illuminate\Session\SessionManager;
@@ -103,6 +105,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend(\Illuminate\Cache\RateLimiter::class, function ($limiter) {
             return RetryingRateLimiter::wrap($limiter);
         });
+
+        // `migrate` on an empty database makes the tables of a new install in one go. Extended for the
+        // same reason: MigrationServiceProvider is deferred.
+        $this->app->extend(LaravelMigrateCommand::class, fn ($command, $app) => MigrateCommand::wrap($command, $app['events']));
 
         $this->callAfterResolving('translator', function ($translator) {
             $translator->getLoader()->addPath(config('app.lang_overrides_path'));

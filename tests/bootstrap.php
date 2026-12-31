@@ -47,6 +47,7 @@ foreach ([
     'APPLE_WALLET_TEAM_ID',
     'APPLE_WALLET_CERTIFICATE',
     'ADMIN_REQUIRE_2FA',
+    'DB_READY_SCHEMA',
 ] as $pinned) {
     if (array_key_exists($pinned, $_ENV)) {
         $_SERVER[$pinned] = $_ENV[$pinned];

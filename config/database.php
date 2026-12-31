@@ -129,6 +129,14 @@ return [
     ],
 
     /*
+    | On the empty database of a new install, `migrate` makes all the tables in one go from
+    | database/schema/new-install.php and runs only the migrations newer than that file
+    | (App\Services\Install\ReadySchema). Off, it runs every migration one by one. No other
+    | database is touched by it either way.
+    */
+    'ready_schema' => env('DB_READY_SCHEMA', true),
+
+    /*
     |--------------------------------------------------------------------------
     | Redis Databases
     |--------------------------------------------------------------------------

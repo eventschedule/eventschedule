@@ -189,6 +189,11 @@
         <env name="APPLE_WALLET_PASS_TYPE_ID" value="" force="true"/>
         <env name="APPLE_WALLET_TEAM_ID" value="" force="true"/>
         <env name="APPLE_WALLET_CERTIFICATE" value="" force="true"/>
+        <!-- The suite builds its schema from the migrations, one by one, on every run: it is where a
+             migration that does not run is seen. The ready-made tables a new install starts with
+             (App\Services\Install\ReadySchema) are held to them by ReadySchemaTest, and Dusk's
+             database is made from them. -->
+        <env name="DB_READY_SCHEMA" value="false" force="true"/>
         <!-- Hosted admins must use two-factor authentication (auth.admin_requires_two_factor).
              Off here so admin tests need no 2FA fixture; AdminTwoFactorRequiredTest turns it on. -->
         <env name="ADMIN_REQUIRE_2FA" value="false" force="true"/>
