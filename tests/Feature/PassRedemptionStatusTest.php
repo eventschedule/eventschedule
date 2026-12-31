@@ -8,6 +8,7 @@ use App\Services\Ticketing\PassRedemptionService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ChangesDuringAWait;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class PassRedemptionStatusTest extends TestCase
 {
+    use ChangesDuringAWait;
     use CreatesScheduleData;
     use RefreshDatabase;
 
@@ -62,6 +64,20 @@ class PassRedemptionStatusTest extends TestCase
         $this->assertSame(__($messageKey), $result->error ?? null);
         $this->assertFalse(property_exists($result, 'pass_status'), 'a refused sale never reaches the pass checks');
         $this->assertSame([], $this->usages($sale), "a {$status} pass must not record a visit");
+    }
+
+    /** A pass being refunded holds its line until that is stored, and the scan of it waits. */
+    public function test_a_pass_refunded_while_the_scan_waited_admits_nobody(): void
+    {
+        [$event, $sale] = $this->passSale('paid');
+        $this->whileWaitingFor('sale(?:s|_tickets)', fn () => Sale::whereKey($sale->id)->update(['status' => 'refunded']));
+
+        $result = $this->redeem($sale->fresh(), $event);
+
+        $this->assertTrue($this->changed, 'fixture: the scan waited');
+        $this->assertSame(__('messages.this_ticket_is_refunded'), $result->error ?? null);
+        $this->assertFalse(property_exists($result, 'pass_status'));
+        $this->assertSame([], $this->usages($sale));
     }
 
     public function test_an_unknown_status_is_refused_as_not_valid(): void

@@ -10,6 +10,7 @@ use App\Models\Ticket;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Occurrences;
 use App\Services\Outbound\WebhookService;
+use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,11 +38,6 @@ class PassRedemptionService
         $passSaleTicket = $sale->saleTickets->first(fn ($st) => $st->ticket?->is_pass);
         $ticket = $passSaleTicket?->ticket;
 
-        $data = new \stdClass;
-        $data->is_pass = true;
-        $data->attendee = $sale->name;
-        $data->event = $scanningEvent->name;
-
         // Payment problems are the only hard errors (red); a valid pass must
         // never read as fraud. The same allowlist as a single ticket: this used to refuse only
         // unpaid, cancelled and refunded, so an expired sale (a checkout that lapsed unpaid - not
@@ -52,16 +48,14 @@ class PassRedemptionService
         // carry an installment plan. TicketCheckoutController's checkout, the only createPlan() caller,
         // refuses installments when any ticket in the order is a pass.
         if ($error = $sale->scanRefusalMessage()) {
-            $data->error = $error;
-
-            return $data;
+            return $this->refusal($sale, $scanningEvent, $error);
         }
 
         if (! $ticket || ! $passSaleTicket) {
-            $data->error = __('messages.this_ticket_is_not_valid');
-
-            return $data;
+            return $this->refusal($sale, $scanningEvent, __('messages.this_ticket_is_not_valid'));
         }
+
+        $data = $this->whose($sale, $scanningEvent);
 
         // Coverage resolves within the pass's own schedule (cross-tenant safe). creator_role_id is
         // nullable, so fall back to the first schedule listing the home event - Ticket::covers()
@@ -89,8 +83,19 @@ class PassRedemptionService
 
         // The pass_usages read-modify-write must be atomic against concurrent
         // book()/cancel()/scan, which also mutate the array. Do it under a row lock
-        // and re-read the latest array (mirrors PassBookingService::book/cancel).
-        $data = DB::transaction(fn () => $this->recordVisit($passSaleTicket, $ticket, $at, $data));
+        // and re-read the latest array (mirrors PassBookingService::book/cancel). The sale first,
+        // as a refund takes them: a scan that waited for one is of a pass nobody holds any more.
+        // Each try answers on a copy of what is known of the pass, so a lost one leaves nothing.
+        $refused = null;
+        $data = DB::transaction(function () use ($sale, $passSaleTicket, $ticket, $at, $data, &$refused) {
+            $refused = Sale::sharedLock()->find($sale->id)?->scanRefusalMessage();
+
+            return $refused ? $data : $this->recordVisit($passSaleTicket, $ticket, $at, clone $data);
+        }, LostTransaction::TRIES);
+
+        if ($refused) {
+            return $this->refusal($sale, $scanningEvent, $refused);
+        }
 
         // Dispatch outside the transaction so the lock isn't held during delivery.
         if ($data->pass_status === 'valid') {
@@ -99,6 +104,25 @@ class PassRedemptionService
                 'scanned_event_date' => $today,
             ]);
         }
+
+        return $data;
+    }
+
+    /** Whose pass it is and where it was scanned, which every answer says. */
+    private function whose(Sale $sale, Event $scanningEvent): \stdClass
+    {
+        $data = new \stdClass;
+        $data->is_pass = true;
+        $data->attendee = $sale->name;
+        $data->event = $scanningEvent->name;
+
+        return $data;
+    }
+
+    private function refusal(Sale $sale, Event $scanningEvent, string $error): \stdClass
+    {
+        $data = $this->whose($sale, $scanningEvent);
+        $data->error = $error;
 
         return $data;
     }
