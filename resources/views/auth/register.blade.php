@@ -2155,7 +2155,7 @@
         </div>
         @endif
 
-        @if (! config('app.hosted'))
+        @if (\App\Services\ErrorReporting\ErrorReportConsent::isAsked())
         <div class="mt-4">
             <div class="relative flex items-start">
                 <div class="flex h-6 items-center">

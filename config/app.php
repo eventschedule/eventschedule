@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ErrorReporting\ErrorReportConsent;
 use App\Support\Nexus;
 
 return [
@@ -103,7 +104,7 @@ return [
     // opted in with REPORT_ERRORS. Any other install, a selfhosted SaaS running IS_HOSTED among
     // them, reports nowhere unless it names its own SENTRY_BROWSER_DSN: its visitors' errors are
     // not ours to receive (self-hosting terms, "what crosses the line").
-    'sentry_browser_dsn' => env('SENTRY_BROWSER_DSN') ?: ((Nexus::claimed(env('IS_NEXUS', false), env('APP_URL')) || env('REPORT_ERRORS', false))
+    'sentry_browser_dsn' => env('SENTRY_BROWSER_DSN') ?: ((Nexus::claimed(env('IS_NEXUS', false), env('APP_URL')) || ErrorReportConsent::given(env('REPORT_ERRORS')))
         ? 'https://4e1b2792b5e03ba740d7231f4573057c@o4509513336291328.ingest.us.sentry.io/4509513340289024'
         : null),
     'sentry_js_dsn' => env('SENTRY_JS_DSN'),
@@ -112,7 +113,8 @@ return [
     // Selfhost only: lift the single-user restriction so visitors can create accounts.
     // Hosted installs always allow registration. See public_registration_enabled().
     'allow_registration' => (bool) env('ALLOW_REGISTRATION', false),
-    'report_errors' => (bool) env('REPORT_ERRORS', false),
+    'report_errors' => ErrorReportConsent::given(env('REPORT_ERRORS')),
+    'report_errors_said' => ErrorReportConsent::isSaid(env('REPORT_ERRORS')),
     'is_testing' => (bool) env('APP_TESTING', false),
 
     // Force the cookie consent banner on even when nothing else needs it. The banner

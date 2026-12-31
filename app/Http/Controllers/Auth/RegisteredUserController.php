@@ -16,6 +16,7 @@ use App\Rules\NotBlocklisted;
 use App\Rules\ValidTurnstile;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SignupCodes;
+use App\Services\ErrorReporting\ErrorReportConsent;
 use App\Services\Events\FlyerPage;
 use App\Services\GuestPages\Aurora;
 use App\Services\GuestPages\PageDesign;
@@ -480,6 +481,8 @@ class RegisteredUserController extends Controller
             $this->checkEmailedCode($request);
         }
 
+        $reportsErrors = $request->boolean('report_errors') && ErrorReportConsent::isAsked();
+
         $user = $registerUser->handle(new RegisterUserInput(
             name: $request->input('name'),
             email: $request->input('email'),
@@ -494,6 +497,9 @@ class RegisteredUserController extends Controller
         ));
         // Only now: a sign-up that was refused is tried again with it.
         SignupVisit::forget();
+        if ($reportsErrors) {
+            ErrorReportConsent::give();
+        }
 
         return $this->signupRedirect($request, post_signup_redirect_url($user));
     }

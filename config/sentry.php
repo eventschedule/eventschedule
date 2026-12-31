@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ErrorReporting\ErrorReportConsent;
 use App\Utils\SentryScrubber;
 
 /**
@@ -10,7 +11,7 @@ use App\Utils\SentryScrubber;
 return [
 
     // @see https://docs.sentry.io/product/sentry-basics/dsn-explainer/
-    'dsn' => (env('IS_HOSTED') == 'true') ? env('SENTRY_LARAVEL_DSN') : (env('REPORT_ERRORS') == 'true' ? 'https://c6f339257da6ad750784f9e918e824b6@o4509513336291328.ingest.us.sentry.io/4509513337012224' : null),
+    'dsn' => (env('IS_HOSTED') == 'true') ? env('SENTRY_LARAVEL_DSN') : (ErrorReportConsent::given(env('REPORT_ERRORS')) ? 'https://c6f339257da6ad750784f9e918e824b6@o4509513336291328.ingest.us.sentry.io/4509513337012224' : null),
 
     // @see https://spotlightjs.com/
     // 'spotlight' => env('SENTRY_SPOTLIGHT', false),

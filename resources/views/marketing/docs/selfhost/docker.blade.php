@@ -156,6 +156,7 @@ docker compose ps</code></pre>
         <p class="text-gray-600 dark:text-gray-300 mb-4">The app container waits for the database, runs the migrations and starts. Follow it with <code class="doc-inline-code">docker compose logs -f app</code> if it takes a while.</p>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">Then open <code class="doc-inline-code">http://localhost:8080/sign_up</code> and create your account. The first account on the install becomes its admin, whether it is made with a password or with Google or Facebook sign-in, and public sign-up closes once it exists: you add people from a schedule's Team tab, or reopen sign-up with <code class="doc-inline-code">ALLOW_REGISTRATION=true</code> in <code class="doc-inline-code">.env</code>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Crash reports to the developers stay off unless you tick <span class="font-semibold text-gray-900 dark:text-white">Report errors to the developers</span> on that page. The answer is kept in the storage volume; to change it later, set <code class="doc-inline-code">REPORT_ERRORS</code> to <code class="doc-inline-code">true</code> or <code class="doc-inline-code">false</code> in the container's environment.</p>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">No setup wizard</div>

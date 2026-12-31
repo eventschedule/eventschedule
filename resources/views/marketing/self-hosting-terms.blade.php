@@ -283,7 +283,7 @@
 
         // THE LINE. Left column: what lives on the operator's own
         // infrastructure. Right column: what Event Schedule sees. Backed by
-        // config/sentry.php (a null DSN unless REPORT_ERRORS is true),
+        // config/sentry.php (a null DSN unless REPORT_ERRORS is true, or the box was ticked at sign-up where nothing is set: ErrorReportConsent),
         // config/self-update.php (release checks against the public GitHub
         // repository), FederationService::isEnabled() (off until an admin sets
         // federation_enabled at /admin/settings), and the standard Laravel
@@ -296,7 +296,7 @@
             ['Payments', 'Your own Stripe or PayPal account, and your own payouts', 'No platform fee, no access'],
             ['Outgoing email', 'Your mail server, configured in your .env', 'Not routed through us'],
             ['AI features', 'Your own provider API key, read from your .env', 'Not proxied by us'],
-            ['Crash reports', 'Off unless you set REPORT_ERRORS=true', 'Received only if you opt in'],
+            ['Crash reports', 'Off unless you tick Report errors at sign-up or set REPORT_ERRORS=true', 'Received only if you opt in'],
             ['Update checks', 'Your instance asks GitHub for the newest release', 'Nothing, that request goes to GitHub'],
             ['Public listings', 'Federation stays off until an admin turns it on', 'Public event details and your site\'s address, name and contact email, if you opt in'],
             ['Translation edits', 'Interface wording an admin changes', 'Only edits an admin shares'],
@@ -310,7 +310,7 @@
             [
                 'label' => 'Off by default',
                 'title' => 'Crash reports',
-                'body' => 'Error reporting is off out of the box. Until REPORT_ERRORS is set to true there is no reporting endpoint configured at all, so nothing is sent when something breaks. Turned on, it sends the server\'s errors and the errors your visitors\' browsers hit to Event Schedule\'s Sentry project: the error, the browser and the IP address it connects from, and the page address with its query string and its ticket and unsubscribe secrets removed and email addresses masked. Never form contents. An install that sets IS_HOSTED to run its own hosted service reports nowhere either, unless it sets REPORT_ERRORS or names its own project in SENTRY_BROWSER_DSN.',
+                'body' => 'Error reporting is off out of the box. Until you tick Report errors at sign-up or set REPORT_ERRORS to true there is no reporting endpoint configured at all, so nothing is sent when something breaks. Turned on, it sends the server\'s errors and the errors your visitors\' browsers hit to Event Schedule\'s Sentry project: the error, the browser and the IP address it connects from, and the page address with its query string and its ticket and unsubscribe secrets removed and email addresses masked. Never form contents. An install that sets IS_HOSTED to run its own hosted service reports nowhere either, unless it sets REPORT_ERRORS or names its own project in SENTRY_BROWSER_DSN.',
             ],
             [
                 'label' => 'Off by default',
