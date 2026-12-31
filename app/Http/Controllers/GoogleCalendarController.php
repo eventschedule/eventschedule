@@ -56,6 +56,10 @@ class GoogleCalendarController extends Controller
      */
     public function redirect(Request $request): RedirectResponse
     {
+        if (! config('services.google.client_id')) {
+            return $this->notConfigured();
+        }
+
         $user = Auth::user();
 
         session()->forget('google_oauth_return');
@@ -91,6 +95,13 @@ class GoogleCalendarController extends Controller
         }
 
         return redirect($authUrl);
+    }
+
+    /** An install with no Google keys: Google's client throws before there is an address to go to. */
+    private function notConfigured(): RedirectResponse
+    {
+        return redirect()->to(route('profile.edit').'#section-google-calendar')
+            ->with('error', __('messages.google_not_configured'));
     }
 
     private function hasSyncedSchedule($user): bool
@@ -200,6 +211,10 @@ class GoogleCalendarController extends Controller
      */
     public function reauthorize(): RedirectResponse
     {
+        if (! config('services.google.client_id')) {
+            return $this->notConfigured();
+        }
+
         $user = Auth::user();
 
         if (! $user->google_token) {

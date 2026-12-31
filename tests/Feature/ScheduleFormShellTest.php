@@ -395,6 +395,7 @@ class ScheduleFormShellTest extends TestCase
     /** The final pass over each panel: what it changed, pinned where a browser is not needed to see it. */
     public function test_lists_are_one_line_each_and_long_panes_are_in_named_groups(): void
     {
+        config(['services.google.client_id' => 'test-client']);
         [, , $html] = $this->talentForm();
 
         // A category is a row of its list, as a sub-schedule is: it was a card of three stacked fields.

@@ -1891,6 +1891,7 @@ return [
     'set_password' => 'Setează Parola',
     'google_settings' => 'Setări Google',
     'google_settings_description' => 'Administrează conexiunile contului Google și calendarului.',
+    'google_not_configured' => 'Google nu este configurat pe acest server.',
     'google_account' => 'Cont Google',
     'google_account_description' => 'Conectează contul Google pentru a te autentifica cu Google.',
     'google_account_connected' => 'Cont Google Conectat',

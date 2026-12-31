@@ -7,6 +7,11 @@
     {{-- Two separate connections with Google, each on its own line: signing in with it, and
          letting schedules sync with its calendar. --}}
     <div class="form-kit-fields space-y-6 {{ is_demo_mode() ? 'opacity-50 pointer-events-none' : '' }}">
+        @if (! config('services.google.client_id'))
+        @include('profile.partials.not-configured', ['notConfiguredText' => __('messages.google_not_configured'), 'notConfiguredGuide' => '/docs/selfhost/google-calendar'])
+        @endif
+
+        @if (config('services.google.client_id') || auth()->user()->google_oauth_id)
         <div>
             <p class="event-group-label">{{ __('messages.google_account') }}</p>
             {{-- The invitation to connect is for somebody who has not. --}}
@@ -40,7 +45,9 @@
                 </x-google-button>
             @endif
         </div>
+        @endif
 
+        @if (config('services.google.client_id') || auth()->user()->google_token)
         <div>
             <p class="event-group-label">{{ __('messages.google_calendar_integration') }}</p>
             @unless (auth()->user()->google_token)
@@ -67,5 +74,6 @@
                 </x-google-button>
             @endif
         </div>
+        @endif
     </div>
 </section>

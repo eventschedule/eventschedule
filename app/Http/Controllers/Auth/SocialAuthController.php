@@ -475,6 +475,12 @@ class SocialAuthController extends Controller
      */
     public function redirectToGoogleConnect(): RedirectResponse
     {
+        // Without the keys, Google's own page answered "invalid request".
+        if (! config('services.google.client_id')) {
+            return redirect()->to(route('profile.edit').'#section-google-calendar')
+                ->with('error', __('messages.google_not_configured'));
+        }
+
         return $this->redirectForReauth('google', 'auth.google.connect.callback');
     }
 

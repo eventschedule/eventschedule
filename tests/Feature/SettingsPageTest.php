@@ -29,9 +29,11 @@ class SettingsPageTest extends TestCase
     {
         parent::setUp();
         // With an Azure app, so every Integrations row is on the page: without one, hosted shows
-        // no Outlook panel at all (outlook_sync_offered(), held by OutlookPanelsHiddenTest).
+        // no Outlook panel at all (outlook_sync_offered(), held by OutlookPanelsHiddenTest). With
+        // Google's keys for the same reason (GoogleNotConfiguredTest).
         config([
             'app.hosted' => true,
+            'services.google.client_id' => 'test-client',
             'services.microsoft.client_id' => 'test-client',
             'services.microsoft.client_secret' => 'test-secret',
         ]);

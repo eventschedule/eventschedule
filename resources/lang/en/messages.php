@@ -2229,6 +2229,7 @@ return [
     'set_password' => 'Set password',
     'google_settings' => 'Google settings',
     'google_settings_description' => 'Manage your Google account and calendar connections.',
+    'google_not_configured' => 'Google is not configured on this server.',
     'google_account' => 'Google account',
     'google_account_description' => 'Connect your Google account to sign in with Google.',
     'google_account_connected' => 'Google account connected',

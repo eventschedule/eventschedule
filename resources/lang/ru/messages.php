@@ -1945,6 +1945,7 @@ return [
     'set_password' => 'Установить пароль',
     'google_settings' => 'Настройки Google',
     'google_settings_description' => 'Управляйте своей учетной записью Google и подключениями календаря.',
+    'google_not_configured' => 'Google не настроен на этом сервере.',
     'google_account' => 'Аккаунт Google',
     'google_account_description' => 'Подключите свою учетную запись Google, чтобы войти в систему с помощью Google.',
     'google_account_connected' => 'Аккаунт Google подключен',

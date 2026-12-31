@@ -1938,6 +1938,7 @@ return [
     'deletion_feedback_placeholder' => 'Facoltativo: Dicci perché stai eliminando il tuo account...',
     'google_settings' => 'Impostazioni Google',
     'google_settings_description' => 'Gestisci il tuo account Google e le connessioni del calendario.',
+    'google_not_configured' => 'Google non è configurato su questo server.',
     'google_account' => 'Account Google',
     'google_account_description' => 'Collega il tuo account Google per accedere con Google.',
     'google_account_connected' => 'Account Google collegato',

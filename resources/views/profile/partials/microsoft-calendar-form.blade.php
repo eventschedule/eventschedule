@@ -24,15 +24,7 @@
             <p class="event-hint mt-3">{{ __('messages.settings_calendar_sync_per_schedule', ['section' => __('messages.integrations')]) }}</p>
 
         @elseif (! config('services.microsoft.client_id'))
-            <div class="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg flex items-start gap-3">
-                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                </svg>
-                <p class="text-sm text-amber-800 dark:text-amber-200">
-                    {{ __('messages.microsoft_calendar_not_configured') }}
-                    <x-link href="{{ marketing_url('/docs/selfhost/microsoft-calendar') }}" target="_blank">{{ __('messages.learn_more') }}</x-link>
-                </p>
-            </div>
+            @include('profile.partials.not-configured', ['notConfiguredText' => __('messages.microsoft_calendar_not_configured'), 'notConfiguredGuide' => '/docs/selfhost/microsoft-calendar'])
 
         @else
             {{-- The same outline as the Google and Facebook buttons, with Microsoft's own mark. --}}

@@ -5074,7 +5074,7 @@
                                 </div>
                                 @endif
                             </div>
-                            @elseif (! auth()->user()->google_token && auth()->id() === $role->user_id)
+                            @elseif (! auth()->user()->google_token && auth()->id() === $role->user_id && config('services.google.client_id'))
                             {{-- Straight to Google and back to this row, in this tab: the account page in a
                                  new tab lost the owner between two pages. --}}
                             <x-secondary-link href="{{ route('google.calendar.redirect', ['from' => 'settings', 'subdomain' => $role->subdomain]) }}">

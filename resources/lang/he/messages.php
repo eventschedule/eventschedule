@@ -1995,6 +1995,7 @@ return [
     'deletion_feedback_placeholder' => 'אופציונלי: ספר לנו למה אתה מוחק את החשבון שלך...',
     'google_settings' => 'הגדרות גוגל',
     'google_settings_description' => 'נהל את חשבון הגוגל וחיבורי היומן שלך.',
+    'google_not_configured' => 'Google לא מוגדר בשרת זה.',
     'google_account' => 'חשבון גוגל',
     'google_account_description' => 'חבר את חשבון הגוגל שלך כדי להתחבר עם גוגל.',
     'google_account_connected' => 'חשבון גוגל מחובר',

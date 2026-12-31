@@ -1884,6 +1884,7 @@ return [
     'set_password' => 'Määra parool',
     'google_settings' => 'Google\'i seaded',
     'google_settings_description' => 'Hallake oma Google\'i konto ja kalendri ühendusi.',
+    'google_not_configured' => 'Google ei ole selles serveris konfigureeritud.',
     'google_account' => 'Google\'i konto',
     'google_account_description' => 'Google\'iga sisselogimiseks ühendage oma Google\'i konto.',
     'google_account_connected' => 'Google\'i konto on ühendatud',

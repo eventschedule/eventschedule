@@ -1936,6 +1936,7 @@ return [
     'deletion_feedback_placeholder' => 'Optional: Teilen Sie uns mit, warum Sie Ihr Konto löschen...',
     'google_settings' => 'Google-Einstellungen',
     'google_settings_description' => 'Verwalten Sie Ihr Google-Konto und Kalenderverbindungen.',
+    'google_not_configured' => 'Google ist auf diesem Server nicht konfiguriert.',
     'google_account' => 'Google-Konto',
     'google_account_description' => 'Verbinden Sie Ihr Google-Konto, um sich mit Google anzumelden.',
     'google_account_connected' => 'Google-Konto verbunden',

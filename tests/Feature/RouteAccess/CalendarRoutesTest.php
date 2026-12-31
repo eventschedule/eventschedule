@@ -20,7 +20,7 @@ class CalendarRoutesTest extends RouteAccessTestCase
 
     protected function settings(): void
     {
-        config(['queue.default' => 'database']);
+        config(['queue.default' => 'database', 'services.google.client_id' => 'google']);
         $token = ['access_token' => 'new', 'refresh_token' => 'new', 'expires_in' => 3600];
         $all = ['ensureValidToken' => true, 'getAccessToken' => $token, 'syncUserEvents' => ['created' => 0], 'deleteEvent' => true];
 

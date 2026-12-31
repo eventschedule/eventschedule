@@ -1998,6 +1998,7 @@ return [
     'deletion_feedback_placeholder' => 'اختياري: أخبرنا لماذا تحذف حسابك...',
     'google_settings' => 'إعدادات جوجل',
     'google_settings_description' => 'إدارة حساب جوجل واتصالات التقويم الخاصة بك.',
+    'google_not_configured' => 'لم يتم تكوين Google على هذا الخادم.',
     'google_account' => 'حساب جوجل',
     'google_account_description' => 'اربط حساب جوجل الخاص بك لتسجيل الدخول باستخدام جوجل.',
     'google_account_connected' => 'حساب جوجل متصل',

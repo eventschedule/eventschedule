@@ -2229,6 +2229,7 @@ return [
     'set_password' => 'Şifre belirle',
     'google_settings' => 'Google ayarları',
     'google_settings_description' => 'Google hesabınızı ve takvim bağlantılarınızı yönetin.',
+    'google_not_configured' => 'Google bu sunucuda yapılandırılmamış.',
     'google_account' => 'Google hesabı',
     'google_account_description' => 'Google ile giriş yapmak için Google hesabınızı bağlayın.',
     'google_account_connected' => 'Google hesabı bağlandı',

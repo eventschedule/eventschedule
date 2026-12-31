@@ -21,7 +21,7 @@ class PeopleRoutesTest extends RouteAccessTestCase
 {
     protected function settings(): void
     {
-        config(['services.facebook.client_id' => 'fb', 'services.facebook.client_secret' => 'fb']);
+        config(['services.facebook.client_id' => 'fb', 'services.facebook.client_secret' => 'fb', 'services.google.client_id' => 'google']);
     }
 
     protected function furnish(World $world): void

@@ -1938,6 +1938,7 @@ return [
     'deletion_feedback_placeholder' => 'Optioneel: Vertel ons waarom u uw account verwijdert...',
     'google_settings' => 'Google-instellingen',
     'google_settings_description' => 'Beheer uw Google-account en agendaverbindingen.',
+    'google_not_configured' => 'Google is niet geconfigureerd op deze server.',
     'google_account' => 'Google-account',
     'google_account_description' => 'Verbind uw Google-account om in te loggen met Google.',
     'google_account_connected' => 'Google-account verbonden',
