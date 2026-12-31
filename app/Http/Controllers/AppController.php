@@ -134,21 +134,19 @@ class AppController extends Controller
                 '--max-time' => 120,
                 '--tries' => 3,
             ]);
+        } catch (\Throwable $e) {
+            $this->commandFailed('queue:work', $e);
+        }
 
-            // Retry failed jobs. The per-job cap, the cooldown and the per-job error
-            // handling all live in the command, shared with the crontab rail in
-            // routes/console.php, so this rail's one-minute cadence and that rail's
-            // five-minute cadence cannot produce two different retry budgets. Keep the
-            // two callers in sync. The command runs its own queue:work when it actually
-            // pushed something.
+        // Retry failed jobs. The per-job cap, the cooldown and the per-job error handling all
+        // live in the command, shared with the crontab rail in routes/console.php, so this
+        // rail's one-minute cadence and that rail's five-minute cadence cannot produce two
+        // different retry budgets. Keep the two callers in sync. The command runs its own
+        // queue:work when it actually pushed something.
+        try {
             \Artisan::call('app:retry-failed-jobs');
         } catch (\Throwable $e) {
-            // error + report, like every other catch on this rail. This one covers the two
-            // commands that run every single minute, so a persistent failure here is the most
-            // consequential of the lot - and at warning level with no report() it never
-            // reached Sentry at all.
-            \Log::error('Queue processing failed: '.$e->getMessage());
-            report($e);
+            $this->commandFailed('app:retry-failed-jobs', $e);
         }
 
         // The venue map's address lookups: at most four a call, a no-op with no address

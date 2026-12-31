@@ -708,6 +708,7 @@
             },
             "calls": [
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "app:queue-owed-mail [] | translate_data_lock 900",
@@ -817,7 +818,8 @@
                 ]
             },
             "logs": [
-                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command queue:work failed: queue:work broke",
+                "error: Scheduled command app:retry-failed-jobs failed: app:retry-failed-jobs broke",
                 "error: Scheduled command app:place-venues failed: app:place-venues broke",
                 "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
                 "error: Scheduled command app:queue-owed-mail failed: app:queue-owed-mail broke",
@@ -876,7 +878,7 @@
                 "error: Scheduled command app:notify-poll-option-changes failed: app:notify-poll-option-changes broke",
                 "error: Scheduled command app:update-geoip failed: app:update-geoip broke"
             ],
-            "reported": 58,
+            "reported": 59,
             "time_limit": "900"
         },
         "a minute later": {
@@ -886,6 +888,7 @@
             },
             "calls": [
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "calendar:scan-exposures [] | translate_data_lock 900"
@@ -945,12 +948,13 @@
                 ]
             },
             "logs": [
-                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command queue:work failed: queue:work broke",
+                "error: Scheduled command app:retry-failed-jobs failed: app:retry-failed-jobs broke",
                 "error: Scheduled command app:place-venues failed: app:place-venues broke",
                 "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
                 "error: Scheduled command calendar:scan-exposures failed: calendar:scan-exposures broke"
             ],
-            "reported": 4,
+            "reported": 5,
             "time_limit": "900"
         }
     },
@@ -1197,6 +1201,7 @@
             },
             "calls": [
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "app:queue-owed-mail [] | translate_data_lock 900",
@@ -1295,7 +1300,7 @@
                 ]
             },
             "logs": [
-                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command queue:work failed: queue:work broke",
                 "error: Scheduled command app:translate failed: app:translate broke"
             ],
             "reported": 2,
@@ -1308,6 +1313,7 @@
             },
             "calls": [
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "calendar:scan-exposures [] | translate_data_lock 900"
@@ -1367,7 +1373,7 @@
                 ]
             },
             "logs": [
-                "error: Queue processing failed: queue:work broke"
+                "error: Scheduled command queue:work failed: queue:work broke"
             ],
             "reported": 1,
             "time_limit": "900"
@@ -1379,6 +1385,7 @@
             },
             "calls": [
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "app:queue-owed-mail [] | translate_data_lock 900",
@@ -1442,7 +1449,7 @@
                 ]
             },
             "logs": [
-                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command queue:work failed: queue:work broke",
                 "error: Scheduled command app:translate failed: app:translate broke"
             ],
             "reported": 2,
