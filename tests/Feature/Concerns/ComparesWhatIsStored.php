@@ -127,6 +127,8 @@ trait ComparesWhatIsStored
         (fn () => $this->terminatingCallbacks = [])->call($this->app);
 
         fake()->unique(true);
+        // A generator of an earlier test draws a new seed when it is let go, which could come after ours.
+        gc_collect_cycles();
         fake()->seed(1);
     }
 
