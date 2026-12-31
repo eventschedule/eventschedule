@@ -2,9 +2,17 @@
 
 namespace Tests;
 
+use App\Models\CustomDomainSetting;
+use App\Models\LegalDocument;
+use App\Services\Admin\AdminAlertService;
+use App\Services\Growth\ActiveDays;
+use App\Services\Plans\PlatformCurrency;
+use App\Services\Plans\PlatformPricing;
+use App\Services\Scheduler\ScheduledTaskRecorder;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -13,7 +21,12 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Support\QueryGuard;
@@ -33,32 +46,40 @@ abstract class TestCase extends BaseTestCase
 
         parent::setUp();
 
+        // RefreshDatabase makes a manager of its own for the test and tells only the connections it
+        // opens a transaction on. A test that commits for real (connectionsToTransact is empty) and ran
+        // first in its process was left on the one its migrations had used, and what had waited for the
+        // commit of a transaction MySQL ended was then done as well as what the second try asked for.
+        if (method_exists($this, 'connectionsToTransact') && $this->connectionsToTransact() === []) {
+            DB::connection()->setTransactionManager($this->app->make('db.transactions'));
+        }
+
         // Its counts are memoized for the request; tests share a process, so a
         // previous test's totals would otherwise carry over.
-        \App\Services\Admin\AdminAlertService::flush();
+        AdminAlertService::flush();
 
         // Whether its tables exist is memoized per process, and a test may drop one to prove the
         // app survives without it.
-        \App\Services\Growth\ActiveDays::flush();
+        ActiveDays::flush();
 
         // Same reasoning, and the same trap: these two resolve once per process and are NOT
         // reset by RefreshDatabase. A test that config()s an amount or a currency and then
         // asserts on rendered output would silently read whatever an earlier test warmed - so
         // the failure lands in an innocent file and only shows up in some orderings.
-        \App\Services\Plans\PlatformCurrency::flush();
-        \App\Services\Plans\PlatformPricing::flush();
+        PlatformCurrency::flush();
+        PlatformPricing::flush();
 
         // And this one: which legal documents the operator has written, memoized per process. A
         // test that writes one and removes it with a query (no model event, so no flush) left
         // every later test in the run believing /privacy was an operator document, which then
         // rendered as an empty page instead of the built-in policy.
-        \App\Models\LegalDocument::flush();
+        LegalDocument::flush();
 
         // Memoizes whether scheduled_task_runs exists; RefreshDatabase rebuilds the schema under it.
-        \App\Services\Scheduler\ScheduledTaskRecorder::flush();
+        ScheduledTaskRecorder::flush();
 
         // Which schedules made their subdomain the main address, read once per request.
-        \App\Models\CustomDomainSetting::flush();
+        CustomDomainSetting::flush();
 
         // N+1 queries, counted in everything this test runs (tests/Support/QueryGuard.php). The
         // handler only records: its return value is ignored and the relation still loads
@@ -187,7 +208,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return array<string, class-string>
      */
-    private static function commandClasses(\Illuminate\Contracts\Foundation\Application $app): array
+    private static function commandClasses(Application $app): array
     {
         static $classes = null;
 
@@ -201,13 +222,13 @@ abstract class TestCase extends BaseTestCase
     private function countQueries(callable $request, string $label = ''): array
     {
         $this->app->forgetInstance('userRoles');
-        \Illuminate\Support\Facades\Cache::flush();
-        \Illuminate\Support\Facades\Auth::forgetGuards();
+        Cache::flush();
+        Auth::forgetGuards();
 
         $sql = [];
         $total = 0;
         $listening = true;
-        \Illuminate\Support\Facades\DB::listen(function ($query) use (&$sql, &$total, &$listening) {
+        DB::listen(function ($query) use (&$sql, &$total, &$listening) {
             if ($listening) {
                 $total++;
                 $key = QueryGuard::normalize($query->sql);
@@ -279,7 +300,7 @@ abstract class TestCase extends BaseTestCase
         // because the Http factory belongs to one container. Off by default until a whole run with
         // it on has shown which tests still reach out; StrictHttpTest holds the switch.
         if (self::strictHttp()) {
-            \Illuminate\Support\Facades\Http::preventStrayRequests();
+            Http::preventStrayRequests();
         }
 
         // Here and not in setUp(): a test that rebuilds the app mid-body (ForcesEnvironment) gets a
@@ -295,7 +316,7 @@ abstract class TestCase extends BaseTestCase
         $events->listen(RouteMatched::class, fn (RouteMatched $e) => QueryGuard::routeMatched($e->route));
         $events->listen(JobProcessing::class, function (JobProcessing $e): void {
             $name = $e->job->resolveName();
-            $class = \Illuminate\Support\Str::before($name, '@');
+            $class = Str::before($name, '@');
             QueryGuard::push('job', 'job '.$name, class_exists($class) ? QueryGuard::fileOf($class) : null);
         });
         $events->listen(JobProcessed::class, fn () => QueryGuard::popKind('job'));

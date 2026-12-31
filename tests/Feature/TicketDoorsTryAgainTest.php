@@ -6,18 +6,16 @@ use App\Models\SaleRefund;
 use App\Support\AfterCommit;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ComparesWhatIsStored;
 use Tests\Feature\Concerns\SellsASeatedNight;
-use Tests\Support\QueryGuard;
 use Tests\TestCase;
 
 /**
@@ -31,17 +29,12 @@ use Tests\TestCase;
  */
 class TicketDoorsTryAgainTest extends TestCase
 {
+    use ComparesWhatIsStored;
     use RefreshDatabase;
     use SellsASeatedNight;
 
     /** @var list<string> none: see above */
     protected array $connectionsToTransact = [];
-
-    /** @var list<string> the tables that hold rows in a database nobody has used */
-    private array $filled = [];
-
-    /** @var list<string> the tables written to in this round */
-    private array $written = [];
 
     private bool $watching = false;
 
@@ -58,10 +51,7 @@ class TicketDoorsTryAgainTest extends TestCase
 
         config(['app.hosted' => true]);
         Carbon::setTestNow(now()->startOfSecond());
-        $this->filled = array_keys($this->everything());
-        // An earlier test, whose rows were taken back, has used some numbers up.
-        DB::statement('SET SESSION information_schema_stats_expiry = 0');
-        $this->written = array_diff(DB::table('information_schema.tables')->where('table_schema', DB::getDatabaseName())->where('auto_increment', '>', 1)->pluck('TABLE_NAME')->all(), $this->filled);
+        $this->compareWhatIsStored();
         DB::connection()->beforeExecuting(fn (string $sql, array $bindings) => $this->ask($sql, $bindings));
     }
 
@@ -69,15 +59,14 @@ class TicketDoorsTryAgainTest extends TestCase
     {
         $this->loseAt = 0;
         $this->startAgain();
+        $this->randomAgain();
         Carbon::setTestNow();
         parent::tearDown();
     }
 
     private function ask(string $sql, array $bindings): void
     {
-        if (preg_match('/^\s*(?:insert|update|delete)\b(?: ignore)?(?: into| from)? `?(\w+)/i', $sql, $match)) {
-            $this->written[$match[1]] = $match[1];
-        } elseif (! preg_match('/(for update|for share|lock in share mode)$/', $sql)) {
+        if (! preg_match('/^\s*(insert|update|delete)\b|(for update|for share|lock in share mode)$/i', $sql)) {
             return;
         }
 
@@ -86,53 +75,15 @@ class TicketDoorsTryAgainTest extends TestCase
         }
 
         $this->losses--;
-        DB::connection()->getPdo()->exec('ROLLBACK');
-        // MySQL does not hand the numbers of the lost rows out again. Here it does, so that what is
-        // stored can be compared by its values.
-        $this->countFromTheEnd();
-        // Each try is held to the number of its own queries.
-        QueryGuard::push('measure', 'another try');
-
-        $lost = new \PDOException('Deadlock found when trying to get lock; try restarting transaction');
-        $lost->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
-
-        throw new QueryException('mysql', $sql, $bindings, $lost);
-    }
-
-    /** @return array<string, list<string>> every row of every table */
-    private function everything(): array
-    {
-        $rows = [];
-        foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
-            // What is stored encrypted is another string every time.
-            if ($stored = DB::table($table)->get()->map(fn ($row) => preg_replace('/"eyJpdiI6[^"]+"/', '"encrypted"', json_encode((array) $row)))->sort()->values()->all()) {
-                $rows[$table] = $stored;
-            }
-        }
-
-        return $rows;
-    }
-
-    private function countFromTheEnd(): void
-    {
-        foreach ($this->written as $table) {
-            // Through PDO: Laravel would count a statement of the round.
-            DB::connection()->getPdo()->exec("ALTER TABLE `{$table}` AUTO_INCREMENT = 1");
-        }
+        $this->loseTheTransaction($sql, $bindings);
     }
 
     private function startAgain(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (array_diff(array_keys($this->everything()), $this->filled) as $table) {
-            DB::table($table)->delete();
-        }
-        DB::statement('SET FOREIGN_KEY_CHECKS = 1');
-        $this->countFromTheEnd();
-        $this->written = [];
         Cache::flush();
         auth()->forgetGuards();
         $this->flushHeaders()->flushSession();
+        $this->fromTheSameStart();
     }
 
     /**
@@ -146,8 +97,6 @@ class TicketDoorsTryAgainTest extends TestCase
         Http::fake();
         Mail::fake();
         Queue::fake();
-        // The same words in every round: a subdomain, a secret, a key.
-        Str::createRandomStringsUsing(fn (int $length) => str_repeat('x', $length));
         Str::createUuidsUsing(fn () => 'a-uuid');
         $this->putTheNightOnSale();
         $act = $this->through($door);
@@ -157,22 +106,15 @@ class TicketDoorsTryAgainTest extends TestCase
             $act();
         } finally {
             $this->watching = false;
-            Str::createRandomStringsNormally();
             Str::createUuidsNormally();
         }
 
-        return ['rows' => $this->everything(), 'outside' => [
+        return ['rows' => $this->storedRows(), 'outside' => [
             'asked' => Http::recorded()->map(fn ($pair) => $pair[0]->url())->all(),
             'refunds' => $this->stripe->calls,
             'mailed' => array_count_values(array_map(fn ($mail) => $mail::class, [...(fn () => [...$this->mailables, ...$this->queuedMailables])->call(Mail::getFacadeRoot())])),
             'queued' => array_map('count', Queue::pushedJobs()),
         ]];
-    }
-
-    /** @return array<string, list<string>> the rows of the one that the other does not have */
-    private function besides(array $rows, array $others): array
-    {
-        return array_filter(array_map(fn ($table) => array_values(array_diff($rows[$table], $others[$table] ?? [])), array_combine(array_keys($rows), array_keys($rows))));
     }
 
     /** @return array<string, array{0: string}> */
@@ -193,7 +135,7 @@ class TicketDoorsTryAgainTest extends TestCase
             $after = $this->round($door, $at);
             $this->assertSame(0, $this->losses, 'fixture: this side lost');
             $this->assertSame($asIfAlone['outside'], $after['outside'], "a deadlock at row {$at} of {$rows}");
-            $this->assertSame($this->besides($asIfAlone['rows'], $after['rows']), $this->besides($after['rows'], $asIfAlone['rows']), "a deadlock at row {$at} of {$rows}");
+            $this->assertSameStored($asIfAlone['rows'], $after['rows'], "a deadlock at row {$at} of {$rows}");
         }
     }
 
@@ -204,14 +146,14 @@ class TicketDoorsTryAgainTest extends TestCase
         $this->pick(2);
         Mail::fake();
         Queue::fake();
-        $before = $this->everything();
+        $before = $this->storedRows();
         [$this->loseAt, $this->losses, $this->watching] = [3, 3, true];
 
         $this->post(route('event.checkout', ['subdomain' => $this->role->subdomain]), $this->leg($this->event, $this->stalls, 2) + $this->buyer())
             ->assertRedirect()->assertSessionHas('error', __('messages.error'));
 
         $this->assertSame(0, $this->losses, 'fixture: three tries were lost');
-        $this->assertSame($before, $this->everything());
+        $this->assertSame($before, $this->storedRows());
         Mail::assertNothingOutgoing();
         Queue::assertNothingPushed();
     }

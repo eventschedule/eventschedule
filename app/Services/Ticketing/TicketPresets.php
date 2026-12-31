@@ -355,6 +355,8 @@ class TicketPresets
 
         if (! $event->ticket_preset_id || (int) $event->ticket_preset_id === (int) $preset->id) {
             DB::table('events')->where('id', $event->id)->update(['ticket_preset_id' => $preset->id]);
+            $event->ticket_preset_id = $preset->id;
+            $event->syncOriginalAttribute('ticket_preset_id');
         }
 
         return $preset;

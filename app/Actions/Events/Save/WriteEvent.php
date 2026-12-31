@@ -328,6 +328,8 @@ final class WriteEvent
         }
         // Delete removed parts
         $event->parts()->whereNotIn('id', $partIds)->delete();
+        // An API update has read the parts it is laid over, and the webhook would tell those.
+        $event->unsetRelation('parts');
     }
 
     /**

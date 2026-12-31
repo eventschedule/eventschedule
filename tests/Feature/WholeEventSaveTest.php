@@ -32,12 +32,12 @@ use Carbon\Carbon;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Illuminate\Cache\Events\KeyForgotten;
 use Illuminate\Cache\Events\KeyWritten;
-use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Queue\Events\JobQueueing;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -49,8 +49,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\ComparesWhatIsStored;
 use Tests\Feature\Concerns\CreatesScheduleData;
-use Tests\Support\QueryGuard;
 use Tests\TestCase;
 
 /**
@@ -66,6 +66,7 @@ use Tests\TestCase;
  */
 class WholeEventSaveTest extends TestCase
 {
+    use ComparesWhatIsStored;
     use CreatesScheduleData;
     use RefreshDatabase;
 
@@ -139,15 +140,10 @@ class WholeEventSaveTest extends TestCase
 
     private ?string $failed = null;
 
-    /** The write of the save's own transaction at which MySQL ends it, and what becomes of its rows then. */
+    /** The write of the save's own transaction at which MySQL ends it. */
     private int $loseAt = 0;
 
     private int $locked = 0;
-
-    private ?\Closure $onDeadlock = null;
-
-    /** @var list<string> the tables that hold rows in a database nobody has used */
-    private array $filled = [];
 
     private ?string $full = null;
 
@@ -159,10 +155,12 @@ class WholeEventSaveTest extends TestCase
     {
         parent::setUp();
 
-        $this->filled = $this->connectionsToTransact() === [] ? array_keys($this->everything()['rows']) : [];
         $this->start = now()->startOfSecond();
         Carbon::setTestNow($this->start);
         $this->watchTheDisk();
+        if ($this->connectionsToTransact() === []) {
+            $this->compareWhatIsStored();
+        }
         $this->watchTheRows();
         $this->watchTheOutside();
         // Made from a stored picture, and a translation of the whole event: both wait for the queue.
@@ -174,7 +172,8 @@ class WholeEventSaveTest extends TestCase
         GeminiClient::fakeResponses(null);
         @unlink(storage_path('app/temp/whole_save_flyer.png'));
         if ($this->connectionsToTransact() === []) {
-            $this->clearTheTables();
+            $this->fromTheSameStart();
+            $this->randomAgain();
         }
 
         parent::tearDown();
@@ -185,11 +184,7 @@ class WholeEventSaveTest extends TestCase
     {
         DB::connection()->beforeExecuting(function (string $sql, array $bindings) {
             if ($this->loseAt > 0 && AfterCommit::waits() && preg_match('/^\s*(insert|update|delete)\b/i', $sql) && ++$this->locked === $this->loseAt) {
-                ($this->onDeadlock)();
-                $lost = new \PDOException('Deadlock found when trying to get lock; try restarting transaction');
-                $lost->errorInfo = ['40001', 1213, 'Deadlock found when trying to get lock'];
-
-                throw new QueryException('mysql', $sql, $bindings, $lost);
+                $this->loseTheTransaction($sql, $bindings);
             }
 
             // An audit row that cannot be written never stops what it records (AuditService), and
@@ -661,6 +656,11 @@ class WholeEventSaveTest extends TestCase
         $this->assertSame(['Entry', 'Late entry'], $event->tickets()->reorder('id')->pluck('type')->all());
         $this->assertSame(['Taille', 'Couleur'], $event->tickets()->reorder('id')->get()->map(fn (Ticket $ticket) => $ticket->custom_fields['f1']['name_en'])->all());
         $this->assertSame(['Parking', 'Shirt'], $event->addons()->reorder('id')->pluck('type')->all());
+        // What a webhook tells the address it goes to is the event as it is now. The schedules that take
+        // every new event of a sub-schedule by themselves are added last and are not in it.
+        $told = json_decode(DB::table('webhook_deliveries')->latest('id')->value('payload'), true)['data'];
+        $now = json_decode(json_encode($event->load(['tickets', 'addons', 'roles'])->toApiData()), true);
+        $this->assertEquals(Arr::except($now, 'schedules'), Arr::except($told, 'schedules'));
         $this->assertSame(['Doors open', 'Encore'], $event->parts()->pluck('name')->all());
         $this->assertSame(['At seven', 'Behind the hall'], $event->faqs()->pluck('answer')->all());
         $this->assertSame('google-new', DB::table('calendar_syncs')->where('event_id', $event->id)->value('google_event_id'));
@@ -777,16 +777,6 @@ class WholeEventSaveTest extends TestCase
         return in_array($this->name(), ['test_a_save_that_loses_a_deadlock_is_made_again_and_stored_once', 'test_a_vote_that_comes_during_the_save_keeps_the_choices_it_was_for'], true) ? [] : [null];
     }
 
-    /** The rows a test that commits for real has stored go again: whatever table it filled was empty. */
-    private function clearTheTables(): void
-    {
-        DB::statement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (array_diff([...array_keys($this->everything()['rows']), 'usage_daily'], $this->filled) as $table) {
-            DB::table($table)->delete();
-        }
-        DB::statement('SET FOREIGN_KEY_CHECKS = 1');
-    }
-
     /**
      * MySQL ends the transaction of the save it picks, and with it every row of it, at one place after
      * another. The save is made again from the start, on models that remember a save that never was:
@@ -798,27 +788,20 @@ class WholeEventSaveTest extends TestCase
         $stored = null;
 
         for ($at = 0; ; $at += 5) {
-            $this->clearTheTables();
+            Carbon::setTestNow($this->start);
             Storage::delete(Storage::allFiles());
             Cache::flush();
             auth()->forgetGuards();
             $this->flushSession();
+            $this->fromTheSameStart();
             $this->event = null;
             $send = $this->door($door);
-            $before = $this->event?->name;
-            [$this->outside, $this->whileLocked, $this->locked, $this->loseAt, $lost] = [[], [], 0, $at, false];
-            $this->onDeadlock = function () use (&$lost, $before) {
-                $lost = true;
-                DB::connection()->getPdo()->exec('ROLLBACK');
-                $this->assertSame($before, DB::table('events')->value('name'), 'fixture: MySQL has taken everything back');
-                // Each try is held to the number of its own queries.
-                QueryGuard::push('measure', 'the second try');
-            };
+            [$this->outside, $this->whileLocked, $this->locked, $this->loseAt] = [[], [], 0, $at];
 
             $response = $send();
             $this->loseAt = 0;
 
-            if ($at > 0 && ! $lost) {
+            if ($at > $this->locked) {
                 break;
             }
 
@@ -827,9 +810,11 @@ class WholeEventSaveTest extends TestCase
             ksort($asked);
             $this->assertSame(self::ASKED[$door], $asked, "a deadlock at write {$at}");
             $this->assertSame([], $this->whileLocked);
-            $rows = array_map('count', $this->everything()['rows']);
+            $rows = $this->storedRows();
+            unset($rows['usage_daily']);
+            $rows['files'] = collect($this->everything()['files'])->map(fn ($contents, $file) => $this->withoutWords($file).' '.md5($contents))->values()->all();
             $stored ??= $rows;
-            $this->assertSame($stored, $rows, "a deadlock at write {$at}");
+            $this->assertSameStored($stored, $rows, "a deadlock at write {$at}");
         }
 
         $this->assertGreaterThan(10, $at, 'fixture: the save was broken more than twice');

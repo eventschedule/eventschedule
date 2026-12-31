@@ -189,12 +189,16 @@ final class SaveEventFormExtras
         if ($input->fields->boolean('save_ticket_preset')) {
             $presetSchedule = (new EventSelling($event))->ticketingRole() ?? Role::subdomain($subdomain)->first();
             if ($presetSchedule && TicketPresets::mayEdit($actor, $presetSchedule)) {
+                $stored = $event->fresh(['tickets', 'addons', 'promoCodes']);
                 TicketPresets::saveFromEvent(
                     $presetSchedule,
-                    $event->fresh(['tickets', 'addons', 'promoCodes']),
+                    $stored,
                     (string) $input->fields->input('ticket_preset_name', ''),
                     $input->fields->boolean('ticket_preset_default'),
                 );
+                // The webhook of this save names the preset the event stands on.
+                $event->ticket_preset_id = $stored->ticket_preset_id;
+                $event->syncOriginalAttribute('ticket_preset_id');
             }
         }
     }
