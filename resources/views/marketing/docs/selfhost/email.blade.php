@@ -314,7 +314,7 @@
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">MAIL_FROM_NAME</code></td>
-                        <td>Default sender name</td>
+                        <td>Default sender name. Left as shipped, it is <code class="doc-inline-code">Event Schedule</code></td>
                         <td><code class="doc-inline-code">${APP_NAME}</code> (uses your app name)</td>
                     </tr>
                     <tr>

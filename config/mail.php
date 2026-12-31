@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\MailSender;
+
 return [
 
     /*
@@ -110,7 +112,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', 'Example'),
+        'name' => MailSender::name(env('MAIL_FROM_NAME')),
     ],
 
 ];
