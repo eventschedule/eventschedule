@@ -364,6 +364,8 @@ class NewsletterRepeatTest extends TestCase
 
     public function test_a_copy_stuck_before_its_recipients_were_made_is_never_sent_the_plain_way(): void
     {
+        // Before the newsletter's own next date, which would send a copy of its own.
+        $this->travelTo($this->berlin('2026-12-01 12:00'));
         $owner = $this->createOwner();
         $role = $this->berlinRole($owner);
         $parent = $this->repeating($role, '2027-01-01 09:00');
