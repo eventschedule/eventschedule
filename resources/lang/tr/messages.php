@@ -1635,6 +1635,8 @@ return [
     'setup_migration_interrupted' => 'Sunucu, veritabanı hazır olmadan isteği sonlandırdı. Kaldığı yerden devam etmek için tekrar deneyin.',
     'setup_php_extension_missing' => 'Bu sunucudaki PHP\'de, uygulamanın veritabanına erişmek için ihtiyaç duyduğu :extension eklentisi yok. Eklentiyi kurun veya etkinleştirin, PHP\'yi ya da web sunucusunu yeniden başlatın ve tekrar deneyin.',
     'setup_database_unreachable' => 'Veritabanına bağlanılamadı. Ana bilgisayarı, bağlantı noktasını, adı, kullanıcı adını ve parolayı kontrol edin.',
+    'setup_proxy_not_trusted' => 'Siz https üzerindesiniz, ancak uygulama http görüyor: şifrelemeyi önündeki bir proxy yapıyor ve uygulama ona henüz güvenmiyor. Proxy sizinse, .env dosyasında bu satırı ayarlayın ve sayfayı yeniden yükleyin:',
+    'setup_cookie_needs_https' => 'Kayıt bu adreste henüz çalışmayacak. Adres http kullanıyor, uygulama ise çerezlerini yalnızca https üzerinden gönderecek şekilde ayarlı; bu yüzden her form süresi dolmuş sayılarak reddediliyor (419). Siteyi https ile açın veya güvendiğiniz bir ağda .env dosyasında bu satırı ayarlayıp sayfayı yeniden yükleyin:',
     'setting_up_database' => 'Veritabanı kuruluyor...',
     'optional' => 'İsteğe bağlı',
     'i_accept_the_terms' => ':terms kabul ediyorum',

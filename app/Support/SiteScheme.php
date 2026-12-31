@@ -99,7 +99,7 @@ final class SiteScheme
      * to an https address and to no other, but for the few isTrustedOverHttp() names. (Not
      * Sec-Fetch-Mode, which Node's fetch sends over anything.)
      */
-    private static function visitedOverHttps(Request $request): bool
+    public static function visitedOverHttps(Request $request): bool
     {
         return $request->isSecure()
             || str_starts_with(strtolower((string) $request->header('X-Forwarded-Proto')), 'https')
@@ -111,7 +111,7 @@ final class SiteScheme
     }
 
     /** A host browsers treat as secure over plain http: the machine itself, or a Tor address. */
-    private static function isTrustedOverHttp(string $host): bool
+    public static function isTrustedOverHttp(string $host): bool
     {
         $host = strtolower(preg_replace('/:\d+$/', '', $host));
 

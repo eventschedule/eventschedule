@@ -1295,6 +1295,8 @@ return [
     'setup_migration_interrupted' => 'Server lõpetas päringu enne, kui andmebaas oli valmis. Proovi uuesti, et jätkata sealt, kus see pooleli jäi.',
     'setup_php_extension_missing' => 'Selle serveri PHP-l puudub laiendus :extension, mida rakendus vajab oma andmebaasi kasutamiseks. Paigalda või luba see, taaskäivita PHP või veebiserver ja proovi uuesti.',
     'setup_database_unreachable' => 'Andmebaasiga ei õnnestunud ühendust luua. Kontrolli hosti, porti, nime, kasutajanime ja parooli.',
+    'setup_proxy_not_trusted' => 'Sina oled https-aadressil, kuid rakendus näeb http-d: krüpteerimisega tegeleb rakenduse ees olev puhverserver (proxy), mida rakendus veel ei usalda. Kui see on sinu oma, lisa see rida .env faili ja laadi leht uuesti:',
+    'setup_cookie_needs_https' => 'Registreerimine sellel aadressil veel ei toimi. Aadress kasutab http-d, kuid rakendus on seadistatud saatma küpsiseid ainult https-i kaudu, seega lükatakse iga vorm aegununa tagasi (419). Ava sait https-i kaudu või lisa usaldusväärses võrgus see rida .env faili ja laadi leht uuesti:',
     'setting_up_database' => 'Andmebaasi seadistamine...',
     'optional' => 'Valikuline',
     'i_accept_the_terms' => 'Nõustun :terms',

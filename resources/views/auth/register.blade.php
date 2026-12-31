@@ -1473,6 +1473,7 @@
                 var database = document.getElementById('database_name').value;
                 var username = document.getElementById('database_username').value;
                 var password = document.getElementById('database_password').value;
+                var stopped = 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z';
 
                 // Show loading state
                 document.getElementById('test-result').innerHTML = '<span class="text-gray-500 dark:text-gray-400"><svg class="inline-block w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> {{ __('messages.testing') }}...</span>';
@@ -1496,44 +1497,29 @@
                     return response.json();
                 })
                 .then(data => {
-                    if (data.success) {
-                        if (data.has_existing_user) {
-                            document.getElementById('test-result').innerHTML = '<span class="text-amber-600 dark:text-amber-400"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg> {{ __('messages.database_already_initialized') }}</span>';
-                            document.querySelector('button[type="submit"]').disabled = true;
-                            @if (selfhost_needs_setup())
-                            var regFields = document.getElementById('registration-fields');
-                            if (regFields) regFields.style.display = 'none';
-                            @endif
-                        } else {
-                            document.getElementById('test-result').innerHTML = '<span class="text-green-600 dark:text-green-400"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> {{ __('messages.connection_successful') }}!</span>';
-                            // Enable register button on successful connection
-                            document.querySelector('button[type="submit"]').disabled = false;
-                            @if (selfhost_needs_setup())
-                            var regFields = document.getElementById('registration-fields');
-                            if (regFields) regFields.style.display = 'block';
-                            @endif
-                        }
+                    if (data.success && data.has_existing_user) {
+                        showTestResult('text-amber-600 dark:text-amber-400', stopped, @json(__('messages.database_already_initialized')), false);
+                    } else if (data.success) {
+                        showTestResult('text-green-600 dark:text-green-400', 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z', @json(__('messages.connection_successful')) + '!', true);
                     } else {
-                        var testResult = document.getElementById('test-result');
-                        testResult.innerHTML = '<span class="text-red-600 dark:text-red-400"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg> <span id="test-error-text"></span></span>';
-                        document.getElementById('test-error-text').textContent = data.error;
-                        // Disable register button on failed connection
-                        document.querySelector('button[type="submit"]').disabled = true;
-                        @if (selfhost_needs_setup())
-                        var regFields = document.getElementById('registration-fields');
-                        if (regFields) regFields.style.display = 'none';
-                        @endif
+                        showTestResult('text-red-600 dark:text-red-400', stopped, data.error, false);
                     }
                 })
                 .catch(error => {
-                    document.getElementById('test-result').innerHTML = '<span class="text-red-600 dark:text-red-400"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg> {{ __('messages.error_testing_connection') }}</span>';
-                    // Disable register button on error
-                    document.querySelector('button[type="submit"]').disabled = true;
-                    @if (selfhost_needs_setup())
-                    var regFields = document.getElementById('registration-fields');
-                    if (regFields) regFields.style.display = 'none';
-                    @endif
+                    showTestResult('text-red-600 dark:text-red-400', stopped, @json(__('messages.error_testing_connection')), false);
                 });
+            }
+
+            // Sign Up, and the wizard's fields for the account, wait for a connection that works.
+            function showTestResult(ink, icon, text, works) {
+                var result = document.getElementById('test-result');
+                result.innerHTML = '<span class="' + ink + '"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="' + icon + '" /></svg> <span></span></span>';
+                result.querySelector('span span').textContent = text;
+                document.querySelector('button[type="submit"]').disabled = ! works;
+                @if (selfhost_needs_setup())
+                var regFields = document.getElementById('registration-fields');
+                if (regFields) regFields.style.display = works ? 'block' : 'none';
+                @endif
             }
 
         @endif
@@ -1609,6 +1595,9 @@
                 }).catch(function () {
                     throw interrupted;
                 }).then(function (response) {
+                    // The cookie did not come back: the address (setup-address-notice says which), or the page's age.
+                    if (response.status === 419) throw @json(__('messages.signup_page_expired'));
+
                     return response.json().catch(function () {
                         // Not JSON: the server or a proxy in front of it ended the request.
                         throw interrupted;
@@ -1788,6 +1777,7 @@
 
         @if (selfhost_needs_setup())
 
+            @include('auth.partials.setup-address-notice')
             @if (!is_writable(base_path('.env')))
             <div class="mb-4 rounded-md bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 p-4">
                 <div class="flex">

@@ -766,6 +766,8 @@ return [
     'setup_migration_interrupted' => 'Il server ha terminato la richiesta prima che il database fosse pronto. Riprova per continuare da dove si è fermato.',
     'setup_php_extension_missing' => 'Al PHP di questo server manca l\'estensione :extension, necessaria all\'app per raggiungere il suo database. Installala o attivala, riavvia PHP o il server web e riprova.',
     'setup_database_unreachable' => 'Impossibile connettersi al database. Controlla host, porta, nome, nome utente e password.',
+    'setup_proxy_not_trusted' => 'Sei su https, ma l\'app vede http: un proxy davanti all\'app gestisce la crittografia e l\'app non lo considera ancora affidabile. Se il proxy è tuo, imposta questa riga in .env e ricarica la pagina:',
+    'setup_cookie_needs_https' => 'La registrazione non funzionerà ancora a questo indirizzo. Usa http, mentre l\'app è impostata per inviare i suoi cookie solo su https, quindi ogni modulo viene rifiutato come scaduto (419). Apri il sito su https oppure, in una rete di cui ti fidi, imposta questa riga in .env e ricarica la pagina:',
     'setting_up_database' => 'Configurazione del database in corso...',
     'optional' => 'Opzionale',
     'i_accept_the_terms' => 'Accetto i :terms',

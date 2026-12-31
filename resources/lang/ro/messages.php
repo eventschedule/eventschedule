@@ -1300,6 +1300,8 @@ return [
     'setup_migration_interrupted' => 'Serverul a încheiat cererea înainte ca baza de date să fie gata. Încearcă din nou pentru a continua de unde s-a oprit.',
     'setup_php_extension_missing' => 'PHP de pe acest server nu are extensia :extension, de care aplicația are nevoie pentru a ajunge la baza ei de date. Instaleaz-o sau activeaz-o, repornește PHP sau serverul web și încearcă din nou.',
     'setup_database_unreachable' => 'Nu s-a putut realiza conexiunea la baza de date. Verifică gazda, portul, numele, numele de utilizator și parola.',
+    'setup_proxy_not_trusted' => 'Ești pe https, dar aplicația vede http: un proxy din fața ei se ocupă de criptare, iar aplicația nu are încă încredere în el. Dacă proxy-ul este al tău, setează această linie în .env și reîncarcă pagina:',
+    'setup_cookie_needs_https' => 'Înregistrarea nu va funcționa încă la această adresă. Folosește http, iar aplicația este setată să își trimită cookie-urile doar prin https, așa că fiecare formular este refuzat ca expirat (419). Deschide site-ul prin https sau, într-o rețea în care ai încredere, setează această linie în .env și reîncarcă pagina:',
     'setting_up_database' => 'Se configurează baza de date...',
     'optional' => 'Opțional',
     'i_accept_the_terms' => 'Accept :terms',

@@ -198,6 +198,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'setup_migration_interrupted' => 'O servidor encerrou o pedido antes de a base de dados ficar pronta. Tente novamente para continuar de onde parou.',
     'setup_php_extension_missing' => 'Falta ao PHP deste servidor a extensão :extension, de que a aplicação precisa para aceder à sua base de dados. Instale ou ative a extensão, reinicie o PHP ou o servidor web e tente novamente.',
     'setup_database_unreachable' => 'Não foi possível ligar à base de dados. Verifique o anfitrião, a porta, o nome, o utilizador e a palavra-passe.',
+    'setup_proxy_not_trusted' => 'Está em https, mas a aplicação vê http: um proxy à frente dela trata da encriptação, e a aplicação ainda não confia nele. Se o proxy for seu, defina esta linha no .env e recarregue a página:',
+    'setup_cookie_needs_https' => 'O registo ainda não vai funcionar neste endereço. Usa http, e a aplicação está configurada para enviar os seus cookies apenas por https, pelo que todos os formulários são recusados como expirados (419). Abra o site por https ou, numa rede em que confia, defina esta linha no .env e recarregue a página:',
     'setting_up_database' => 'A configurar a base de dados...',
     'loading' => 'A carregar',
     'gemini_key_required' => 'Adicione GEMINI_API_KEY= ao ficheiro .env para importar eventos',

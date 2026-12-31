@@ -1248,6 +1248,8 @@ return [
     'setup_migration_interrupted' => 'Der Server hat die Anfrage beendet, bevor die Datenbank bereit war. Versuche es erneut, um dort weiterzumachen, wo es aufgehört hat.',
     'setup_php_extension_missing' => 'PHP auf diesem Server fehlt die Erweiterung :extension, die die App für ihre Datenbank braucht. Installiere oder aktiviere sie, starte PHP oder den Webserver neu und versuche es erneut.',
     'setup_database_unreachable' => 'Die Verbindung zur Datenbank ist fehlgeschlagen. Prüfe Host, Port, Name, Benutzername und Passwort.',
+    'setup_proxy_not_trusted' => 'Du bist über https hier, die App sieht aber http: Ein Proxy davor übernimmt die Verschlüsselung, und die App vertraut ihm noch nicht. Wenn der Proxy deiner ist, setze diese Zeile in .env und lade die Seite neu:',
+    'setup_cookie_needs_https' => 'Die Registrierung funktioniert unter dieser Adresse noch nicht. Sie nutzt http, die App ist aber so eingestellt, dass sie ihre Cookies nur über https sendet, deshalb wird jedes Formular als abgelaufen abgelehnt (419). Öffne die Seite über https oder setze in einem Netzwerk, dem du vertraust, diese Zeile in .env und lade die Seite neu:',
     'setting_up_database' => 'Datenbank wird eingerichtet...',
     'optional' => 'Optional',
     'i_accept_the_terms' => 'Ich akzeptiere die :terms',

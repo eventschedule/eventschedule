@@ -1635,6 +1635,8 @@ return [
     'setup_migration_interrupted' => 'The server ended the request before the database was ready. Try again to carry on from where it stopped.',
     'setup_php_extension_missing' => 'PHP on this server is missing the :extension extension, which the app needs to reach its database. Install or enable it, restart PHP or the web server, and try again.',
     'setup_database_unreachable' => 'Could not connect to the database. Check the host, port, name, username and password.',
+    'setup_proxy_not_trusted' => 'You are on https, but the app sees http: a proxy in front of it handles the encryption, and the app does not trust it yet. If the proxy is yours, set this line in .env and reload the page:',
+    'setup_cookie_needs_https' => 'Sign-up will not work at this address yet. It uses http, and the app is set to send its cookies over https only, so every form is refused as expired (419). Open the site over https or, on a network you trust, set this line in .env and reload the page:',
     'setting_up_database' => 'Setting up the database...',
     'optional' => 'Optional',
     'i_accept_the_terms' => 'I accept the :terms',

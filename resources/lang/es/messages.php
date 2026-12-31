@@ -1256,6 +1256,8 @@ return [
     'setup_migration_interrupted' => 'El servidor terminó la solicitud antes de que la base de datos estuviera lista. Inténtalo de nuevo para continuar desde donde se detuvo.',
     'setup_php_extension_missing' => 'A PHP en este servidor le falta la extensión :extension, que la aplicación necesita para acceder a su base de datos. Instálala o actívala, reinicia PHP o el servidor web e inténtalo de nuevo.',
     'setup_database_unreachable' => 'No se pudo conectar a la base de datos. Comprueba el host, el puerto, el nombre, el usuario y la contraseña.',
+    'setup_proxy_not_trusted' => 'Estás en https, pero la aplicación ve http: un proxy delante de ella se encarga del cifrado y la aplicación aún no confía en él. Si el proxy es tuyo, pon esta línea en .env y recarga la página:',
+    'setup_cookie_needs_https' => 'El registro todavía no funcionará en esta dirección. Usa http, y la aplicación está configurada para enviar sus cookies solo por https, así que cada formulario se rechaza como caducado (419). Abre el sitio por https o, en una red de confianza, pon esta línea en .env y recarga la página:',
     'setting_up_database' => 'Configurando la base de datos...',
     'optional' => 'Opcional',
     'i_accept_the_terms' => 'Acepto los :terms',
