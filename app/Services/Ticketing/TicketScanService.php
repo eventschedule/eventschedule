@@ -4,11 +4,11 @@ namespace App\Services\Ticketing;
 
 use App\Models\Event;
 use App\Models\Sale;
-use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Services\Admin\AuditService;
 use App\Services\Events\Occurrences;
 use App\Services\Outbound\WebhookService;
+use App\Support\LostTransaction;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -79,13 +79,17 @@ class TicketScanService
 
         try {
             // Under a row lock, and read back from the locked rows: two phones scanning one ticket
-            // at the same moment must not both be told to admit.
-            [$lines, $before] = DB::transaction(function () use ($sale, $now) {
-                $lines = SaleTicket::with('ticket')
-                    ->where('sale_id', $sale->id)
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get();
+            // at the same moment must not both be told to admit. The sale first and its status with
+            // it: an order being cancelled holds these lines, and a scan that waited for it is of a
+            // ticket nobody holds any more.
+            [$error, $lines, $before] = DB::transaction(function () use ($sale, $now) {
+                $error = Sale::sharedLock()->find($sale->id)?->scanRefusalMessage();
+
+                if ($error) {
+                    return [$error, new Collection, []];
+                }
+
+                $lines = SaleLines::lock($sale);
                 $before = [];
 
                 foreach ($lines as $line) {
@@ -110,12 +114,16 @@ class TicketScanService
                         ->update(['checked_in_at' => $now]);
                 }
 
-                return [$lines, $before];
-            });
+                return [null, $lines, $before];
+            }, LostTransaction::TRIES);
         } catch (QueryException $e) {
             report($e);
 
             return $this->refuse(__('messages.an_error_occurred'), 'error');
+        }
+
+        if ($error) {
+            return $this->refuse($error, 'refused');
         }
 
         $data = $this->details($sale, $event, $ticketDate, $lines, $now, $before);

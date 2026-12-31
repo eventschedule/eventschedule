@@ -7,9 +7,10 @@ use App\Jobs\NotifyWaitlist;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Sale;
-use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Services\Ticketing\EventTickets;
+use App\Services\Ticketing\SaleLines;
+use App\Support\LostTransaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,9 +23,6 @@ use Illuminate\Support\Str;
 class BoxOfficeSeatingService
 {
     public const HOLD_KINDS = ['house', 'production', 'accessibility', 'box_office'];
-
-    /** A deadlock with somebody buying or paying at the same moment is tried again. */
-    private const ATTEMPTS = 3;
 
     /**
      * Every ticket of the event, before any of its seats: the order a checkout takes them in. Seats
@@ -79,7 +77,7 @@ class BoxOfficeSeatingService
                 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        }, self::ATTEMPTS);
+        }, LostTransaction::TRIES);
     }
 
     /**
@@ -110,7 +108,7 @@ class BoxOfficeSeatingService
                 'hold_token' => null, 'hold_expires_at' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        }, self::ATTEMPTS);
+        }, LostTransaction::TRIES);
 
         if ($freed > 0) {
             $this->notifyWaitlist($map);
@@ -120,23 +118,21 @@ class BoxOfficeSeatingService
     }
 
     /**
-     * Release ONE seat from a multi-seat booking.
+     * Release sold seats from the bookings they belong to: one seat of an order, or a party
+     * refunding together.
      *
      * Sale.status is per sale, not per seat, so this cannot go through the status machine: a
      * four-seat order refunding one seat is still a paid order. Instead the seat goes back to the
      * map, the line's quantity drops by one, and the ticket's sold counter is decremented directly
-     * - SaleTicket only takes stock on CREATE, so an update would otherwise leave the counter high.
+     * - SaleTicket only takes stock on CREATE, so an update would otherwise leave the counter high,
+     * and SaleObserver's release reads the quantity when the rest of the order is cancelled.
      *
      * The money is handled separately, and on purpose: releasing a seat from a four-seat order
      * leaves it a paid order, so there is no status change to hang a refund on. SaleRefundService
      * takes a partial amount for exactly this case.
-     */
-    /**
-     * Release several sold seats at once - a party refunding together.
      *
-     * releaseSeat() handles one, and a party of six was six click-confirm cycles at the counter.
-     * This is NOT a loop over that method: it touches each line and the map once for the whole set.
-     * Seat ids are sorted, as everywhere that locks them.
+     * Each line and the map are touched once for the whole set, and seat ids are sorted, as
+     * everywhere that locks them.
      *
      * All or nothing: a mixed selection is refused naming the offending seat, rather than half
      * released, because "six seats" is what the staff member believes they acted on.
@@ -150,16 +146,16 @@ class BoxOfficeSeatingService
             return 0;
         }
 
-        if (count($ids) === 1) {
-            $this->releaseSeat($map, $ids[0]);
-
-            return 1;
-        }
-
         $released = 0;
 
         DB::transaction(function () use ($map, $ids, &$released) {
             $this->lockTickets($map);
+
+            // The orders' lines before their seats, as the door takes them when it scans a ticket.
+            // Read before they are locked: whoever gives a sold seat to another order holds the
+            // tickets, so its line stays the one read here.
+            $lines = SaleLines::lockIds(SeatingSeat::where('event_seating_map_id', $map->id)
+                ->whereIn('id', $ids)->whereNotNull('sale_ticket_id')->distinct()->pluck('sale_ticket_id')->all());
 
             $seats = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $ids)
@@ -170,7 +166,7 @@ class BoxOfficeSeatingService
             // The not-sold guard below only ever sees the seats that were FOUND, so an id that does
             // not exist - or belongs to another map - used to slip through it silently. Two such ids
             // meant an empty set, a version bump, an update that touched nothing, and a cheerful
-            // "2 released" for a refund that never happened. One id threw. Same input, two answers.
+            // "2 released" for a refund that never happened.
             if ($seats->count() !== count($ids)) {
                 throw new BusinessException(__('messages.seating_seat_not_sold'));
             }
@@ -179,7 +175,8 @@ class BoxOfficeSeatingService
 
             foreach ($seats as $seat) {
                 if ($seat->status !== 'sold') {
-                    throw new BusinessException(__('messages.seating_seat_not_sold_named', [
+                    // One seat alone needs no naming.
+                    throw new BusinessException(count($ids) === 1 ? __('messages.seating_seat_not_sold') : __('messages.seating_seat_not_sold_named', [
                         'seat' => $seat->fullLabel() ?: $seat->id,
                     ]));
                 }
@@ -191,13 +188,7 @@ class BoxOfficeSeatingService
                 ->groupBy('sale_ticket_id')
                 ->map(fn ($group) => $group->count());
 
-            $lines = $perLine->isEmpty()
-                ? collect()
-                : SaleTicket::with(['ticket', 'sale'])
-                    ->whereIn('id', $perLine->keys())
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get();
+            $lines->load('sale');
 
             foreach ($lines as $line) {
                 $line->ticket?->updateSold($line->sale?->event_date, -$perLine[$line->id]);
@@ -218,53 +209,12 @@ class BoxOfficeSeatingService
                 $line->quantity = max(0, (int) $line->quantity - $perLine[$line->id]);
                 $line->save();
             }
-        }, self::ATTEMPTS);
+        }, LostTransaction::TRIES);
 
         // Once for the batch. Six releases used to mean six dispatches for the same map.
         $this->notifyWaitlist($map);
 
         return $released;
-    }
-
-    public function releaseSeat(EventSeatingMap $map, int $seatId): void
-    {
-        DB::transaction(function () use ($map, $seatId) {
-            $this->lockTickets($map);
-
-            $seat = SeatingSeat::where('event_seating_map_id', $map->id)
-                ->lockForUpdate()->find($seatId);
-
-            if (! $seat || $seat->status !== 'sold') {
-                throw new BusinessException(__('messages.seating_seat_not_sold'));
-            }
-
-            $line = $seat->sale_ticket_id
-                ? SaleTicket::with(['ticket', 'sale'])->lockForUpdate()->find($seat->sale_ticket_id)
-                : null;
-
-            // Keep the quantity counter in step. It is not what an allocated ticket sells against -
-            // the map is - but SaleObserver's release loop reads it, so letting the two drift would
-            // hand back the wrong amount if the rest of the order were later cancelled.
-            $line?->ticket?->updateSold($line->sale?->event_date, -1);
-
-            $version = $map->bumpVersion();
-
-            $seat->forceFill([
-                'status' => 'available', 'hold_kind' => null, 'hold_note' => null,
-                'hold_token' => null, 'hold_expires_at' => null,
-                'sale_id' => null, 'sale_ticket_id' => null, 'checked_in_at' => null,
-                'state_version' => $version,
-            ])->save();
-
-            if (! $line) {
-                return;
-            }
-
-            $line->quantity = max(0, (int) $line->quantity - 1);
-            $line->save();
-        }, self::ATTEMPTS);
-
-        $this->notifyWaitlist($map);
     }
 
     /**
@@ -423,12 +373,15 @@ class BoxOfficeSeatingService
             $sale->save();
 
             return $sale->fresh();
-        }, self::ATTEMPTS);
+        }, LostTransaction::TRIES);
     }
 
     public function exchange(EventSeatingMap $map, int $fromSeatId, int $toSeatId): void
     {
         DB::transaction(function () use ($map, $fromSeatId, $toSeatId) {
+            // A release counts on it: the order a sold seat belongs to changes under this lock only.
+            $this->lockTickets($map);
+
             $ids = [$fromSeatId, $toSeatId];
             sort($ids);
 
@@ -467,6 +420,6 @@ class BoxOfficeSeatingService
                 'sale_id' => null, 'sale_ticket_id' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ])->save();
-        }, self::ATTEMPTS);
+        }, LostTransaction::TRIES);
     }
 }

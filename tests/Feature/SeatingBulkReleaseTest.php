@@ -25,12 +25,12 @@ use Tests\TestCase;
 /**
  * Releasing a party in one action.
  *
- * releaseSeat() takes one seat, so refunding a party of six was six click-and-confirm cycles at the
- * counter while Hold back and Book have always been bulk.
+ * Refunding a party of six was once six click-and-confirm cycles at the counter while Hold back and
+ * Book have always been bulk.
  *
- * The bulk version is deliberately NOT a loop over the single one: that would take a tickets lock,
+ * It is deliberately NOT a loop over the seats: that would take a tickets lock,
  * then the map lock (bumpVersion is an UPDATE and holds an X lock to commit), then another tickets
- * lock - the exact {event_seating_maps, tickets} inversion the single-seat version documents.
+ * lock - the exact {event_seating_maps, tickets} inversion EventTickets rules out.
  */
 class SeatingBulkReleaseTest extends TestCase
 {
@@ -145,9 +145,9 @@ class SeatingBulkReleaseTest extends TestCase
     /**
      * The reason this is not a loop, pinned the only way a single-threaded test can pin it.
      *
-     * Looping releaseSeat() takes tickets, then the map (bumpVersion is an UPDATE holding an X lock
+     * A loop takes tickets, then the map (bumpVersion is an UPDATE holding an X lock
      * to commit), then tickets AGAIN - acquiring a tickets lock while already holding the map lock,
-     * which is the {event_seating_maps, tickets} inversion releaseSeat() documents avoiding. A
+     * which is the {event_seating_maps, tickets} inversion EventTickets rules out. A
      * deadlock cannot be provoked from one thread, so this asserts the ORDER and the COUNT: every
      * tickets lock comes before the single map write.
      *

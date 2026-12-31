@@ -13,6 +13,7 @@ use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Feature\Concerns\ChangesDuringAWait;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ use Tests\TestCase;
  */
 class DoorScanVerdictTest extends TestCase
 {
+    use ChangesDuringAWait;
     use CreatesScheduleData;
     use RefreshDatabase;
 
@@ -92,6 +94,20 @@ class DoorScanVerdictTest extends TestCase
         return SaleTicket::where('sale_id', $sale->id)->orderBy('id')->get()
             ->flatMap(fn ($line) => array_values(json_decode($line->seats, true) ?? []))
             ->all();
+    }
+
+    /** A cancelled order holds its lines until it is stored, and the scan of one of its tickets waits for them. */
+    public function test_a_ticket_refunded_while_the_scan_waited_admits_nobody(): void
+    {
+        $show = $this->show('2026-07-15 21:00');
+        $sale = $this->ticketFor($show, '2026-07-15');
+        $this->whileWaitingFor('sale(?:s|_tickets)', fn () => Sale::whereKey($sale->id)->update(['status' => 'refunded']));
+
+        $json = $this->scan($show, $sale, $this->at($show))->json();
+
+        $this->assertTrue($this->changed, 'fixture: the scan waited');
+        $this->assertSame(__('messages.this_ticket_is_refunded'), $json['error'] ?? null);
+        $this->assertSame([null, null], $this->slots($sale));
     }
 
     public function test_a_clean_scan_admits_everyone_on_the_order(): void

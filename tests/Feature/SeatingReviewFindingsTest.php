@@ -193,7 +193,7 @@ class SeatingReviewFindingsTest extends TestCase
 
         // Staff put one seat back on sale. Every OTHER way a seat frees up runs through
         // SaleObserver, which dispatches NotifyWaitlist.
-        app(BoxOfficeSeatingService::class)->releaseSeat($map, $line->seatingSeats()->first()->id ?? SeatingSeat::where('event_seating_map_id', $map->id)->value('id'));
+        app(BoxOfficeSeatingService::class)->releaseSeats($map, [$line->seatingSeats()->first()->id ?? SeatingSeat::where('event_seating_map_id', $map->id)->value('id')]);
 
         $this->assertSame(1, app(SeatingMapService::class)->availableSeatCount($map),
             'fixture: a seat really did go back on sale');
@@ -243,7 +243,7 @@ class SeatingReviewFindingsTest extends TestCase
         $seatA->forceFill(['status' => 'sold', 'sale_id' => $sale->id, 'sale_ticket_id' => $line->id])->save();
 
         $orderA = $this->lockOrderOf(function () use ($map, $seatA) {
-            app(BoxOfficeSeatingService::class)->releaseSeat($map, $seatA->id);
+            app(BoxOfficeSeatingService::class)->releaseSeats($map, [$seatA->id]);
         });
 
         $pass = $this->createTicket($event, [
