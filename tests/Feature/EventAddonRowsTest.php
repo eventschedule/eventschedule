@@ -108,6 +108,8 @@ class EventAddonRowsTest extends TestCase
     #[DataProvider('changes')]
     public function test_a_row_with_the_id_of_the_events_own_ticket_type_is_skipped(array $change, bool $withPicture): void
     {
+        // A save writes its own ticket types, at the second it is.
+        $this->freezeSecond();
         $type = $this->createTicket($this->event, ['type' => 'Entry', 'price' => 10]);
         $row = ['id' => $type->id, 'type' => 'Entry', 'price' => '10', 'quantity' => '50'];
         $this->putUpdateEvent($this->owner, $this->role, $this->event, ['tickets' => [$row], 'addons' => []] + $this->fields([]))->assertSessionHasNoErrors();
