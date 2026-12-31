@@ -9,6 +9,7 @@ use App\Services\Marketing\DiscoveryWalls;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -234,6 +235,28 @@ class BrowseWallTest extends TestCase
         $this->assertSame(['Members Evening'], $this->names($response));
         $this->assertSame('Monthly', $this->posters($response)[0]['rhythm']);
         $this->assertSame('Tue, Oct 20', $this->posters($response)[0]['when']);
+    }
+
+    public function test_a_series_nobody_can_read_is_left_out(): void
+    {
+        foreach ([
+            ['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0],
+            ['recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => 'when it rains'],
+            ['recurring_frequency' => 'weekly', 'days_of_week' => '1'],
+        ] as $rule) {
+            $odd = $this->event($this->schedule('Restored'), 'Unreadable', '2026-06-03 23:30:00');
+            DB::table('events')->where('id', $odd->id)->update($rule + ['days_of_week' => '1111111']);
+        }
+
+        $this->event($this->schedule('Quiet Room'), 'Quiet Night', '2026-10-10 23:00:00');
+
+        $this->assertSame(['Quiet Night'], $this->names($this->get('/browse')->assertOk()));
+
+        DB::table('events')->update(['image_variants' => json_encode(['src' => ['w' => 600, 'h' => 800]])]);
+        DB::table('users')->update(['created_at' => '2026-01-01 00:00:00']);
+
+        $this->assertSame(['Quiet Night'], DiscoveryWalls::home()->pluck('name')->all());
+        $this->get('/')->assertOk();
     }
 
     // ------------------------------------------------------------------- days
