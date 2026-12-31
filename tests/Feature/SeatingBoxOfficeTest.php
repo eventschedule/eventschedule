@@ -259,6 +259,32 @@ class SeatingBoxOfficeTest extends TestCase
         $this->assertSame(['available', null], [$taken->fresh()->status, $taken->fresh()->sale_id]);
     }
 
+    /** The other way round: the booking the desk was asked to move is gone, and its seat is a walk-up's. */
+    public function test_a_seat_sold_to_somebody_else_while_the_desk_waits_to_move_it_stays_theirs(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        [$left, $free] = $this->seats($map)->all();
+        $sale = $this->buy($role, $event, collect([$left]));
+        $walkUp = null;
+        $this->whileWaitingFor('tickets', function () use ($map, $left, $sale, $role, &$walkUp) {
+            $sale->fresh()->forceFill(['status' => 'cancelled'])->save();
+            $walkUp = $this->svc()->bookSeats($map, [$left->id], ['name' => 'Walk-up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain]);
+        });
+
+        try {
+            $this->svc()->exchange($map, $left->id, $free->id);
+            $this->fail('the walk-up was moved');
+        } catch (BusinessException $e) {
+            $this->assertSame(__('messages.seating_seat_not_sold'), $e->getMessage());
+        }
+
+        // The walk-up was sold their seat inside the move here, and is taken back with it.
+        $this->assertNotNull($walkUp);
+        $this->assertSame('available', $free->fresh()->status);
+    }
+
     /** The door counts an order's slots, and the seat that went back admits nobody. */
     public function test_an_order_that_gave_a_seat_back_admits_one_fewer(): void
     {
