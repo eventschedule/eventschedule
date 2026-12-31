@@ -214,6 +214,9 @@ abstract class AbstractEventDesign
         // Render branding watermark (hosted only)
         $this->renderBranding();
 
+        // The border stands around the finished graphic, so it covers none of it
+        $this->addBorder();
+
         // Optionally fit the finished graphic into a fixed social-media format
         if ($format = $this->resolveSocialFormat()) {
             $this->fitIntoFormat($format[0], $format[1]);
@@ -229,6 +232,46 @@ abstract class AbstractEventDesign
         ob_end_clean();
 
         return $imageData;
+    }
+
+    /** The color of the border (option 'border'), or null for a graphic without one. */
+    protected function borderColor(): ?int
+    {
+        return match ($this->getOption('border')) {
+            'black' => 0x000000,
+            'white' => 0xFFFFFF,
+            'accent' => $this->c['accent'],
+            default => null,
+        };
+    }
+
+    /**
+     * Put the border around the graphic, with a thinner line of it under the header image.
+     */
+    protected function addBorder(): void
+    {
+        if (($color = $this->borderColor()) === null) {
+            return;
+        }
+
+        $line = max(4, (int) round($this->totalWidth * 0.0035));
+        $border = $line * 2;
+        $framed = imagecreatetruecolor($this->totalWidth + ($border * 2), $this->totalHeight + ($border * 2));
+        if (! $framed) {
+            return; // keep the graphic as it is
+        }
+
+        imagefilledrectangle($framed, 0, 0, imagesx($framed), imagesy($framed), $color);
+        imagecopy($framed, $this->im, $border, $border, 0, 0, $this->totalWidth, $this->totalHeight);
+        if ($this->headerImageHeight > 0) {
+            $under = $border + $this->headerImageHeight;
+            imagefilledrectangle($framed, $border, $under, imagesx($framed) - $border - 1, $under + $line - 1, $color);
+        }
+
+        imagedestroy($this->im);
+        $this->im = $framed;
+        $this->totalWidth += $border * 2;
+        $this->totalHeight += $border * 2;
     }
 
     /**
@@ -382,7 +425,19 @@ abstract class AbstractEventDesign
         $srcWidth = imagesx($this->headerImageResource);
         $srcHeight = imagesy($this->headerImageResource);
 
-        $this->headerImageHeight = max(1, min((int) ($srcHeight * $this->totalWidth / $srcWidth), self::MAX_HEADER_HEIGHT));
+        $this->headerImageHeight = max(1, min((int) ($srcHeight * $this->totalWidth / $srcWidth), $this->maxHeaderHeight()));
+    }
+
+    /** How tall the header may be drawn before it is cropped. */
+    protected function maxHeaderHeight(): int
+    {
+        return self::MAX_HEADER_HEIGHT;
+    }
+
+    /** Whether each flyer carries the code that opens its event's page (option 'qr_codes', on unless switched off). */
+    protected function drawsQrCodes(): bool
+    {
+        return (bool) $this->getOption('qr_codes', true);
     }
 
     /**
@@ -399,7 +454,7 @@ abstract class AbstractEventDesign
         $srcHeight = imagesy($this->headerImageResource);
 
         // Under the cap the whole picture is used; over it, the middle band that fills the cap.
-        $cropHeight = (int) ($srcHeight * $this->totalWidth / $srcWidth) <= self::MAX_HEADER_HEIGHT
+        $cropHeight = (int) ($srcHeight * $this->totalWidth / $srcWidth) <= $this->maxHeaderHeight()
             ? $srcHeight
             : min($srcHeight, max(1, (int) round($this->headerImageHeight * $srcWidth / $this->totalWidth)));
         $srcY = (int) (($srcHeight - $cropHeight) / 2);
@@ -561,28 +616,20 @@ abstract class AbstractEventDesign
 
         // Auto-shrink to fit
         $fontSize = self::HEADER_TEXT_FONT_SIZE_MAX;
-        while ($fontSize > self::HEADER_TEXT_FONT_SIZE_MIN) {
-            $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
-            $textWidth = abs($bbox[2] - $bbox[0]);
-            if ($textWidth <= $maxWidth) {
-                break;
-            }
+        while ($fontSize > self::HEADER_TEXT_FONT_SIZE_MIN && $this->getTextWidth($text, $fontSize, $fontPath) > $maxWidth) {
             $fontSize--;
         }
 
         // If still too wide at the minimum, truncate with ellipsis
-        $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
-        $textWidth = abs($bbox[2] - $bbox[0]);
-        if ($textWidth > $maxWidth) {
-            while (strlen($text) > 1 && $textWidth > $maxWidth) {
-                $text = mb_substr($text, 0, mb_strlen($text) - 1);
-                $bbox = imagettfbbox($fontSize, 0, $fontPath, $text.'…');
-                $textWidth = abs($bbox[2] - $bbox[0]);
+        if ($this->getTextWidth($text, $fontSize, $fontPath) > $maxWidth) {
+            while (mb_strlen($text) > 1 && $this->getTextWidth($text.'…', $fontSize, $fontPath) > $maxWidth) {
+                $text = mb_substr($text, 0, -1);
             }
             $text = $text.'…';
         }
 
-        $textHeight = abs($bbox[7] - $bbox[1]);
+        $textWidth = $this->getTextWidth($text, $fontSize, $fontPath);
+        $textHeight = $this->getTextHeight($text, $fontSize, $fontPath);
 
         // Band sits directly below the header image (or below the top margin if no image).
         // addText() treats $y as the TOP of the text box (it adds textHeight internally to
@@ -624,13 +671,18 @@ abstract class AbstractEventDesign
         foreach ($this->footerTextLines as $i => $line) {
             $line = $this->sanitizeText($line);
             $fontPath = $this->getSmartFontPath($line, 'bold');
-            $bbox = imagettfbbox($fontSize, 0, $fontPath, $line);
-            $textWidth = abs($bbox[2] - $bbox[0]);
+            $textWidth = $this->getTextWidth($line, $fontSize, $fontPath);
             $x = (int) (($this->totalWidth - $textWidth) / 2);
             $y = $startY + ($i * $lineHeight);
 
             $this->addText($line, $x, $y, $fontSize, $softColor, 'bold');
         }
+    }
+
+    /** How far the credit stands from the corner. */
+    protected function brandingPadding(): int
+    {
+        return 10;
     }
 
     /**
@@ -645,7 +697,7 @@ abstract class AbstractEventDesign
         $text = 'eventschedule.com';
         $fontSize = 10;
         $font = $this->fonts['en']['regular'];
-        $padding = 10;
+        $padding = $this->brandingPadding();
 
         // Measure text dimensions
         $bbox = imagettfbbox($fontSize, 0, $font, $text);
@@ -748,75 +800,27 @@ abstract class AbstractEventDesign
     }
 
     /**
-     * Get the appropriate font path for the current language and weight
-     *
-     * @deprecated Use getFontPathForLanguage() instead - this method is kept for backward compatibility
-     */
-    protected function getFontPath(string $weight = 'regular'): string
-    {
-        // For backward compatibility, use English fonts as default
-        return $this->fonts['en'][$weight] ?? $this->fonts['en']['regular'];
-    }
-
-    /**
-     * Smart font selection that handles mixed content automatically
-     * For mixed content with apostrophes, we need to use the mixed content handler
-     * rather than switching the entire text to English fonts.
+     * The font of a line that is all in one script. A line with any Hebrew or Arabic in it is drawn
+     * and measured in pieces, each in its own font (linePieces()).
      */
     protected function getSmartFontPath(string $text, string $weight = 'regular'): string
     {
-        // If text contains only English characters, use English font
-        if (! $this->containsRTLCharacters($text)) {
-            return $this->fonts['en'][$weight] ?? $this->fonts['en']['regular'];
-        }
-
-        // For RTL or mixed content, use the role's language font
-        return $this->getFontPathForLanguage($this->lang, $weight);
+        return $this->getFontPathForLanguage($this->containsRTLCharacters($text) ? $this->lang : 'en', $weight);
     }
 
     /**
-     * Check if text contains apostrophes or other punctuation that should use English font
-     * This is important because Hebrew and Arabic fonts often lack proper apostrophe characters,
-     * so we switch to English fonts for better rendering of these characters.
+     * A line with Hebrew or Arabic in it, in the order it is drawn: each piece's text and font.
+     *
+     * @return array<int, array{0: string, 1: string}>
      */
-    protected function containsApostrophesOrPunctuation(string $text): bool
+    protected function linePieces(string $text, string $weight): array
     {
-        // Check for common apostrophes, quotes, and punctuation that are better rendered in English fonts
-        return preg_match('/[\'`´"\x{2032}\x{2033}\x{2034}\x{2035}\x{2036}\x{2037}\x{2039}\x{203A}]/u', $text);
-    }
+        $languages = ['latin' => 'en', 'hebrew' => 'he', 'arabic' => 'ar'];
 
-    /**
-     * Get optimal Y position for apostrophes to align with Hebrew text
-     */
-    protected function getApostropheYPosition(int $baseY, int $fontSize, string $fontPath): int
-    {
-        if (! function_exists('imagettfbbox') || ! file_exists($fontPath)) {
-            // For GD fonts, use a small offset
-            return $baseY + 2;
-        }
-
-        // Get the bounding box for the apostrophe to determine its height
-        $bbox = imagettfbbox($fontSize, 0, $fontPath, "'");
-        if ($bbox === false) {
-            return $baseY + 2;
-        }
-
-        // Calculate the height of the apostrophe
-        $apostropheHeight = $bbox[1] - $bbox[7];
-
-        // Position the apostrophe to align with the x-height of Hebrew text
-        // Hebrew fonts typically have a larger x-height, so we need to adjust
-        $adjustedY = $baseY + (int) ($fontSize * 0.15); // 15% of font size downward
-
-        return $adjustedY;
-    }
-
-    /**
-     * Check if text contains LTR characters (English, etc.)
-     */
-    protected function containsLTRCharacters(string $text): bool
-    {
-        return preg_match('/[a-zA-Z]/', $text);
+        return array_map(
+            fn (array $piece) => [$piece[0], $this->getFontPathForLanguage($languages[$piece[1]], $weight)],
+            VisualText::pieces($text)
+        );
     }
 
     /**
@@ -831,80 +835,34 @@ abstract class AbstractEventDesign
     }
 
     /**
-     * Add text with TTF font support and RTL handling
+     * Add text with TTF font support. $y is the TOP of the text; $x is its left edge, or its right
+     * one with $isRtl. A line that holds any Hebrew or Arabic is drawn piece by piece.
      */
     protected function addText(string $text, int $x, int $y, int $fontSize, int $color, string $weight = 'regular', ?bool $isRtl = null): void
     {
-        if (empty($text)) {
-            return;
-        }
-
-        // Sanitize text to replace problematic characters
         $text = $this->sanitizeText($text);
-
-        // Determine RTL based on actual text content first, not role language
-        // This ensures English text like "Jan 28, 2026" is never treated as RTL
-        // even when the role is Hebrew/Arabic
-        if ($isRtl === null) {
-            $isRtl = $this->isRTLCharacter($text[0] ?? '');
-        }
-
-        // Check if text contains mixed content (Hebrew/Arabic + English) or apostrophes
-        if ($this->containsMixedContent($text) || $this->containsApostrophesOrPunctuation($text)) {
-            $this->addMixedContentText($text, $x, $y, $fontSize, $color, $weight, $isRtl);
-
+        if ($text === '') {
             return;
         }
 
-        // Use smart font selection for single-language text
         $fontPath = $this->getSmartFontPath($text, $weight);
 
         // If TTF fonts are not available, fall back to GD built-in fonts
         if (! file_exists($fontPath) || ! is_readable($fontPath) || ! function_exists('imagettftext')) {
-            $this->addTextWithGDFonts($text, $x, $y, $fontSize, $color, $isRtl);
+            $this->addTextWithGDFonts($text, $x, $y, $fontSize, $color, (bool) $isRtl);
 
             return;
         }
 
-        // Use TTF fonts for better quality and language support
-        $this->addTextWithTTF($text, $x, $y, $fontSize, $color, $fontPath, $isRtl);
-    }
-
-    /**
-     * Add text using TTF fonts with proper RTL support
-     */
-    protected function addTextWithTTF(string $text, int $x, int $y, int $fontSize, int $color, string $fontPath, bool $isRtl): void
-    {
-        // Get text dimensions
-        $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
-        if ($bbox === false) {
-            // Fallback to GD fonts if TTF fails
-            $this->addTextWithGDFonts($text, $x, $y, $fontSize, $color, $isRtl);
-
-            return;
-        }
-
-        $textWidth = $bbox[4] - $bbox[0];
-        $textHeight = $bbox[1] - $bbox[7];
-
-        // Adjust position for RTL text
+        $baseline = $y + $this->getTextHeight($text, $fontSize, $fontPath);
         if ($isRtl) {
-            $x = $x - $textWidth;
+            $x -= $this->getTextWidth($text, $fontSize, $fontPath);
         }
 
-        // Reverse characters for RTL so imagettftext (which always renders L-to-R) displays correctly
-        if ($isRtl && $this->containsRTLCharacters($text)) {
-            $text = $this->reverseUTF8String($text);
-        }
-
-        // Add text with TTF font
-        $result = imagettftext($this->im, $fontSize, 0, $x, $y + $textHeight, $color, $fontPath, $text);
-
-        if ($result === false) {
-            // Fallback to GD fonts if TTF rendering fails
-            $this->addTextWithGDFonts($text, $x, $y, $fontSize, $color, $isRtl);
-
-            return;
+        $pieces = $this->containsRTLCharacters($text) ? $this->linePieces($text, $weight) : [[$text, $fontPath]];
+        foreach ($pieces as [$piece, $font]) {
+            imagettftext($this->im, $fontSize, 0, $x, $baseline, $color, $font, $piece);
+            $x += $this->getTextWidth($piece, $fontSize, $font, false);
         }
     }
 
@@ -952,68 +910,18 @@ abstract class AbstractEventDesign
     }
 
     /**
-     * Add multiline text with proper line breaks and RTL support
+     * How wide a line is. One with Hebrew or Arabic in it is measured as it is drawn, in pieces;
+     * $inPieces is false for one of those pieces, already in its order and with its own font.
      */
-    protected function addMultilineText(string $text, int $x, int $y, int $fontSize, int $color, string $weight = 'regular', int $maxWidth = 0, ?float $lineHeight = null): void
+    protected function getTextWidth(string $text, int $fontSize, string $fontPath, bool $inPieces = true): int
     {
-        if (empty($text)) {
-            return;
+        if ($inPieces && $this->containsRTLCharacters($text)) {
+            return array_sum(array_map(
+                fn (array $piece) => $this->getTextWidth($piece[0], $fontSize, $piece[1], false),
+                $this->linePieces($text, $this->weightOf($fontPath))
+            ));
         }
 
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        $lineHeight = $lineHeight ?? self::DEFAULT_LINE_HEIGHT;
-        $currentY = $y;
-
-        // Split text into lines
-        $lines = $this->splitTextIntoLines($text, $maxWidth, $fontSize, $weight);
-
-        foreach ($lines as $line) {
-            $this->addText($line, $x, $currentY, $fontSize, $color, $weight);
-            $currentY += $fontSize * $lineHeight;
-        }
-    }
-
-    /**
-     * Split text into lines based on width constraints
-     */
-    protected function splitTextIntoLines(string $text, int $maxWidth, int $fontSize, string $weight): array
-    {
-        if ($maxWidth <= 0) {
-            return [$text];
-        }
-
-        $fontPath = $this->getFontPath($weight);
-        $words = explode(' ', $text);
-        $lines = [];
-        $currentLine = '';
-
-        foreach ($words as $word) {
-            $testLine = $currentLine.($currentLine ? ' ' : '').$word;
-
-            if ($this->getTextWidth($testLine, $fontSize, $fontPath) <= $maxWidth) {
-                $currentLine = $testLine;
-            } else {
-                if ($currentLine) {
-                    $lines[] = trim($currentLine);
-                }
-                $currentLine = $word;
-            }
-        }
-
-        if ($currentLine) {
-            $lines[] = trim($currentLine);
-        }
-
-        return $lines;
-    }
-
-    /**
-     * Get text width for a given font and size
-     */
-    protected function getTextWidth(string $text, int $fontSize, string $fontPath): int
-    {
         if (function_exists('imagettfbbox') && file_exists($fontPath)) {
             $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
             if ($bbox !== false) {
@@ -1027,12 +935,21 @@ abstract class AbstractEventDesign
         return imagefontwidth($gdFont) * strlen($text);
     }
 
+    private function weightOf(string $fontPath): string
+    {
+        return str_contains(basename($fontPath), 'Bold') ? 'bold' : 'regular';
+    }
+
     /**
      * Get the left offset of text bounding box (bbox[0])
      * This offset needs to be subtracted when centering text
      */
     protected function getTextLeftOffset(string $text, int $fontSize, string $fontPath): int
     {
+        if ($this->containsRTLCharacters($text)) {
+            [$text, $fontPath] = $this->linePieces($text, $this->weightOf($fontPath))[0];
+        }
+
         if (function_exists('imagettfbbox') && file_exists($fontPath)) {
             $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
             if ($bbox !== false) {
@@ -1044,14 +961,15 @@ abstract class AbstractEventDesign
     }
 
     /**
-     * Get text height for a given font and size
+     * Get text height for a given font and size: of its tallest and lowest pieces, for a line of several.
      */
     protected function getTextHeight(string $text, int $fontSize, string $fontPath): int
     {
         if (function_exists('imagettfbbox') && file_exists($fontPath)) {
-            $bbox = imagettfbbox($fontSize, 0, $fontPath, $text);
-            if ($bbox !== false) {
-                return $bbox[1] - $bbox[7];
+            $pieces = $this->containsRTLCharacters($text) ? $this->linePieces($text, $this->weightOf($fontPath)) : [[$text, $fontPath]];
+            $boxes = array_filter(array_map(fn (array $piece) => imagettfbbox($fontSize, 0, $piece[1], $piece[0]), $pieces));
+            if ($boxes) {
+                return max(array_column($boxes, 1)) - min(array_column($boxes, 7));
             }
         }
 
@@ -1113,32 +1031,6 @@ abstract class AbstractEventDesign
         }
 
         return $info;
-    }
-
-    /**
-     * Debug method to show how text would be segmented
-     */
-    public function debugTextSegmentation(string $text): array
-    {
-        $segments = $this->splitTextByLanguageWithApostrophes($text);
-        $debug = [
-            'original_text' => $text,
-            'segments' => [],
-            'total_segments' => count($segments),
-        ];
-
-        foreach ($segments as $i => $segment) {
-            $debug['segments'][] = [
-                'index' => $i,
-                'text' => $segment['text'],
-                'language' => $segment['language'],
-                'rtl' => $segment['rtl'],
-                'font_path' => $this->getFontPathForLanguage($segment['language'], 'regular'),
-                'contains_apostrophes' => $this->containsApostrophesOrPunctuation($segment['text']),
-            ];
-        }
-
-        return $debug;
     }
 
     protected function allocateColors(): void
@@ -1271,6 +1163,12 @@ abstract class AbstractEventDesign
         imagefill($this->im, 0, 0, $bgColor);
     }
 
+    /** How much of the schedule's background picture shows, in percent. */
+    protected function backgroundStrength(): int
+    {
+        return 50;
+    }
+
     protected function applyResizedBackground($bgImage): void
     {
         $bgWidth = imagesx($bgImage);
@@ -1287,7 +1185,6 @@ abstract class AbstractEventDesign
         $x = (int) (($targetWidth - $newWidth) / 2);
         $y = (int) (($targetHeight - $newHeight) / 2);
 
-        // Apply 50% alpha transparency to the background image
         // Create temp image at CANVAS SIZE (not scaled background size) to avoid memory issues
         $tempImage = imagecreatetruecolor($targetWidth, $targetHeight);
         if ($tempImage) {
@@ -1338,8 +1235,8 @@ abstract class AbstractEventDesign
                 $srcWidth, $srcHeight
             );
 
-            // Apply 50% transparency by blending with the main image
-            imagecopymerge($this->im, $tempImage, 0, 0, 0, 0, $targetWidth, $targetHeight, 50);
+            // Blend with the plain color underneath
+            imagecopymerge($this->im, $tempImage, 0, 0, 0, 0, $targetWidth, $targetHeight, $this->backgroundStrength());
 
             // Clean up temp image
             imagedestroy($tempImage);
@@ -1595,132 +1492,6 @@ abstract class AbstractEventDesign
     }
 
     /**
-     * Center text horizontally within a given width
-     */
-    protected function addCenteredText(string $text, int $centerX, int $y, int $fontSize, int $color, string $weight = 'regular', int $maxWidth = 0): void
-    {
-        if (empty($text)) {
-            return;
-        }
-
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        // Use getSmartFontPath for consistent font selection with addText()
-        $fontPath = $this->getSmartFontPath($text, $weight);
-        $textWidth = $this->getTextWidth($text, $fontSize, $fontPath);
-        $leftOffset = $this->getTextLeftOffset($text, $fontSize, $fontPath);
-
-        // If maxWidth is specified, use multiline text
-        if ($maxWidth > 0) {
-            $lines = $this->splitTextIntoLines($text, $maxWidth, $fontSize, $weight);
-            $totalHeight = count($lines) * $fontSize * self::DEFAULT_LINE_HEIGHT;
-            $startY = $y - ($totalHeight / 2);
-
-            foreach ($lines as $line) {
-                $lineFontPath = $this->getSmartFontPath($line, $weight);
-                $lineWidth = $this->getTextWidth($line, $fontSize, $lineFontPath);
-                $lineLeftOffset = $this->getTextLeftOffset($line, $fontSize, $lineFontPath);
-                $lineX = $centerX - ($lineWidth / 2) - $lineLeftOffset;
-                $this->addText($line, $lineX, (int) $startY, $fontSize, $color, $weight);
-                $startY += $fontSize * self::DEFAULT_LINE_HEIGHT;
-            }
-        } else {
-            // Single line centered text
-            $x = $centerX - ($textWidth / 2) - $leftOffset;
-            $this->addText($text, $x, $y, $fontSize, $color, $weight);
-        }
-    }
-
-    /**
-     * Add text with automatic wrapping and RTL support
-     */
-    protected function addWrappedText(string $text, int $x, int $y, int $fontSize, int $color, int $maxWidth, string $weight = 'regular', string $alignment = 'left'): void
-    {
-        if (empty($text)) {
-            return;
-        }
-
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        $lines = $this->splitTextIntoLines($text, $maxWidth, $fontSize, $weight);
-        $currentY = $y;
-
-        foreach ($lines as $line) {
-            $lineX = $x;
-
-            // Handle alignment
-            if ($alignment === 'center') {
-                $lineWidth = $this->getTextWidth($line, $fontSize, $this->getFontPath($weight));
-                $lineX = $x + ($maxWidth - $lineWidth) / 2;
-            } elseif ($alignment === 'right' || $this->rtl) {
-                $lineWidth = $this->getTextWidth($line, $fontSize, $this->getFontPath($weight));
-                $lineX = $x + $maxWidth - $lineWidth;
-            }
-
-            $this->addText($line, $lineX, $currentY, $fontSize, $color, $weight);
-            $currentY += $fontSize * self::DEFAULT_LINE_HEIGHT;
-        }
-    }
-
-    /**
-     * Get the best font size for a given text and width constraint
-     */
-    protected function getOptimalFontSize(string $text, int $maxWidth, int $maxFontSize = 24, int $minFontSize = 8, string $weight = 'regular'): int
-    {
-        $fontPath = $this->getFontPath($weight);
-
-        for ($size = $maxFontSize; $size >= $minFontSize; $size--) {
-            $textWidth = $this->getTextWidth($text, $size, $fontPath);
-            if ($textWidth <= $maxWidth) {
-                return $size;
-            }
-        }
-
-        return $minFontSize;
-    }
-
-    /**
-     * Add text with a drop shadow effect
-     */
-    protected function addTextWithShadow(string $text, int $x, int $y, int $fontSize, int $textColor, int $shadowColor, string $weight = 'regular', int $shadowOffset = 2): void
-    {
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        // Add shadow first
-        $this->addText($text, $x + $shadowOffset, $y + $shadowOffset, $fontSize, $shadowColor, $weight);
-
-        // Add main text on top
-        $this->addText($text, $x, $y, $fontSize, $textColor, $weight);
-    }
-
-    /**
-     * Add text with a background for better readability
-     */
-    protected function addTextWithBackground(string $text, int $x, int $y, int $fontSize, int $textColor, int $bgColor, string $weight = 'regular', int $padding = 5): void
-    {
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        $fontPath = $this->getFontPath($weight);
-        $textWidth = $this->getTextWidth($text, $fontSize, $fontPath);
-        $textHeight = $this->getTextHeight($text, $fontSize, $fontPath);
-
-        // Draw background rectangle
-        $bgX = $x - $padding;
-        $bgY = $y - $textHeight - $padding;
-        $bgWidth = $textWidth + ($padding * 2);
-        $bgHeight = $textHeight + ($padding * 2);
-
-        imagefilledrectangle($this->im, $bgX, $bgY, $bgX + $bgWidth, $bgY + $bgHeight, $bgColor);
-
-        // Add text on top
-        $this->addText($text, $x, $y, $fontSize, $textColor, $weight);
-    }
-
-    /**
      * Draw a numbered badge in a flyer corner.
      * Top-right for LTR, top-left for RTL (opposite of the QR code in bottom-left).
      */
@@ -1770,335 +1541,7 @@ abstract class AbstractEventDesign
      */
     protected function containsRTLCharacters(string $text): bool
     {
-        // Check for Hebrew (incl. Hebrew Presentation Forms FB1D-FB4F), Arabic, and other RTL characters
-        return preg_match('/[\x{0590}-\x{05FF}\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB1D}-\x{FB4F}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $text);
-    }
-
-    /**
-     * Get text direction for mixed content
-     */
-    protected function getTextDirection(string $text): string
-    {
-        if ($this->containsRTLCharacters($text)) {
-            return 'rtl';
-        }
-
-        return 'ltr';
-    }
-
-    /**
-     * Reverse text for RTL display
-     */
-    protected function reverseText(string $text): string
-    {
-        // Split by words and reverse order for RTL
-        $words = explode(' ', $text);
-
-        return implode(' ', array_reverse($words));
-    }
-
-    /**
-     * Reverse a UTF-8 string character by character
-     */
-    protected function reverseUTF8String(string $text): string
-    {
-        $chars = mb_str_split($text, 1, 'UTF-8');
-
-        return implode('', array_reverse($chars));
-    }
-
-    /**
-     * Check if text contains mixed content (Hebrew/Arabic + English)
-     */
-    protected function containsMixedContent(string $text): bool
-    {
-        $hasRTL = $this->containsRTLCharacters($text);
-        $hasLTR = preg_match('/[a-zA-Z]/', $text);
-
-        return $hasRTL && $hasLTR;
-    }
-
-    /**
-     * Add text with mixed content using appropriate fonts for each part
-     */
-    protected function addMixedContentText(string $text, int $x, int $y, int $fontSize, int $color, string $weight, bool $isRtl): void
-    {
-        // Sanitize text to replace problematic characters
-        $text = $this->sanitizeText($text);
-
-        // For now, let's use a simpler approach that ensures Hebrew fonts work
-        // Split text into segments by language using enhanced segmentation with apostrophe handling
-        $segments = $this->splitTextByLanguageWithApostrophes($text);
-
-        // Calculate total width for proper positioning
-        $totalWidth = $this->calculateMixedTextWidth($segments, $fontSize, $color, $weight);
-
-        // Determine starting position based on the overall RTL direction
-        if ($isRtl) {
-            $currentX = $x - $totalWidth;
-        } else {
-            $currentX = $x;
-        }
-
-        foreach ($segments as $segment) {
-            $segmentText = $segment['text'];
-            $segmentLang = $segment['language'];
-            $segmentRTL = $segment['rtl'];
-
-            // Force Hebrew text to use Hebrew fonts, English text to use English fonts
-            if ($segmentLang === 'he' || $segmentLang === 'ar') {
-                $fontPath = $this->getFontPathForLanguage($segmentLang, $weight);
-                $adjustedY = $y;
-            } elseif ($this->containsApostrophesOrPunctuation($segmentText)) {
-                // For apostrophes, use English font with much larger downward adjustment
-                $fontPath = $this->fonts['en'][$weight] ?? $this->fonts['en']['regular'];
-                $adjustedY = $y + 15; // Much larger downward adjustment to align with Hebrew text
-            } else {
-                $fontPath = $this->fonts['en'][$weight] ?? $this->fonts['en']['regular'];
-                $adjustedY = $y;
-            }
-
-            // Calculate segment width
-            $segmentWidth = $this->getTextWidth($segmentText, $fontSize, $fontPath);
-
-            // Reverse RTL segment characters so imagettftext renders them correctly
-            if ($segmentRTL) {
-                $segmentText = $this->reverseUTF8String($segmentText);
-            }
-
-            if (file_exists($fontPath) && is_readable($fontPath) && function_exists('imagettftext')) {
-                // Use TTF font for this segment - pass false for RTL since positioning is handled by $currentX
-                $this->addTextWithTTF($segmentText, $currentX, $adjustedY, $fontSize, $color, $fontPath, false);
-            } else {
-                // Fallback to GD fonts
-                $this->addTextWithGDFonts($segmentText, $currentX, $adjustedY, $fontSize, $color, false);
-            }
-
-            // Move to next position
-            $currentX += $segmentWidth;
-        }
-    }
-
-    /**
-     * Calculate total width of mixed content text
-     */
-    protected function calculateMixedTextWidth(array $segments, int $fontSize, int $color, string $weight): int
-    {
-        $totalWidth = 0;
-
-        foreach ($segments as $segment) {
-            $fontPath = $this->getFontPathForLanguage($segment['language'], $weight);
-            $segmentWidth = $this->getTextWidth($segment['text'], $fontSize, $fontPath);
-            $totalWidth += $segmentWidth;
-        }
-
-        return $totalWidth;
-    }
-
-    /**
-     * Split text into segments by language
-     */
-    protected function splitTextByLanguage(string $text): array
-    {
-        $segments = [];
-        $currentSegment = '';
-        $currentLang = null;
-        $currentRTL = null;
-
-        $chars = mb_str_split($text);
-
-        foreach ($chars as $char) {
-            $charLang = $this->getCharacterLanguage($char);
-            $charRTL = $this->isRTLCharacter($char);
-
-            // If language changes, save current segment and start new one
-            if ($currentLang !== $charLang) {
-                if (! empty($currentSegment)) {
-                    $segments[] = [
-                        'text' => $currentSegment,
-                        'language' => $currentLang,
-                        'rtl' => $currentRTL,
-                    ];
-                }
-
-                $currentSegment = $char;
-                $currentLang = $charLang;
-                $currentRTL = $charRTL;
-            } else {
-                $currentSegment .= $char;
-            }
-        }
-
-        // Add the last segment
-        if (! empty($currentSegment)) {
-            $segments[] = [
-                'text' => $currentSegment,
-                'language' => $currentLang,
-                'rtl' => $currentRTL,
-            ];
-        }
-
-        return $segments;
-    }
-
-    /**
-     * Enhanced text segmentation that handles common mixed content patterns
-     */
-    protected function splitTextByLanguageEnhanced(string $text): array
-    {
-        // Handle common patterns first
-        $patterns = [
-            // Hebrew + English pattern: "אירוע מוזיקה Evening Music"
-            '/([\x{0590}-\x{05FF}\s]+)([a-zA-Z\s]+)/u' => ['he', 'en'],
-            // Arabic + English pattern: "مهرجان الموسيقى Music Festival"
-            '/([\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}\s]+)([a-zA-Z\s]+)/u' => ['ar', 'en'],
-            // English + Hebrew pattern: "Music Event אירוע מוזיקה"
-            '/([a-zA-Z\s]+)([\x{0590}-\x{05FF}\s]+)/u' => ['en', 'he'],
-            // English + Arabic pattern: "Music Festival مهرجان الموسيقى"
-            '/([a-zA-Z\s]+)([\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}\s]+)/u' => ['en', 'ar'],
-        ];
-
-        foreach ($patterns as $pattern => $languages) {
-            if (preg_match($pattern, $text, $matches)) {
-                $segments = [];
-
-                // Add first language segment
-                if (! empty(trim($matches[1]))) {
-                    $segments[] = [
-                        'text' => trim($matches[1]),
-                        'language' => $languages[0],
-                        'rtl' => in_array($languages[0], ['he', 'ar']),
-                    ];
-                }
-
-                // Add second language segment
-                if (! empty(trim($matches[2]))) {
-                    $segments[] = [
-                        'text' => trim($matches[2]),
-                        'language' => $languages[1],
-                        'rtl' => in_array($languages[1], ['he', 'ar']),
-                    ];
-                }
-
-                return $segments;
-            }
-        }
-
-        // If no patterns match, fall back to character-by-character segmentation
-        return $this->splitTextByLanguage($text);
-    }
-
-    /**
-     * Enhanced text segmentation that handles apostrophes and punctuation better
-     */
-    protected function splitTextByLanguageWithApostrophes(string $text): array
-    {
-        // First, try to split by language patterns
-        $segments = $this->splitTextByLanguageEnhanced($text);
-
-        // If we have segments, check if any contain apostrophes and need further splitting
-        if (count($segments) > 1) {
-            $finalSegments = [];
-            foreach ($segments as $segment) {
-                if ($this->containsApostrophesOrPunctuation($segment['text'])) {
-                    // Split this segment further to isolate apostrophes
-                    $subSegments = $this->splitSegmentByApostrophes($segment);
-                    $finalSegments = array_merge($finalSegments, $subSegments);
-                } else {
-                    $finalSegments[] = $segment;
-                }
-            }
-
-            return $finalSegments;
-        }
-
-        // If no language patterns found, try to split by apostrophes directly
-        if ($this->containsApostrophesOrPunctuation($text)) {
-            return $this->splitSegmentByApostrophes([
-                'text' => $text,
-                'language' => $this->getTextLanguage($text),
-                'rtl' => $this->isRTLCharacter($text[0] ?? ''),
-            ]);
-        }
-
-        return $segments;
-    }
-
-    /**
-     * Split a text segment by apostrophes and punctuation
-     */
-    protected function splitSegmentByApostrophes(array $segment): array
-    {
-        $text = $segment['text'];
-        $baseLang = $segment['language'];
-        $baseRTL = $segment['rtl'];
-
-        // Split by apostrophes and punctuation
-        $parts = preg_split('/([\'`´"\x{2032}\x{2033}\x{2034}\x{2035}\x{2036}\x{2037}\x{2039}\x{203A}])/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
-
-        $segments = [];
-        foreach ($parts as $part) {
-            if (empty($part)) {
-                continue;
-            }
-
-            if ($this->containsApostrophesOrPunctuation($part)) {
-                // This is an apostrophe/punctuation - use English font
-                $segments[] = [
-                    'text' => $part,
-                    'language' => 'en',
-                    'rtl' => false,
-                ];
-            } else {
-                // This is regular text - use original language font
-                $segments[] = [
-                    'text' => $part,
-                    'language' => $baseLang,
-                    'rtl' => $baseRTL,
-                ];
-            }
-        }
-
-        return $segments;
-    }
-
-    /**
-     * Get the language of a character
-     */
-    protected function getCharacterLanguage(string $char): string
-    {
-        if ($this->isHebrewCharacter($char)) {
-            return 'he';
-        } elseif ($this->isArabicCharacter($char)) {
-            return 'ar';
-        } else {
-            return 'en';
-        }
-    }
-
-    /**
-     * Check if character is Hebrew
-     */
-    protected function isHebrewCharacter(string $char): bool
-    {
-        // Hebrew block + Hebrew Presentation Forms (alef-lamed ligature, shin-with-dot variants, etc.)
-        return preg_match('/[\x{0590}-\x{05FF}\x{FB1D}-\x{FB4F}]/u', $char);
-    }
-
-    /**
-     * Check if character is Arabic
-     */
-    protected function isArabicCharacter(string $char): bool
-    {
-        return preg_match('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $char);
-    }
-
-    /**
-     * Check if character is RTL
-     */
-    protected function isRTLCharacter(string $char): bool
-    {
-        return $this->isHebrewCharacter($char) || $this->isArabicCharacter($char);
+        return VisualText::readsFromTheRight($text);
     }
 
     /**
@@ -2122,64 +1565,6 @@ abstract class AbstractEventDesign
 
         // Final fallback
         return $this->fonts['en']['regular'];
-    }
-
-    /**
-     * Get baseline offset for a font to ensure proper alignment
-     */
-    protected function getBaselineOffset(int $fontSize, string $fontPath): int
-    {
-        if (! function_exists('imagettfbbox') || ! file_exists($fontPath)) {
-            // For GD fonts, use a standard baseline
-            return 0;
-        }
-
-        // Get the bounding box for a test character to determine baseline
-        $bbox = imagettfbbox($fontSize, 0, $fontPath, 'Ag');
-        if ($bbox === false) {
-            return 0;
-        }
-
-        // Calculate the baseline offset
-        // The baseline is where the bottom of most letters should align
-        // We use the height of the font to determine proper positioning
-        $fontHeight = $bbox[1] - $bbox[7]; // Total height of the font
-
-        // For better alignment, we'll use a standard baseline calculation
-        // Most fonts have their baseline at about 80% of the font height from the top
-        $baselineOffset = (int) ($fontHeight * 0.2); // 20% from the top
-
-        return $baselineOffset;
-    }
-
-    /**
-     * Get the language of the text content (not the role language)
-     */
-    protected function getTextLanguage(string $text): string
-    {
-        if ($this->containsHebrewCharacters($text)) {
-            return 'he';
-        } elseif ($this->containsArabicCharacters($text)) {
-            return 'ar';
-        } else {
-            return 'en';
-        }
-    }
-
-    /**
-     * Check if text contains Hebrew characters
-     */
-    protected function containsHebrewCharacters(string $text): bool
-    {
-        return preg_match('/[\x{0590}-\x{05FF}]/u', $text);
-    }
-
-    /**
-     * Check if text contains Arabic characters
-     */
-    protected function containsArabicCharacters(string $text): bool
-    {
-        return preg_match('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $text);
     }
 
     /**
@@ -2230,9 +1615,11 @@ abstract class AbstractEventDesign
                 '{day_name}' => $startDate->translatedFormat('l'),
                 '{day_short}' => $startDate->translatedFormat('D'),
                 '{month}' => $startDate->format('n'),
+                '{month_pad}' => $startDate->format('m'),
                 '{month_name}' => $startDate->translatedFormat('F'),
                 '{month_short}' => $startDate->translatedFormat('M'),
                 '{day}' => $startDate->format('j'),
+                '{day_pad}' => $startDate->format('d'),
                 '{year}' => $startDate->format('Y'),
                 '{time}' => $startDate->format($timeFormat),
                 '{end_time}' => $endDate ? $endDate->format($timeFormat) : '',

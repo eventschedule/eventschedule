@@ -684,6 +684,7 @@
                 'date_overlay' => __('messages.graphic_sum_date_overlay'),
                 'date_above' => __('messages.graphic_sum_date_above'),
                 'numbered' => __('messages.graphic_sum_numbered'),
+                'no_qr' => __('messages.graphic_sum_no_qr'),
                 'not_used' => __('messages.graphic_sum_not_used'),
                 'none' => __('messages.graphic_none'),
                 'banner' => __('messages.graphic_sum_banner'),
@@ -810,6 +811,16 @@
                     {{-- The size is left to right in every language ("1080 × 1350 px", never "px 1350 × 1080"). --}}
                     <p class="gfx-hint" id="gfx-shape-tip"><bdi dir="ltr" v-if="shapeSize" v-text="shapeSize"></bdi> <span v-text="shapeLine"></span></p>
                 </div>
+
+                <div class="gfx-field">
+                    <span class="gfx-label" id="gfx-border-label">{{ __('messages.graphic_border') }}</span>
+                    <div class="gfx-opts" role="radiogroup" aria-labelledby="gfx-border-label" aria-describedby="gfx-border-tip">
+                        @foreach (['' => 'graphic_none', 'black' => 'graphic_border_black', 'white' => 'graphic_border_white', 'accent' => 'accent_color'] as $border => $borderLabel)
+                        <label class="gfx-opt"><input type="radio" class="sr-only" name="border" value="{{ $border }}" v-model="s.border"><span>{{ __('messages.'.$borderLabel) }}</span></label>
+                        @endforeach
+                    </div>
+                    <p class="gfx-hint" id="gfx-border-tip" v-if="s.border">{{ __('messages.graphic_border_help') }}</p>
+                </div>
             </div>
 
             <div class="gfx-card gfx-rows ap-card rounded-xl">
@@ -876,6 +887,21 @@
                                 @endforeach
                             </div>
                             <p class="gfx-hint"><a href="{{ $variablesUrl }}" target="_blank" rel="noopener">{{ __('messages.graphic_all_variables') }}</a></p>
+                        </div>
+                        {{-- Rows writes the date on the background itself, large enough to have a style. --}}
+                        <div class="gfx-field" v-if="styledDate">
+                            <span class="gfx-label" id="gfx-date-style-label">{{ __('messages.graphic_date_style') }}</span>
+                            <div class="gfx-opts" role="radiogroup" aria-labelledby="gfx-date-style-label" aria-describedby="gfx-date-style-tip">
+                                <label class="gfx-opt"><input type="radio" class="sr-only" name="date_style" value="" v-model="s.date_style"><span>{{ __('messages.graphic_date_style_plain') }}</span></label>
+                                <label class="gfx-opt"><input type="radio" class="sr-only" name="date_style" value="poster" v-model="s.date_style"><span>{{ __('messages.graphic_date_style_poster') }}</span></label>
+                            </div>
+                            <p class="gfx-hint" id="gfx-date-style-tip">{{ __('messages.graphic_date_style_help') }}</p>
+                        </div>
+                        <div class="gfx-field">
+                            <div class="gfx-switch">
+                                <x-toggle name="qr_codes" :label="__('messages.graphic_qr_codes')" v-model="s.qr_codes" />
+                            </div>
+                            <p class="gfx-hint">{{ __('messages.graphic_qr_codes_help') }}</p>
                         </div>
                         <div class="gfx-field gfx-switch">
                             <x-toggle name="number_events" :label="__('messages.graphic_number_flyers')" v-model="s.number_events" />

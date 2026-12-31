@@ -24,6 +24,9 @@ final class SavedGraphic
         // Build options array for the generator (matching web preview)
         $options = [
             'date_position' => $flyerLayout ? ($settings['date_position'] ?? null) : null,
+            'date_style' => $settings['date_style'] ?? null,
+            'qr_codes' => (bool) ($settings['qr_codes'] ?? true),
+            'border' => $settings['border'] ?? null,
             'max_per_row' => $flyerLayout ? GraphicSettings::resolveMaxPerRow($settings['max_per_row'] ?? null) : null,
             'image_size' => $settings['image_size'] ?? null,
             'overlay_text' => $settings['overlay_text'] ?? '',

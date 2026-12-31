@@ -36,9 +36,9 @@ const GraphicPageConfig = window.GraphicPageConfig;
             return body.message || body.error || fallback;
         };
         var groups = {
-            look: ['layout', 'image_size', 'max_per_row'],
+            look: ['layout', 'image_size', 'max_per_row', 'border'],
             events: ['event_count', 'max_per_schedule', 'exclude_recurring'],
-            flyers: ['date_position', 'overlay_text', 'number_events'],
+            flyers: ['date_position', 'date_style', 'overlay_text', 'qr_codes', 'number_events'],
             header: ['profile_image', 'header_text', 'footer_text'],
             caption: ['text_template', 'text_show_all', 'force_english', 'url_include_https', 'url_include_id', 'ai_prompt'],
             email: ['enabled', 'frequency', 'send_days', 'send_day', 'send_hour', 'recipient_emails'],
@@ -82,6 +82,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
             },
             computed: {
                 flyerOptions: function () { return this.s.layout !== 'list'; },
+                styledDate: function () { return this.s.layout === 'row' && this.s.date_position === 'above'; },
                 // Nothing of a picture can be taken while it is loading or being replaced.
                 off: function () { return this.img.state !== 'ready' || this.busy; },
                 // A picture far longer one way than the other is scrolled, not squeezed.
@@ -108,7 +109,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 // of them asks for that one again, and nothing else does.
                 imageKey: function () {
                     var s = this.s;
-                    return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : ''] : 0, s.number_events,
+                    return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, s.number_events, s.qr_codes, s.border,
                         s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.force_english, this.header.url, s.profile_image]);
                 },
                 textKey: function () {
@@ -171,6 +172,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     if (s.max_per_schedule) { events.push(words.each.replace(':count', s.max_per_schedule)); }
                     if (s.exclude_recurring) { events.push(words.no_recurring); }
                     var flyers = this.flyerOptions ? [s.date_position === 'overlay' ? words.date_overlay : (s.date_position === 'above' ? words.date_above : words.flyers_only)] : [];
+                    if (! s.qr_codes) { flyers.push(flyers.length ? words.no_qr : words.no_qr.charAt(0).toUpperCase() + words.no_qr.slice(1)); }
                     if (s.number_events) { flyers.push(flyers.length ? words.numbered : words.numbered.charAt(0).toUpperCase() + words.numbered.slice(1)); }
                     if (! flyers.length) { flyers.push(words.not_used); }
                     var header = [];
@@ -233,6 +235,9 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     q.set('type', type);
                     if (s.exclude_recurring) { q.set('exclude_recurring', '1'); }
                     if (this.flyerOptions && s.date_position) { q.set('date_position', s.date_position); q.set('overlay_text', s.overlay_text); }
+                    if (this.styledDate && s.date_style) { q.set('date_style', s.date_style); }
+                    q.set('qr_codes', s.qr_codes ? '1' : '0');
+                    if (s.border) { q.set('border', s.border); }
                     if (this.flyerOptions && s.max_per_row) { q.set('max_per_row', s.max_per_row); }
                     if (s.event_count) { q.set('event_count', s.event_count); }
                     if (s.max_per_schedule) { q.set('max_per_schedule', s.max_per_schedule); }
@@ -459,7 +464,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     var out = {
                         layout: s.layout, image_size: s.image_size, max_per_row: s.max_per_row ? parseInt(s.max_per_row, 10) : null,
                         event_count: s.event_count ? parseInt(s.event_count, 10) : null, max_per_schedule: s.max_per_schedule ? parseInt(s.max_per_schedule, 10) : null,
-                        exclude_recurring: s.exclude_recurring, date_position: s.date_position || null, overlay_text: s.overlay_text, number_events: s.number_events,
+                        exclude_recurring: s.exclude_recurring, date_position: s.date_position || null, date_style: s.date_style || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
                         profile_image: s.profile_image, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
                         force_english: s.force_english, url_include_https: s.url_include_https, url_include_id: s.url_include_id,
                     };

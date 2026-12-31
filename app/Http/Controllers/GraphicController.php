@@ -102,6 +102,9 @@ class GraphicController extends Controller
             'recipient_emails' => 'nullable|string|max:1000',
             'exclude_recurring' => 'boolean',
             'date_position' => 'nullable|in:overlay,above',
+            'date_style' => 'nullable|in:poster',
+            'qr_codes' => 'boolean',
+            'border' => 'nullable|in:'.implode(',', GraphicSettings::BORDERS),
             'event_count' => 'nullable|integer|min:1|max:20',
             'max_per_row' => 'nullable|integer|min:1|max:20',
             'max_per_schedule' => 'nullable|integer|min:1|max:20',
@@ -325,6 +328,11 @@ class GraphicController extends Controller
 
         return [
             'date_position' => $flyerLayout ? ($request->get('date_position') ?: null) : null,
+            'date_style' => $request->get('date_style') ?: null,
+            'qr_codes' => $request->has('qr_codes')
+                ? $request->boolean('qr_codes')
+                : (bool) ($graphicSettings['qr_codes'] ?? true),
+            'border' => $request->get('border') ?: null,
             'max_per_row' => $flyerLayout ? GraphicSettings::resolveMaxPerRow($request->get('max_per_row')) : null,
             // Fixed social format; empty = auto/native. Request-driven for the live preview - do
             // NOT fall back to saved settings, or switching to Auto would keep showing a

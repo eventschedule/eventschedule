@@ -704,6 +704,10 @@ class ListDesign extends AbstractEventDesign
      */
     protected function addEventQRCode(Event $event, int $x, int $y): void
     {
+        if (! $this->drawsQrCodes()) {
+            return;
+        }
+
         try {
             // Generate the event URL for the QR code
             $eventUrl = $event->getGuestUrl($this->role->subdomain);

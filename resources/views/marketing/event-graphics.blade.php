@@ -53,7 +53,7 @@
             [
                 'row',
                 'Rows',
-                'Rows of equal height, and every flyer keeps its own proportions, from a tall 1:2 to a wide 3:2, so a poster is not trimmed. On Auto it is one long line; set Flyers per row to wrap it. Use it when the artwork matters more than the tidiness, or when you have two or three pieces and want them large.',
+                'Rows that fill the width, and every flyer keeps its own proportions, from a tall 1:2 to a wide 3:2, so a poster is not trimmed. Up to six go on a row unless you set Flyers per row, and the rows come out even. Use it when the artwork matters more than the tidiness, or for a week\'s board with the date over every flyer.',
             ],
             [
                 'list',
@@ -647,7 +647,7 @@
                             </div>
                         </div>
                         <p class="es-gal-dim mt-4 text-sm">
-                            One PNG, composed on the server from the flyer images on your events. Nothing is written over the artwork unless you ask: this is the whole graphic with every setting left alone. Your schedule's own background comes with it, a QR code in the bottom corner of each flyer opens that event's page, and on the hosted service a small eventschedule.com credit sits in the corner.
+                            One PNG, composed on the server from the flyer images on your events. Nothing is written over the artwork unless you ask: this is the whole graphic with every setting left alone. Your schedule's own background comes with it, a QR code in the bottom corner of each flyer opens that event's page (a switch leaves them off), and on the hosted service a small eventschedule.com credit sits in the corner.
                         </p>
                     </div>
 
@@ -819,7 +819,7 @@
             <div class="mt-6 grid gap-6 md:grid-cols-2" data-reveal-group="90">
                 <div class="hp-tile p-6" data-reveal="panel">
                     <h3 class="hp-ink mb-2 text-lg font-bold">The date: none, over the art, or above it</h3>
-                    <p class="hp-muted text-sm">On Grid and Rows the date strip is off to begin with, so the artwork arrives untouched. Switch it on and it is either a band across the top of each flyer, which keeps the wall tight, or its own strip above the flyer, which leaves the artwork uncovered.</p>
+                    <p class="hp-muted text-sm">On Grid and Rows the date strip is off to begin with, so the artwork arrives untouched. Switch it on and it is either a band across the top of each flyer, which keeps the wall tight, or its own strip above the flyer, which leaves the artwork uncovered. On Rows that strip is large letters on your own background, plain or in a worn poster face.</p>
                 </div>
                 <div class="hp-tile p-6" data-reveal="panel">
                     <h3 class="hp-ink mb-2 text-lg font-bold">Flyers per row</h3>
@@ -878,7 +878,7 @@
             ['Square', '1080 × 1080', 'An Instagram or Facebook feed post', 'The safe all-rounder when one image has to go everywhere. A 3 by 3 grid of nine events is taller than it is wide, so it is drawn smaller here than on Portrait.'],
             ['Portrait', '1080 × 1350', 'The Instagram feed', 'A tall feed post, so it takes more room on a phone than a square. The best home for a weekly lineup of six to nine events.'],
             ['Story', '1080 × 1920', 'Stories and WhatsApp status', 'The app\'s own name bar and reply box sit over the top and bottom, so leave room there. A story is gone after a day: post it on the day it matters.'],
-            ['Wide', '1200 × 630', 'Link previews, X and banners', 'Wide and short, so it suits one row of three to five flyers. Rows on Auto puts every flyer on one line.'],
+            ['Wide', '1200 × 630', 'Link previews, X and banners', 'Wide and short, so it suits one row of three to five flyers.'],
             ['Natural', 'Grows with the events', 'A chat message, a printout, your website', 'Nothing is fitted into a frame or padded, so the file is exactly as big as the flyers need: good for print, and for a chat, where people can zoom in.'],
         ];
 
@@ -1215,7 +1215,7 @@
             ['Then when and where', 'The day and date, and the venue, in the next size down. If it is weekly, say the day ("Every Thursday") rather than a date that is wrong next week.'],
             ['Leave the rest to the page', 'The full lineup, prices, age limits and small print belong on the event page, which the caption links to and the QR code opens. Every line you cut makes the remaining ones bigger.'],
             ['Contrast before style', 'Thin pale type over a busy photo vanishes when it is shrunk. Put words on a plain or darkened part of the picture, and check that you can still read the date when the flyer is the size of a stamp.'],
-            ['Keep the corners clear', 'Each flyer gets a QR code in its lower-left corner, about a sixth of the tile across. Choose a date strip On the flyer and it covers the top edge; number the flyers and a badge sits in a top corner. Keep what matters in the middle.'],
+            ['Keep the corners clear', 'Unless you switch them off, each flyer gets a QR code in its lower-left corner, about a sixth of the tile across. Choose a date strip On the flyer and it covers the top edge; number the flyers and a badge sits in a top corner. Keep what matters in the middle.'],
             ['Design at 4:5', '1080 by 1350 pixels, saved as a JPG or PNG under 2.5MB, the limit for a flyer upload. It loses almost nothing on a Grid and still works posted on its own.'],
         ];
 

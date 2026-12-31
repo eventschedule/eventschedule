@@ -8,6 +8,9 @@ namespace App\Services\Graphics;
  */
 final class GraphicSettings
 {
+    /** The border's colors; none is the default. 'accent' is the schedule's own. */
+    public const BORDERS = ['black', 'white', 'accent'];
+
     /** The layouts there are; anything else is the grid. */
     public static function resolveLayout(mixed $layout): mixed
     {

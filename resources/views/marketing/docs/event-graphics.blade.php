@@ -100,7 +100,7 @@
             </table>
         </div>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            Every flyer also carries a QR code in its lower corner pointing at that event's page, so a printed or projected graphic still leads people to the listing.
+            Every flyer also carries a QR code in its lower corner pointing at that event's page, so a printed or projected graphic still leads people to the listing. <strong>QR code on each flyer</strong>, under Dates and numbers, turns them off.
         </p>
 
         <h3 class="doc-subheading">Layout</h3>
@@ -122,7 +122,7 @@
                     </tr>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Rows</strong></td>
-                        <td>Rows of equal height, where each flyer keeps its own width. On Auto it is one long row</td>
+                        <td>Rows that fill the width, where each flyer keeps its own shape. The rows hold about the same number of flyers, so none is left alone at the end</td>
                     </tr>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">List</strong></td>
@@ -133,7 +133,7 @@
         </div>
 
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            <strong>Flyers per row</strong>, under the layout, is how many flyers are drawn before wrapping to the next row, from 1 to 10, or Auto. On Auto, Rows puts every flyer on one long line, so pick a number to wrap it; the page shows such a line at a readable height and lets you scroll along it. Flyers per row is switched off for List, which puts one event on each line.
+            <strong>Flyers per row</strong>, under the layout, is how many flyers are drawn before wrapping to the next row, from 1 to 10, or Auto. On Auto, Rows puts up to 6 on a row. Flyers per row is switched off for List, which puts one event on each line.
         </p>
 
         <h3 id="shape" class="doc-subheading">Shape</h3>
@@ -162,6 +162,10 @@
             A fixed shape is a fixed number of pixels, so the more events you include the smaller each flyer is drawn inside it. Twenty events fill a grid roughly twice the width of a Square post, which halves every flyer and its text. If the artwork is coming out too small to read, lower <strong>Number of events</strong> or switch back to Natural, which lets the graphic grow instead.
         </p>
 
+        <p class="text-gray-600 dark:text-gray-300 mb-6">
+            <strong>Border</strong>, below the shapes, puts a black, white or accent-colored border around the whole graphic, with a thinner line of it under the header image. It is off unless you choose one.
+        </p>
+
         <h3 id="dates-and-numbers" class="doc-subheading">Dates and numbers</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             The <strong>Dates and numbers</strong> row holds what is drawn on each flyer. The date strip applies to Grid and Rows; the List layout writes each name and date itself.
@@ -177,11 +181,19 @@
                 <tbody>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Date on each flyer</strong></td>
-                        <td>Draws a date strip across the top of each flyer. <strong>None</strong> (the default) draws nothing, <strong>On the flyer</strong> puts a translucent dark band over the artwork, and <strong>Above the flyer</strong> puts a solid dark bar just above it. Grid and Rows only.</td>
+                        <td>Draws a date strip across the top of each flyer. <strong>None</strong> (the default) draws nothing, <strong>On the flyer</strong> puts a translucent dark band over the artwork, and <strong>Above the flyer</strong> puts it just above: on a solid dark bar in Grid, and in large letters on your own background in Rows. Grid and Rows only.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Lettering of the date</strong></td>
+                        <td>Appears for Rows with the date above the flyer. <strong>Plain</strong> is a clear bold face. <strong>Poster</strong> is heavy, narrow and a little worn, like a printed event board; it is for Latin and Hebrew letters, and other scripts stay plain.</td>
                     </tr>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Text instead of the date</strong></td>
                         <td>Appears once a date strip is chosen. Replaces the date in that strip with your own short wording, for example <code class="doc-inline-code">{date_dmy} | {time}</code>. The variables under the field can be pressed in. Leave it empty for the date on its own.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">QR code on each flyer</strong></td>
+                        <td>On to begin with, in every layout. Scanning a flyer's code opens that event's page. Turn it off to leave the artwork uncovered.</td>
                     </tr>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Number each flyer</strong></td>
@@ -211,7 +223,7 @@
         <div class="doc-fields mb-6">
             <div class="doc-field">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Header Image</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400">Upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge with no border around it. It is scaled to the full width of the image and capped at 200 pixels tall; a taller picture is cropped around its middle, so a wide, short band works better than a tall one. Upload a new file to replace it, or remove it to go back to no header. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge. It is scaled to the full width of the image, and a wide, short band works best: in Grid and List it is capped at 200 pixels tall and in Rows at a quarter of the image's width, and a taller picture is cropped around its middle. Upload a new file to replace it, or remove it to go back to no header. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Profile Image</h4>

@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Services\Events\Occurrences;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Graphics\GraphicLink;
+use App\Services\Graphics\GraphicSettings;
 use App\Services\Storage\StoredFiles;
 use Carbon\Carbon;
 
@@ -104,6 +105,9 @@ final class GraphicPage
             'max_per_schedule' => (string) ($saved['max_per_schedule'] ?? ''),
             'exclude_recurring' => (bool) ($saved['exclude_recurring'] ?? false),
             'date_position' => in_array($saved['date_position'] ?? '', ['overlay', 'above'], true) ? $saved['date_position'] : '',
+            'date_style' => ($saved['date_style'] ?? '') === 'poster' ? 'poster' : '',
+            'qr_codes' => (bool) ($saved['qr_codes'] ?? true),
+            'border' => in_array($saved['border'] ?? '', GraphicSettings::BORDERS, true) ? $saved['border'] : '',
             'overlay_text' => (string) ($saved['overlay_text'] ?? ''),
             'number_events' => (bool) ($saved['number_events'] ?? false),
             'profile_image' => (bool) ($saved['profile_image'] ?? false),
