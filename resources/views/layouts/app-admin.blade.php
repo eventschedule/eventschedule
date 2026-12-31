@@ -110,6 +110,7 @@
              tokens, on a page that draws a calendar (role/partials/calendar says so). --}}
         @if (request()->attributes->get('month_kit'))
         @include('partials.month-kit-styles', ['monthBridge' => true])
+        @include('partials.filter-panel-styles')
         @endif
         @include('partials.admin-page-script')
 
