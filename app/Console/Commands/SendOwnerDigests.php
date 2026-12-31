@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The weekly owner digest: last week's numbers and the coming week's dates, one email per owner
- * covering every schedule of theirs that is active.
+ * The weekly owner digest: the numbers of the seven whole days before today and the coming week's
+ * dates, one email per owner covering every schedule of theirs that is active.
  *
  * Retention is the problem it answers: 12 of the 401 schedules created up to 2026-02 had an event
  * in the last 90 days. Every other owner email is triggered by a single event (a sale, a request),
@@ -70,8 +70,6 @@ class SendOwnerDigests extends Command
 
         $apply = (bool) $this->option('apply');
         $ignoreLocalTime = (bool) $this->option('now');
-        // Seven calendar days including today: today and the six before it.
-        $since = now()->subDays(6)->startOfDay();
         $batch = max(1, (int) config('usage.owner_digest_batch', 500));
 
         $owners = $this->candidateRoles()->groupBy('user_id');
@@ -99,9 +97,14 @@ class SendOwnerDigests extends Command
                 continue;
             }
 
+            // The seven whole days before today, by the owner's clock. Today is next week's: counted
+            // in part here, what came in after the mail went out was in no digest at all.
+            $today = $localNow->copy()->startOfDay();
+            $since = $today->copy()->subDays(7);
+
             $sections = $roles
                 ->filter(fn (Role $role) => (new NotificationEmails($role))->getEditorsWantingNotification('weekly_digest')->contains('id', $user->id))
-                ->map(fn (Role $role) => $this->section($role, $since, $locale))
+                ->map(fn (Role $role) => $this->section($role, $since, $today, $locale))
                 ->filter()
                 // The busiest first, so a long list leads with what matters: money, then people,
                 // then attention.
@@ -198,16 +201,19 @@ class SendOwnerDigests extends Command
     }
 
     /** One schedule's part of the email, or null when there is nothing to tell. */
-    private function section(Role $role, Carbon $since, string $locale): ?array
+    private function section(Role $role, Carbon $from, Carbon $until, string $locale): ?array
     {
+        // Views are kept by date, everything else by the app's clock.
+        $week = [$from->copy()->setTimezone(config('app.timezone')), $until->copy()->setTimezone(config('app.timezone'))->subSecond()];
+
         $views = (int) AnalyticsDaily::forRoles([$role->id])
-            ->inDateRange($since, now())
+            ->inDateRange($from, $until->copy()->subDay())
             ->sum(DB::raw('desktop_views + mobile_views + tablet_views + unknown_views'));
 
         // accountOnlyFollowers(): a confirmed email subscriber also gets a follower row, and is
         // counted once, below, as a subscriber.
-        $followers = $role->accountOnlyFollowers()->wherePivot('created_at', '>=', $since)->count();
-        $subscribers = $role->subscribers()->confirmed()->where('confirmed_at', '>=', $since)->count();
+        $followers = $role->accountOnlyFollowers()->wherePivotBetween('created_at', $week)->count();
+        $subscribers = $role->subscribers()->confirmed()->whereBetween('confirmed_at', $week)->count();
 
         // Sales on events this schedule created: the money is the creator's. One row per order -
         // individual-ticket group rows point at their primary through group_id.
@@ -219,7 +225,7 @@ class SendOwnerDigests extends Command
             ->where('sales.status', 'paid')
             ->where('sales.is_deleted', false)
             ->where(fn ($q) => $q->whereNull('sales.group_id')->orWhereColumn('sales.group_id', 'sales.id'))
-            ->where('sales.created_at', '>=', $since);
+            ->whereBetween('sales.created_at', $week);
 
         $orders = 'COUNT(DISTINCT COALESCE(sales.order_id, sales.id)) as n';
         $tickets = (int) $sales()->whereNotIn('sales.payment_method', ['rsvp', 'import'])->selectRaw($orders)->value('n');

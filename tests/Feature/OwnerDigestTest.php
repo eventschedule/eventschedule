@@ -270,6 +270,7 @@ class OwnerDigestTest extends TestCase
         $follower = $this->createOwner();
         $this->followRole($follower, $role);
 
+        $this->travel(1)->day();
         $this->run_();
 
         $section = $this->digests()[0]['mailable']->sections[0];
@@ -278,7 +279,37 @@ class OwnerDigestTest extends TestCase
         $this->assertSame(1, $section['followers']);
     }
 
-    /** Scheduled, sending, and never with --now: the local window is the point. */
+    /** Every day of a schedule is in one digest: what came in after Monday's mail went out is in the next one. */
+    public function test_each_day_is_in_one_digest_and_none_is_left_out(): void
+    {
+        $owner = $this->owner(['timezone' => 'America/Los_Angeles']);
+        $role = $this->createRole($owner);
+        $event = $this->createEvent($role, ['starts_at' => now()->addDays(17)->format('Y-m-d H:i:s'), 'creator_role_id' => $role->id]);
+        $ticket = $this->createTicket($event, ['price' => 10]);
+        $monday = Carbon::now('America/Los_Angeles')->next('Monday');
+        $sold = function (Carbon $at) use ($event, $role, $ticket) {
+            $sale = $this->createSale($event, $role, ['payment_amount' => 10, 'email' => Str::random(8).'@example.com'], $ticket);
+            DB::table('sales')->where('id', $sale->id)->update(['created_at' => $at->copy()->utc()]);
+        };
+
+        $sold($monday->copy()->subDays(7)->setTime(0, 5));
+        $sold($monday->copy()->subDay()->setTime(23, 55));
+        $sold($monday->copy()->setTime(8, 0));
+        $sold($monday->copy()->setTime(15, 0));
+        $sold($monday->copy()->addDay()->setTime(12, 0));
+        foreach (range(-7, 6) as $i) {
+            DB::table('analytics_daily')->insert(['role_id' => $role->id, 'date' => $monday->copy()->addDays($i)->toDateString(), 'desktop_views' => $i < 0 ? 1 : 10, 'mobile_views' => 0, 'tablet_views' => 0, 'unknown_views' => 0]);
+        }
+
+        $this->travelTo($monday->copy()->setTime(10, 0));
+        $this->run_(now: false);
+        $this->travelTo($monday->copy()->addDays(7)->setTime(9, 0));
+        $this->run_(now: false);
+
+        $told = array_map(fn ($digest) => [$digest['mailable']->sections[0]['tickets'], $digest['mailable']->sections[0]['views']], $this->digests());
+        $this->assertSame([[2, 7], [3, 70]], $told);
+    }
+
     /** Three events in one cart is one order, not three. */
     public function test_a_multi_event_order_counts_once(): void
     {
@@ -289,6 +320,7 @@ class OwnerDigestTest extends TestCase
         $b = $this->createSale($second, $role, ['payment_amount' => 10], $this->createTicket($second, ['price' => 10]));
         DB::table('sales')->whereIn('id', [$a->id, $b->id])->update(['order_id' => $a->id]);
 
+        $this->travel(1)->day();
         $this->run_();
 
         $this->assertSame(1, $this->digests()[0]['mailable']->sections[0]['tickets']);
@@ -360,6 +392,7 @@ class OwnerDigestTest extends TestCase
         );
     }
 
+    /** Scheduled, sending, and never with --now: the local window is the point. */
     public function test_the_command_is_scheduled_hourly_without_now(): void
     {
         $task = ScheduledTask::all()['app-send-owner-digests'];
