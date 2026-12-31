@@ -493,7 +493,8 @@ class GiftCardDoorsCharacterizationTest extends TestCase
         $this->door('sweep', $card);
         $this->assertSame('unpaid', $card->fresh()->status);
 
-        $young = $this->card();
+        // The sweep asks the database what time it is, which is not the time this test has stopped at.
+        $young = $this->card(['created_at' => DB::selectOne('select now() as now')->now]);
         $this->artisan('app:release-tickets')->run();
         $this->assertSame('unpaid', $young->fresh()->status);
     }
