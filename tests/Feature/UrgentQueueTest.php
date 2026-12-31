@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AppController;
 use App\Queue\UrgentQueue;
 use App\Services\Admin\AdminAlertService;
+use App\Services\Scheduler\HttpRail;
 use App\View\Admin\QueuePage;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +42,7 @@ class UrgentQueueTest extends TestCase
     {
         return [
             "the scheduler's own" => [fn () => self::scheduled('process-queue')],
-            'the HTTP rail' => [fn () => (new \ReflectionMethod(AppController::class, 'runEveryCall'))->invoke(app(AppController::class))],
+            'the HTTP rail' => [fn () => (new \ReflectionMethod(HttpRail::class, 'runTier'))->invoke(new HttpRail, 'everyMinute')],
             "an owner's queue:work, as the user guide has it" => [fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])],
             'one that names the connection' => [fn () => Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0])],
             'one that names the default queue' => [fn () => Artisan::call('queue:work', ['--queue' => 'default', '--stop-when-empty' => true, '--sleep' => 0])],
