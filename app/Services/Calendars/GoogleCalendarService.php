@@ -11,6 +11,7 @@ use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Events\SaveMovedEvent;
 use App\Services\Events\SlugPatternUtils;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Schedules\ScheduleCalendars;
@@ -1384,7 +1385,7 @@ class GoogleCalendarService
             return $venueAttached;
         }
 
-        $event->save();
+        app(SaveMovedEvent::class)->handle($event);
 
         return true;
     }

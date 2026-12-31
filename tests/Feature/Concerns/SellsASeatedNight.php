@@ -7,7 +7,10 @@ use App\Actions\Appointments\CancelBooking;
 use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Models\AppointmentType;
 use App\Models\Event;
+use App\Models\EventFeed;
+use App\Models\EventFeedItem;
 use App\Models\EventSeatingMap;
 use App\Models\GiftCard;
 use App\Models\PromoCode;
@@ -19,6 +22,11 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Appointments\AppointmentService;
+use App\Services\Calendars\CalDAVService;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
+use App\Services\Feeds\FeedEventWriter;
 use App\Services\Seating\BoxOfficeSeatingService;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Ticketing\InstallmentService;
@@ -27,6 +35,7 @@ use App\Services\Ticketing\PassRedemptionService;
 use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Google\Service\Calendar\EventDateTime;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -163,9 +172,9 @@ trait SellsASeatedNight
             'the buyer backs out', 'the payment page is left', 'time runs out', 'a registration cancelled', 'an order across two events cancelled',
             'marked paid', 'cancelled', 'refunded', 'deleted', 'approved', 'a mismatch refunded',
             'a payment', 'a payment that does not match', 'a part paid', 'a part paid, the sale paid before', 'a plan cancelled', 'an invoice paid', 'a gift card paid',
-            'an appointment cancelled',
+            'an appointment booked', 'an appointment moved', 'an appointment cancelled',
             'a seat picked', 'the picked seats let go', 'the desk sells', 'the desk gives a seat back', 'the desk moves somebody', 'the desk holds a seat', 'the desk frees a held seat',
-            'the event saved', 'the event moved',
+            'the event saved', 'the event moved', 'Google moves it', 'Outlook moves it', 'CalDAV moves it', 'its feed moves it',
         ];
     }
 
@@ -283,6 +292,15 @@ trait SellsASeatedNight
                 $this->card->forceFill(['status' => 'unpaid', 'payment_method' => 'invoiceninja', 'transaction_reference' => 'inv_1', 'activated_at' => null])->save();
 
                 return fn () => $this->postJson(route('invoiceninja.webhook'), ['paymentables' => [['invoice_id' => 'inv_1', 'amount' => 50]]], ['X-Webhook-Secret' => 'ninja'])->assertOk();
+            case 'an appointment booked':
+                [$type, $slots] = $this->appointments();
+
+                return fn () => $this->assertSame('paid', app(AppointmentService::class)->book($type, $this->role, $this->buyer() + ['slot' => $slots[0]['utc']])->status);
+            case 'an appointment moved':
+                [$type, $slots] = $this->appointments();
+                $sale = app(AppointmentService::class)->book($type, $this->role, $this->buyer() + ['slot' => $slots[0]['utc']]);
+
+                return fn () => app(AppointmentService::class)->reschedule($sale->fresh(), end($slots)['utc']);
             case 'an appointment cancelled':
                 $event = $this->open(['tickets_enabled' => false, 'appointment_type_id' => $this->createAppointmentType($this->role)->id]);
                 $sale = $this->createSale($event, $this->role, ['payment_method' => 'cash', 'email' => 'guest@gmail.com'], $this->createTicket($event, ['quantity' => 1]));
@@ -319,9 +337,56 @@ trait SellsASeatedNight
                 $starts = Carbon::parse($this->event->localStartsAt())->addDays($door === 'the event moved' ? 1 : 0)->format('Y-m-d H:i:s');
 
                 return fn () => app(SaveEvent::class)->handle(new SaveEventInput($this->role, new EventFields(['name' => 'Saved', 'starts_at' => $starts]), $this->owner, $this->event->fresh()));
+            case 'Google moves it':
+            case 'Outlook moves it':
+            case 'CalDAV moves it':
+            case 'its feed moves it':
+                $this->anOrder(['status' => 'paid']);
+
+                return $this->movedFromElsewhere($door, $this->event->fresh(), Carbon::parse($this->event->starts_at, 'UTC')->addDay());
         }
 
         throw new \LogicException("no such door: {$door}");
+    }
+
+    /** @return array{0: AppointmentType, 1: list<array{utc: string}>} the times that are open on two days */
+    private function appointments(): array
+    {
+        $type = $this->createAppointmentType($this->role, ['weekly_windows' => array_fill(0, 7, [['start' => '09:00', 'end' => '17:00']])]);
+        $days = app(AppointmentService::class)->availableSlots($type, now()->addDays(2)->format('Y-m-d'), 2)['days'];
+
+        return [$type, array_merge(...array_values($days))];
+    }
+
+    /** What a connected calendar, or the feed the event came from, does with an entry that has a new time. */
+    private function movedFromElsewhere(string $door, Event $event, Carbon $to): \Closure
+    {
+        $inbound = fn (string $service, string $method, mixed ...$with) => $this->assertTrue((new \ReflectionMethod($service, $method))->invoke(app($service), ...$with));
+        [$words, $end] = [['summary' => $event->name, 'description' => null, 'location' => null], $to->copy()->addHours(2)];
+
+        switch ($door) {
+            case 'Google moves it':
+                [$starts, $ends] = [new EventDateTime, new EventDateTime];
+                $starts->setDateTime($to->toIso8601String());
+                $ends->setDateTime($end->toIso8601String());
+
+                return fn () => $inbound(GoogleCalendarService::class, 'updateEventFromGoogle', $event, $words + ['start' => $starts, 'end' => $ends], $this->role);
+            case 'Outlook moves it':
+                $at = fn (Carbon $time) => ['dateTime' => $time->format('Y-m-d\TH:i:s'), 'timeZone' => 'UTC'];
+
+                return fn () => $inbound(MicrosoftCalendarService::class, 'updateEventFromMicrosoft', ['subject' => $event->name, 'start' => $at($to), 'end' => $at($end), 'isAllDay' => false], $event, $this->role);
+            case 'CalDAV moves it':
+                $event->roles()->updateExistingPivot($this->role->id, ['caldav_event_uid' => 'an-entry']);
+
+                return fn () => $inbound(CalDAVService::class, 'updateEventFromCalDAV', $words + ['uid' => 'an-entry', 'etag' => 'two', 'start' => $to, 'end' => $end, 'duration' => 2], $this->role);
+            default:
+                $url = 'https://calendar.example.org/shows.ics';
+                $feed = EventFeed::create(['role_id' => $this->role->id, 'name' => 'Shows', 'url' => $url, 'url_hash' => EventFeed::hashOf($url), 'host' => 'calendar.example.org', 'kind' => EventFeed::KIND_CALENDAR, 'source_timezone' => 'UTC', 'publish_mode' => EventFeed::PUBLISH]);
+                $item = EventFeedItem::create(['event_feed_id' => $feed->id, 'external_key' => EventFeedItem::keyFor('show'), 'external_id' => 'show', 'event_id' => $event->id]);
+                $item->forceFill(['pending' => ['decide' => ['kind' => 'moved', 'starts_at' => $to->format('Y-m-d H:i:s')]]])->save();
+
+                return fn () => $this->assertTrue(app(FeedEventWriter::class)->applyHeld($feed, $this->role, $item, $event, false, null));
+        }
     }
 
     private function twoEvents(): \Closure

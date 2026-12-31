@@ -17,6 +17,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Mail\EmailService;
 use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\EventTickets;
+use App\Support\LostTransaction;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -216,7 +217,7 @@ class AppointmentService
         // who may also host on another schedule (busyIntervals()).
         $personId = $hostId ?: ((int) $role->user_id ?: null);
 
-        return DB::transaction(function () use ($type, $role, $data, $user, $slotUtc, $tz, $start, $hostId, $personId) {
+        return LostTransaction::again(function () use ($type, $role, $data, $user, $slotUtc, $tz, $start, $hostId, $personId) {
             // A person's time spans schedules, so two schedules booking the same person must queue
             // on that person as well. The user row is taken FIRST and the schedule second: the
             // order AccountClaims::claimRolesByPhone() takes them in (users, then roles; see AccountClaims.php and
@@ -401,7 +402,7 @@ class AppointmentService
         // the loaded event is the answer and nothing is read before the locks below.
         $stampedHostId = $event->appointment_host_user_id ? (int) $event->appointment_host_user_id : null;
 
-        return DB::transaction(function () use ($sale, $event, $type, $role, $start, $newStartsAt, $initiator, $fromSlotUtc, $guestTimezone, $ownerMode, $stampedHostId) {
+        return LostTransaction::again(function () use ($sale, $event, $type, $role, $start, $newStartsAt, $initiator, $fromSlotUtc, $guestTimezone, $ownerMode, $stampedHostId) {
             [$lockedSale, $lockedEvent] = $this->lockForMove($sale, $event, $role, $stampedHostId);
             $oldStartsAt = (string) $lockedEvent->starts_at;
 

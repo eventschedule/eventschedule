@@ -18,6 +18,7 @@ use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventChangeNotifier;
 use App\Services\Events\EventFlyer;
+use App\Services\Events\SaveMovedEvent;
 use App\Services\Links\WebAddresses;
 use App\Services\Media\RemoteImage;
 use App\Services\Schedules\NameMatch;
@@ -224,7 +225,7 @@ class FeedEventWriter
             $material = (bool) array_intersect($written, ['starts_at', 'duration', 'venue_id']);
 
             if ($event->isDirty()) {
-                $event->save();
+                app(SaveMovedEvent::class)->handle($event);
             }
             if ($material) {
                 // Subscribed calendars only take a change when the sequence moves.
@@ -319,7 +320,7 @@ class FeedEventWriter
 
         $this->apply($feed, $event, $values);
         if ($event->isDirty()) {
-            $event->save();
+            app(SaveMovedEvent::class)->handle($event);
         }
         $event->forceFill(['ical_sequence' => (int) $event->ical_sequence + 1])->saveQuietly();
         $event->unsetRelation('roles');

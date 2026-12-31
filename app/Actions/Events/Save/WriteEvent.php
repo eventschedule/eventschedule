@@ -14,9 +14,9 @@ use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Events\EventChangeNotifier;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
+use App\Services\Events\SaveMovedEvent;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\PendingFiles;
-use App\Services\Ticketing\EventTickets;
 use App\Services\Ticketing\TicketPresets;
 use App\Support\LostTransaction;
 use App\Support\ModelsAsTheyWere;
@@ -33,7 +33,7 @@ use Throwable;
  * hand to AfterCommit), so a buyer waits for the event's rows as long as the database takes and no
  * longer, and a rollback takes everything back.
  *
- * The order of the locks is a checkout's, because the two meet on every busy event (lockRows()).
+ * The order of the locks is a checkout's, because the two meet on every busy event (SaveMovedEvent::lockRows()).
  */
 final class WriteEvent
 {
@@ -69,7 +69,11 @@ final class WriteEvent
                     $before->restore();
                 }
 
-                $this->lockRows($save->event, $sales);
+                // The schedules come after them, as in WriteSchedule.
+                if ($save->event) {
+                    SaveMovedEvent::lockRows($save->event->id, $sales);
+                }
+
                 $written = $this->write($save, $files);
 
                 if ($beside) {
@@ -113,35 +117,7 @@ final class WriteEvent
             $stays = true;
         }
 
-        return $stays ? [] : $event->sales()->orderBy('id')->pluck('id')->all();
-    }
-
-    /**
-     * The rows a save shares with the people buying from the event, in the order they take them. A
-     * payment, a refund and a cancelled order lock the sale and then its ticket; a checkout, a pass
-     * booking and the box office lock every ticket of the event and then, for the sale they write,
-     * the event itself. In another order the two would each hold what the other waits for, and the
-     * database would end one of them: the save, which is tried again, or somebody's order. The
-     * schedules come after them, as in WriteSchedule.
-     *
-     * The sales one by one, each found by its id, though in one statement. A list of ids is read as a
-     * walk over the table when it names much of it, and that locks the place after the last sale,
-     * where the next one is written: every buyer then waited for the save while it waited for them.
-     *
-     * @param  list<int>  $sales
-     */
-    private function lockRows(?Event $event, array $sales): void
-    {
-        if (! $event) {
-            return;
-        }
-
-        foreach (array_chunk($sales, 500) as $ids) {
-            DB::select('select `sales`.`id` from (select '.implode(' as `id` union all select ', $ids).' as `id`) as `moved` straight_join `sales` on `sales`.`id` = `moved`.`id` for update');
-        }
-
-        EventTickets::lock($event->id);
-        Event::whereKey($event->id)->lockForUpdate()->value('id');
+        return $stays ? [] : SaveMovedEvent::salesOf($event);
     }
 
     private function write(PreparedEvent $save, PendingFiles $files): WrittenEvent

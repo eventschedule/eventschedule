@@ -9,6 +9,7 @@ use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Events\SaveMovedEvent;
 use App\Services\Events\SlugPatternUtils;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Outbound\SafeFetch;
@@ -922,92 +923,90 @@ class CalDAVService
      */
     protected function updateEventFromCalDAV(array $eventData, Role $role): bool
     {
-        return DB::transaction(function () use ($eventData, $role) {
-            $eventId = DB::table('event_role')
-                ->where('role_id', $role->id)
-                ->where('caldav_event_uid', $eventData['uid'])
-                ->value('event_id');
+        $eventId = DB::table('event_role')
+            ->where('role_id', $role->id)
+            ->where('caldav_event_uid', $eventData['uid'])
+            ->value('event_id');
 
-            $event = $eventId ? Event::find($eventId) : null;
+        $event = $eventId ? Event::find($eventId) : null;
 
-            if (! $event) {
-                return false;
-            }
+        if (! $event) {
+            return false;
+        }
 
-            // Appointment bookings are owned by this app, never by the calendar. Our own outbound
-            // dispatchCalendarSync('update') can come straight back in here, and this method would
-            // then rewrite name, description, starts_at and duration from the remote copy -
-            // overwriting the guest's notes with a rendered description template, and turning a
-            // 30-minute booking into a 2-hour block when the remote has no DTEND.
-            if ($event->appointment_type_id) {
-                return false;
-            }
+        // Appointment bookings are owned by this app, never by the calendar. Our own outbound
+        // dispatchCalendarSync('update') can come straight back in here, and this method would
+        // then rewrite name, description, starts_at and duration from the remote copy -
+        // overwriting the guest's notes with a rendered description template, and turning a
+        // 30-minute booking into a 2-hour block when the remote has no DTEND.
+        if ($event->appointment_type_id) {
+            return false;
+        }
 
-            // An event a feed made is owned by its feed. This method would rewrite its name,
-            // description, whole-hour duration and venue from the calendar's copy of what we pushed,
-            // and the feed tells a field the owner edited from one it still writes by comparing with
-            // what it last wrote: after one echo every field would read as edited, and the event
-            // would stop following its source for good. EventProvenance::isFromFeed().
-            if ((new EventProvenance($event))->isFromFeed()) {
-                return false;
-            }
+        // An event a feed made is owned by its feed. This method would rewrite its name,
+        // description, whole-hour duration and venue from the calendar's copy of what we pushed,
+        // and the feed tells a field the owner edited from one it still writes by comparing with
+        // what it last wrote: after one echo every field would read as edited, and the event
+        // would stop following its source for good. EventProvenance::isFromFeed().
+        if ((new EventProvenance($event))->isFromFeed()) {
+            return false;
+        }
 
-            // Somebody else's event, which this schedule only lists or turned down: its calendar's
-            // copy says nothing about the event itself (EventCalendarSync::takesChangesFrom()). The
-            // etag is kept, so the same change is not read again on every run.
-            if (! (new EventCalendarSync($event))->takesChangesFrom($role)) {
-                if (($eventData['etag'] ?? null) !== null) {
-                    $event->roles()->updateExistingPivot($role->id, ['caldav_event_etag' => $eventData['etag']]);
-                }
-
-                return false;
-            }
-
-            $event->name = $eventData['summary'] ?: __('messages.untitled_event');
-
-            // Only overwrite the description when the remote provides one, so an
-            // emptied CalDAV description does not blank a locally-enriched one.
-            // CalDAV descriptions may contain HTML; convert to Markdown (the storage
-            // format). XSS is sanitized when the Event saving hook renders to HTML.
-            if (! empty($eventData['description'])) {
-                $event->description = MarkdownUtils::convertHtmlToMarkdown($eventData['description']);
-            }
-
-            // Update start time
-            if ($eventData['start']) {
-                $event->starts_at = $eventData['start']->format('Y-m-d H:i:s');
-            }
-
-            // Only overwrite the duration when the remote actually specified an end
-            // (DTEND/DURATION). parseVEvent() collapses "no end" to the default 2, so an
-            // unconditional assignment would silently reset a locally edited duration on
-            // every sync. Mirrors updateEventFromGoogle(), which leaves it alone too.
-            if (! empty($eventData['end'])) {
-                $event->duration = $eventData['duration'] ?: 2;
-            }
-
-            // Handle location if present (adds a venue but never duplicates one)
-            $venueAttached = $this->attachLocationVenue($event, $role, $eventData['location']);
-
-            // Attaching a venue is a real change but does not dirty the Event row, so count
-            // it explicitly; otherwise a location-only update is neither saved-as-changed nor
-            // usage-tracked by the caller.
-            $changed = $event->isDirty() || $venueAttached;
-
-            if ($event->isDirty()) {
-                $event->save();
-            }
-
-            // Advance the stored etag so an unchanged future sync takes the fast path.
-            // Only meaningful when the server actually provides an etag.
+        // Somebody else's event, which this schedule only lists or turned down: its calendar's
+        // copy says nothing about the event itself (EventCalendarSync::takesChangesFrom()). The
+        // etag is kept, so the same change is not read again on every run.
+        if (! (new EventCalendarSync($event))->takesChangesFrom($role)) {
             if (($eventData['etag'] ?? null) !== null) {
-                $event->roles()->updateExistingPivot($role->id, [
-                    'caldav_event_etag' => $eventData['etag'],
-                ]);
+                $event->roles()->updateExistingPivot($role->id, ['caldav_event_etag' => $eventData['etag']]);
             }
 
-            return $changed;
-        });
+            return false;
+        }
+
+        $event->name = $eventData['summary'] ?: __('messages.untitled_event');
+
+        // Only overwrite the description when the remote provides one, so an
+        // emptied CalDAV description does not blank a locally-enriched one.
+        // CalDAV descriptions may contain HTML; convert to Markdown (the storage
+        // format). XSS is sanitized when the Event saving hook renders to HTML.
+        if (! empty($eventData['description'])) {
+            $event->description = MarkdownUtils::convertHtmlToMarkdown($eventData['description']);
+        }
+
+        // Update start time
+        if ($eventData['start']) {
+            $event->starts_at = $eventData['start']->format('Y-m-d H:i:s');
+        }
+
+        // Only overwrite the duration when the remote actually specified an end
+        // (DTEND/DURATION). parseVEvent() collapses "no end" to the default 2, so an
+        // unconditional assignment would silently reset a locally edited duration on
+        // every sync. Mirrors updateEventFromGoogle(), which leaves it alone too.
+        if (! empty($eventData['end'])) {
+            $event->duration = $eventData['duration'] ?: 2;
+        }
+
+        // Handle location if present (adds a venue but never duplicates one)
+        $venueAttached = $this->attachLocationVenue($event, $role, $eventData['location']);
+
+        // Attaching a venue is a real change but does not dirty the Event row, so count
+        // it explicitly; otherwise a location-only update is neither saved-as-changed nor
+        // usage-tracked by the caller.
+        $changed = $event->isDirty() || $venueAttached;
+
+        if ($event->isDirty()) {
+            app(SaveMovedEvent::class)->handle($event);
+        }
+
+        // Advance the stored etag so an unchanged future sync takes the fast path.
+        // Only meaningful when the server actually provides an etag.
+        if (($eventData['etag'] ?? null) !== null) {
+            $event->roles()->updateExistingPivot($role->id, [
+                'caldav_event_etag' => $eventData['etag'],
+            ]);
+        }
+
+        return $changed;
     }
 
     /**
