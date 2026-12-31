@@ -2,13 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Models\SaleInstallmentPlan;
 use App\Models\SaleRefund;
+use App\Services\Ticketing\InstallmentService;
 use App\Support\AfterCommit;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Database\Events\TransactionCommitting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -45,6 +49,12 @@ class TicketDoorsTryAgainTest extends TestCase
 
     private int $losses = 0;
 
+    /** @var list<int> the last row of each transaction of a round, where the most is lost */
+    private array $ends = [];
+
+    /** What somebody else stores while this side has lost. */
+    private ?\Closure $meanwhile = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -53,6 +63,11 @@ class TicketDoorsTryAgainTest extends TestCase
         Carbon::setTestNow(now()->startOfSecond());
         $this->compareWhatIsStored();
         DB::connection()->beforeExecuting(fn (string $sql, array $bindings) => $this->ask($sql, $bindings));
+        Event::listen(TransactionCommitting::class, function () {
+            if ($this->watching && DB::transactionLevel() === 1) {
+                $this->ends[] = $this->taken;
+            }
+        });
     }
 
     protected function tearDown(): void
@@ -75,7 +90,12 @@ class TicketDoorsTryAgainTest extends TestCase
         }
 
         $this->losses--;
-        $this->loseTheTransaction($sql, $bindings);
+
+        try {
+            $this->loseTheTransaction($sql, $bindings);
+        } finally {
+            $this->meanwhile && ($this->meanwhile)();
+        }
     }
 
     private function startAgain(): void
@@ -100,7 +120,7 @@ class TicketDoorsTryAgainTest extends TestCase
         Str::createUuidsUsing(fn () => 'a-uuid');
         $this->putTheNightOnSale();
         $act = $this->through($door);
-        [$this->taken, $this->loseAt, $this->losses, $this->watching] = [0, $loseAt, $losses, true];
+        [$this->taken, $this->ends, $this->loseAt, $this->losses, $this->watching] = [0, [], $loseAt, $losses, true];
 
         try {
             $act();
@@ -127,11 +147,11 @@ class TicketDoorsTryAgainTest extends TestCase
     public function test_whoever_loses_a_deadlock_never_hears_of_it(string $door): void
     {
         $asIfAlone = $this->round($door, 0);
-        $rows = $this->taken;
+        [$rows, $ends] = [$this->taken, array_filter($this->ends)];
         $this->assertGreaterThan(0, $rows, 'fixture: the door takes rows');
 
-        // The first, one in the middle and the last, when the most has been written.
-        foreach (array_unique([1, intdiv($rows, 2) + 1, $rows]) as $at) {
+        // The first, one in the middle, and the last of each transaction, when the most has been written.
+        foreach (array_unique([1, intdiv($rows, 2) + 1, ...$ends]) as $at) {
             $after = $this->round($door, $at);
             $this->assertSame(0, $this->losses, 'fixture: this side lost');
             $this->assertSame($asIfAlone['outside'], $after['outside'], "a deadlock at row {$at} of {$rows}");
@@ -156,6 +176,30 @@ class TicketDoorsTryAgainTest extends TestCase
         $this->assertSame($before, $this->storedRows());
         Mail::assertNothingOutgoing();
         Queue::assertNothingPushed();
+    }
+
+    /** A gateway says a payment twice, and the other telling of it is stored while this one is lost. */
+    public function test_a_payment_that_somebody_else_stored_before_the_second_try_is_not_told_again(): void
+    {
+        $this->putTheNightOnSale();
+        $this->through('a part paid');
+        $plan = SaleInstallmentPlan::sole();
+        $part = $plan->installments()->oldest('id')->first();
+        $this->meanwhile = function () use ($plan, $part) {
+            DB::table('sale_installments')->where('id', $part->id)->update(['status' => 'paid', 'transaction_reference' => 'pi_1']);
+            DB::table('sales')->where('id', $plan->sale_id)->update(['status' => 'paid']);
+        };
+        Mail::fake();
+        Queue::fake();
+        // The sale is paid in it by then, and only its audit line is left.
+        [$this->loseAt, $this->losses, $this->watching] = [9, 1, true];
+
+        $outcome = app(InstallmentService::class)->settle($plan, $part, false, 11.0, 'pi_1');
+
+        $this->assertSame(['already_settled', 0], [$outcome, $this->losses]);
+        Mail::assertNothingOutgoing();
+        Queue::assertNothingPushed();
+        $this->assertSame(0, (int) DB::table('usage_daily')->sum('count'));
     }
 
     /** The money has gone back and no try can store it: it is still not asked for again. */
