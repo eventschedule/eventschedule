@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\Setting;
 use Closure;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Exception\NoAlertOpenException;
@@ -36,7 +37,7 @@ abstract class DuskTestCase extends BaseTestCase
     {
         parent::setUp();
 
-        \App\Models\Setting::set('realtime_enabled', '0');
+        Setting::set('realtime_enabled', '0');
     }
 
     /**
@@ -52,16 +53,13 @@ abstract class DuskTestCase extends BaseTestCase
      * Check that WebDriver input reaches the page before a test drives it, and replace a Chrome
      * session where it does not.
      *
-     * On CI a Chrome session sometimes starts with its input dead: pages load, script() runs and
-     * Vue mounts, but click(), type() and the Actions API go nowhere, with no error. It is the same
-     * symptom as the one-major driver gap below, with the versions agreeing. SeatingTest lost every
-     * real-input journey to it twice (6 of 10 on 2026-10-15, 8 of 10 on 2026-10-17, run
-     * 39049248104), and each read as an app bug: a typed plan name that "never saved", seats that
-     * were "never held". The failure screenshots showed the name box focused and unchanged and
-     * nothing over the seats, and Chrome itself logged that the designer "never had a user gesture
-     * since its load" after a real WebDriver drag on it. Every other file in those runs passed, each
-     * in its own Chrome. setupTestAccount()'s repair of the sign-up fields hides it at the start of
-     * every journey, so nothing failed until the first type() with no repair behind it.
+     * A session can have its input dead: pages load, script() runs and Vue mounts, but click(),
+     * type() and the Actions API go nowhere, with no error, and each journey reads as an app bug: a
+     * typed plan name that "never saved", seats that were "never held". A one-major driver gap does
+     * it (below), and so did Chrome's own password dialog until CHROME_PREFERENCES turned it off
+     * (SeatingTest, 6 of 10 on 2026-10-15 and 8 of 10 on 2026-10-17, run 39049248104).
+     * setupTestAccount()'s repair of the sign-up fields hides it at the start of every journey, so
+     * nothing fails until the first type() with no repair behind it.
      *
      * The probe types and clicks on a data: page, so a failure there cannot be the app's doing and
      * replacing the browser cannot hide an app bug. It runs on the first browse() of each test
@@ -261,12 +259,8 @@ abstract class DuskTestCase extends BaseTestCase
     /**
      * The switches Puppeteer and Playwright start every Chrome with, for the input they deliver.
      *
-     * On CI a page could lose every real WebDriver input from the moment it loaded: the typed plan
-     * name, the seats clicked, the buyer's name, the image's Remove, each gone with no error while
-     * script() and Vue went on working (SeatingTest, CartTest, ImageTest, about one CI run in two
-     * on 2026-11-29). Chrome's own word for it, read from a failed run's console in 2026-10, was a
-     * frame that "never had a user gesture since its load", and failureEvidence() below now records
-     * `navigator.userActivation.hasBeenActive` beside each failure to say the same.
+     * They were added on 2026-11-30 for the input CI kept losing, and did not stop it: that was the
+     * dialog CHROME_PREFERENCES turns off, below. Each closes another way to lose input.
      *
      * Without --allow-pre-commit-input, Chrome drops input that reaches a page before its first
      * compositor commit, and a busy runner can hold that commit back (paint holding keeps the old
@@ -359,11 +353,26 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
-     * Create the RemoteWebDriver instance.
+     * Chrome's own settings for the test browser: its check of a submitted password against known
+     * breaches is off.
+     *
+     * After every sign-up Chrome asks Google whether that email and password are in a breach. Often
+     * the answer is 429 and nothing happens. When it is "breached", as "test@gmail.com" with
+     * "password" would be, Chrome opens its "Change your password" dialog over the tab, and a tab
+     * under such a dialog takes no input at all: click(), type() and the Actions API go nowhere with
+     * no error, while script() and Vue go on working. The dialog outlives every
+     * navigation to the same host, a screenshot of the page does not show it, and Chrome opens it
+     * once per session, so one test of a file lost its input and the rest of the file passed
+     * (SeatingTest twice on 2026-12-31). Answered "breached" on purpose, the designer and the
+     * sold-seat journeys failed every time on the lines they failed on in CI.
      */
-    protected function driver(): RemoteWebDriver
+    private const CHROME_PREFERENCES = [
+        'profile.password_manager_leak_detection' => false,
+    ];
+
+    protected function chromeOptions(): ChromeOptions
     {
-        $options = (new ChromeOptions)->addArguments(collect([
+        return (new ChromeOptions)->addArguments(collect([
             $this->shouldStartMaximized() ? '--start-maximized' : '--window-size=1920,1080',
             '--disable-search-engine-choice-screen',
             ...self::AUTOMATION_ARGUMENTS,
@@ -372,12 +381,18 @@ abstract class DuskTestCase extends BaseTestCase
                 '--disable-gpu',
                 '--headless=new',
             ]);
-        })->all());
+        })->all())->setExperimentalOption('prefs', self::CHROME_PREFERENCES);
+    }
 
+    /**
+     * Create the RemoteWebDriver instance.
+     */
+    protected function driver(): RemoteWebDriver
+    {
         return RemoteWebDriver::create(
             $_ENV['DUSK_DRIVER_URL'] ?? env('DUSK_DRIVER_URL') ?? 'http://localhost:9515',
             DesiredCapabilities::chrome()->setCapability(
-                ChromeOptions::CAPABILITY, $options
+                ChromeOptions::CAPABILITY, $this->chromeOptions()
             )
         );
     }
