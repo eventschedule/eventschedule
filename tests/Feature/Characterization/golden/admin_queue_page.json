@@ -309,6 +309,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "process-scheduled-newsletters",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-queue-owed-mail",
                         "expression": "*/5 * * * *",
                         "interval": 300,
@@ -501,15 +510,6 @@
                         "name": "app-generate-sub-audience-blog",
                         "expression": "0 3 * * *",
                         "interval": 86400,
-                        "row": null,
-                        "state": "not_yet_run",
-                        "lastSeenAt": null
-                    },
-                    {
-                        "@object": "stdClass",
-                        "name": "process-scheduled-newsletters",
-                        "expression": "* * * * *",
-                        "interval": 60,
                         "row": null,
                         "state": "not_yet_run",
                         "lastSeenAt": null
@@ -1180,6 +1180,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "process-scheduled-newsletters",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-queue-owed-mail",
                         "expression": "*/5 * * * *",
                         "interval": 300,
@@ -1372,15 +1381,6 @@
                         "name": "app-generate-sub-audience-blog",
                         "expression": "0 3 * * *",
                         "interval": 86400,
-                        "row": null,
-                        "state": "unknown",
-                        "lastSeenAt": null
-                    },
-                    {
-                        "@object": "stdClass",
-                        "name": "process-scheduled-newsletters",
-                        "expression": "* * * * *",
-                        "interval": 60,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null
@@ -1998,6 +1998,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "process-scheduled-newsletters",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-queue-owed-mail",
                         "expression": "*/5 * * * *",
                         "interval": 300,
@@ -2190,15 +2199,6 @@
                         "name": "app-generate-sub-audience-blog",
                         "expression": "0 3 * * *",
                         "interval": 86400,
-                        "row": null,
-                        "state": "unknown",
-                        "lastSeenAt": null
-                    },
-                    {
-                        "@object": "stdClass",
-                        "name": "process-scheduled-newsletters",
-                        "expression": "* * * * *",
-                        "interval": 60,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null
@@ -2798,6 +2798,15 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "process-scheduled-newsletters",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-queue-owed-mail",
                         "expression": "*/5 * * * *",
                         "interval": 300,
@@ -2990,15 +2999,6 @@
                         "name": "app-generate-sub-audience-blog",
                         "expression": "0 3 * * *",
                         "interval": 86400,
-                        "row": null,
-                        "state": "unknown",
-                        "lastSeenAt": null
-                    },
-                    {
-                        "@object": "stdClass",
-                        "name": "process-scheduled-newsletters",
-                        "expression": "* * * * *",
-                        "interval": 60,
                         "row": null,
                         "state": "unknown",
                         "lastSeenAt": null
