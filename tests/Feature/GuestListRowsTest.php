@@ -1108,4 +1108,19 @@ class GuestListRowsTest extends TestCase
         $this->assertMatchesRegularExpression('~\.gk-row-edit \{[^}]*position: absolute;[^}]*max-width: calc\(100% - min\(10rem, 42%\) - 2rem\);~', $guest);
         $this->assertStringContainsString(':where(.gk-row-editable) .gk-row-body { padding-bottom: 1.75rem; }', $guest);
     }
+
+    /**
+     * On a large card (a schedule with one or two events coming up) the owner's "Edit event" lay
+     * over the Details button: the room kept for it was asked for inside :where(), which has no
+     * weight, so the card's own padding won.
+     */
+    public function test_a_large_card_keeps_room_for_the_owners_edit_link(): void
+    {
+        $css = file_get_contents(resource_path('views/partials/guest-stage-styles.blade.php'));
+
+        $this->assertStringContainsString('.gk-few .gk-row-body {', $css, 'the rule the room has to outweigh');
+        $this->assertStringContainsString("\n    .gk-few .gk-row-editable .gk-row-body { padding-bottom: 2.75rem; }", $css);
+        $this->assertStringContainsString("\n        .gk-few-1 .gk-row-editable .gk-row-body { padding-bottom: 4rem; }", $css);
+        $this->assertStringNotContainsString(':where(.gk-few', $css);
+    }
 }

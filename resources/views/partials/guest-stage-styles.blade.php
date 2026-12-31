@@ -611,7 +611,9 @@
          its button answers, as an outlined button does everywhere on these pages. --}}
     .gk-stage .gk-few .gk-row-item:hover, .gk-few .gk-row:hover { background: var(--gk-solid); }
     .gk-few .gk-row-edit { max-width: calc(100% - 2.5rem); inset-inline-start: 1.25rem; }
-    :where(.gk-few .gk-row-editable) .gk-row-body { padding-bottom: 2.75rem; }
+    {{-- Not in :where(), which counts for nothing: the card's own padding above won, and the
+         owner's Edit event lay over the button. --}}
+    .gk-few .gk-row-editable .gk-row-body { padding-bottom: 2.75rem; }
     @media (min-width: 48rem) {
         .gk-few-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
         .gk-few-2 .gk-row-media { max-height: none; aspect-ratio: var(--gk-box, .8); }
@@ -628,7 +630,7 @@
         .gk-few-1 .gk-row-where, .gk-few-1 .gk-row-who { font-size: 1rem; }
         .gk-few-1 .gk-row-more { margin-top: .75rem; min-height: 3.25rem; padding: 0 1.75rem; border-radius: .875rem; font-size: 1.0625rem; }
         .gk-few-1 .gk-row-edit { inset-inline-start: 2.5rem; bottom: 1.25rem; max-width: calc(55% - 5rem); }
-        :where(.gk-few-1 .gk-row-editable) .gk-row-body { padding-bottom: 4rem; }
+        .gk-few-1 .gk-row-editable .gk-row-body { padding-bottom: 4rem; }
     }
     {{-- One hover per kind of button (his ask 2026-11-22), the one the event page's own buttons
          already had: a filled button in the accent brightens a little (Follow lifted a shadow you
