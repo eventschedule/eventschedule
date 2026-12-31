@@ -1,0 +1,967 @@
+[
+    {
+        "name": "process-queue",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 5",
+        "3": "scheduler.log",
+        "selfhost": [
+            "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3}"
+        ],
+        "hosted": [
+            "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3}"
+        ],
+        "nexus with boosts and ads": [
+            "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3}"
+        ]
+    },
+    {
+        "name": "retry-failed-jobs",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:retry-failed-jobs []"
+        ],
+        "hosted": [
+            "app:retry-failed-jobs []"
+        ],
+        "nexus with boosts and ads": [
+            "app:retry-failed-jobs []"
+        ]
+    },
+    {
+        "name": "app-queue-owed-mail",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:queue-owed-mail []"
+        ],
+        "hosted": [
+            "app:queue-owed-mail []"
+        ],
+        "nexus with boosts and ads": [
+            "app:queue-owed-mail []"
+        ]
+    },
+    {
+        "name": "app-release-tickets",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:release-tickets []"
+        ],
+        "hosted": [
+            "app:release-tickets []"
+        ],
+        "nexus with boosts and ads": [
+            "app:release-tickets []"
+        ]
+    },
+    {
+        "name": "app-expire-waitlist",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:expire-waitlist []"
+        ],
+        "hosted": [
+            "app:expire-waitlist []"
+        ],
+        "nexus with boosts and ads": [
+            "app:expire-waitlist []"
+        ]
+    },
+    {
+        "name": "app-sync-curator-sources",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:sync-curator-sources []"
+        ],
+        "hosted": [
+            "app:sync-curator-sources []"
+        ],
+        "nexus with boosts and ads": [
+            "app:sync-curator-sources []"
+        ]
+    },
+    {
+        "name": "realtime-prune",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "realtime:prune []"
+        ],
+        "hosted": [
+            "realtime:prune []"
+        ],
+        "nexus with boosts and ads": [
+            "realtime:prune []"
+        ]
+    },
+    {
+        "name": "app-translate",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 20",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:translate {\"--max-seconds\":240} app_translate_lock 600"
+        ],
+        "hosted": [
+            "app:translate {\"--max-seconds\":240} app_translate_lock 600"
+        ],
+        "nexus with boosts and ads": [
+            "app:translate {\"--max-seconds\":240} app_translate_lock 600"
+        ]
+    },
+    {
+        "name": "app-check-version",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:check-version []"
+        ],
+        "hosted": [
+            "app:check-version []"
+        ],
+        "nexus with boosts and ads": [
+            "app:check-version []"
+        ]
+    },
+    {
+        "name": "app-check-github-stars",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:check-github-stars []"
+        ],
+        "hosted": [
+            "app:check-github-stars []"
+        ],
+        "nexus with boosts and ads": [
+            "app:check-github-stars []"
+        ]
+    },
+    {
+        "name": "translations-publish",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "translations:publish {\"--no-prune\":true}"
+        ],
+        "hosted": [
+            "translations:publish {\"--no-prune\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "translations:publish {\"--no-prune\":true}"
+        ]
+    },
+    {
+        "name": "google-refresh-webhooks",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "google:refresh-webhooks []"
+        ],
+        "hosted": [
+            "google:refresh-webhooks []"
+        ],
+        "nexus with boosts and ads": [
+            "google:refresh-webhooks []"
+        ]
+    },
+    {
+        "name": "microsoft-refresh-webhooks",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "microsoft:refresh-webhooks []"
+        ],
+        "hosted": [
+            "microsoft:refresh-webhooks []"
+        ],
+        "nexus with boosts and ads": [
+            "microsoft:refresh-webhooks []"
+        ]
+    },
+    {
+        "name": "app-import-curator-events",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 360",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:import-curator-events []"
+        ],
+        "hosted": [],
+        "nexus with boosts and ads": []
+    },
+    {
+        "name": "app-send-graphic-emails",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-graphic-emails []"
+        ],
+        "hosted": [
+            "app:send-graphic-emails []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-graphic-emails []"
+        ]
+    },
+    {
+        "name": "send-feedback-requests",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-feedback-requests []"
+        ],
+        "hosted": [
+            "app:send-feedback-requests []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-feedback-requests []"
+        ]
+    },
+    {
+        "name": "send-appointment-reminders",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-appointment-reminders []"
+        ],
+        "hosted": [
+            "app:send-appointment-reminders []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-appointment-reminders []"
+        ]
+    },
+    {
+        "name": "send-event-announcements",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-event-announcements {\"--apply\":true}"
+        ],
+        "hosted": [
+            "app:send-event-announcements {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-event-announcements {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "send-event-interest-mail",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-event-interest-mail {\"--apply\":true}"
+        ],
+        "hosted": [
+            "app:send-event-interest-mail {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-event-interest-mail {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "remind-unconfirmed-subscribers",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:remind-unconfirmed-subscribers {\"--apply\":true}"
+        ],
+        "hosted": [
+            "app:remind-unconfirmed-subscribers {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:remind-unconfirmed-subscribers {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "send-ticket-reminders",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-ticket-reminders {\"--apply\":true}"
+        ],
+        "hosted": [
+            "app:send-ticket-reminders {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-ticket-reminders {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "charge-installments",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:charge-installments [] app_charge_installments_lock 300"
+        ],
+        "hosted": [
+            "app:charge-installments [] app_charge_installments_lock 300"
+        ],
+        "nexus with boosts and ads": [
+            "app:charge-installments [] app_charge_installments_lock 300"
+        ]
+    },
+    {
+        "name": "federation-push",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "federation:push []"
+        ],
+        "hosted": [
+            "federation:push []"
+        ],
+        "nexus with boosts and ads": [
+            "federation:push []"
+        ]
+    },
+    {
+        "name": "federation-maintain",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 45",
+        "3": "scheduler.log",
+        "selfhost": [
+            "federation:maintain []"
+        ],
+        "hosted": [
+            "federation:maintain []"
+        ],
+        "nexus with boosts and ads": [
+            "federation:maintain []"
+        ]
+    },
+    {
+        "name": "support-chat-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:support-chat-sync []"
+        ],
+        "hosted": [],
+        "nexus with boosts and ads": []
+    },
+    {
+        "name": "caldav-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "caldav:sync []"
+        ],
+        "hosted": [
+            "caldav:sync []"
+        ],
+        "nexus with boosts and ads": [
+            "caldav:sync []"
+        ]
+    },
+    {
+        "name": "microsoft-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "microsoft:sync []"
+        ],
+        "hosted": [
+            "microsoft:sync []"
+        ],
+        "nexus with boosts and ads": [
+            "microsoft:sync []"
+        ]
+    },
+    {
+        "name": "google-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "google:sync []"
+        ],
+        "hosted": [
+            "google:sync []"
+        ],
+        "nexus with boosts and ads": [
+            "google:sync []"
+        ]
+    },
+    {
+        "name": "calendar-exposure-scan",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 20",
+        "3": "scheduler.log",
+        "selfhost": [
+            "calendar:scan-exposures []"
+        ],
+        "hosted": [
+            "calendar:scan-exposures []"
+        ],
+        "nexus with boosts and ads": [
+            "calendar:scan-exposures []"
+        ]
+    },
+    {
+        "name": "app-generate-sub-audience-blog",
+        "0": "0 3 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "sub-audience-blog.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "app:generate-sub-audience-blog []"
+        ]
+    },
+    {
+        "name": "process-scheduled-newsletters",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ],
+        "hosted": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ],
+        "nexus with boosts and ads": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ]
+    },
+    {
+        "name": "audit-prune",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "audit:prune []"
+        ],
+        "hosted": [
+            "audit:prune []"
+        ],
+        "nexus with boosts and ads": [
+            "audit:prune []"
+        ]
+    },
+    {
+        "name": "app-cleanup-webhook-deliveries",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:cleanup-webhook-deliveries []"
+        ],
+        "hosted": [
+            "app:cleanup-webhook-deliveries []"
+        ],
+        "nexus with boosts and ads": [
+            "app:cleanup-webhook-deliveries []"
+        ]
+    },
+    {
+        "name": "app-cleanup-backups",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:cleanup-backups []"
+        ],
+        "hosted": [
+            "app:cleanup-backups []"
+        ],
+        "nexus with boosts and ads": [
+            "app:cleanup-backups []"
+        ]
+    },
+    {
+        "name": "app-prune-gallery-drafts",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:prune-gallery-drafts []"
+        ],
+        "hosted": [
+            "app:prune-gallery-drafts []"
+        ],
+        "nexus with boosts and ads": [
+            "app:prune-gallery-drafts []"
+        ]
+    },
+    {
+        "name": "app-prune-personal-data",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:prune-personal-data []"
+        ],
+        "hosted": [
+            "app:prune-personal-data []"
+        ],
+        "nexus with boosts and ads": [
+            "app:prune-personal-data []"
+        ]
+    },
+    {
+        "name": "recheck-video-embeds",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 120",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:recheck-video-embeds []"
+        ],
+        "hosted": [
+            "app:recheck-video-embeds []"
+        ],
+        "nexus with boosts and ads": [
+            "app:recheck-video-embeds []"
+        ]
+    },
+    {
+        "name": "boost-charge-statements",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "boost:charge-statements []"
+        ],
+        "nexus with boosts and ads": [
+            "boost:charge-statements []"
+        ]
+    },
+    {
+        "name": "boost-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "boost:sync []"
+        ]
+    },
+    {
+        "name": "boost-expire-pending",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "boost:expire-pending []"
+        ],
+        "hosted": [
+            "boost:expire-pending []"
+        ],
+        "nexus with boosts and ads": [
+            "boost:expire-pending []"
+        ]
+    },
+    {
+        "name": "promo-sync",
+        "0": "*/15 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "promo:sync []"
+        ]
+    },
+    {
+        "name": "app-sync-domain-statuses",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:sync-domain-statuses []"
+        ],
+        "nexus with boosts and ads": [
+            "app:sync-domain-statuses []"
+        ]
+    },
+    {
+        "name": "app-send-subscription-reminders",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:send-subscription-reminders []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-subscription-reminders []"
+        ]
+    },
+    {
+        "name": "send-onboarding-nudges",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:send-onboarding-nudges {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-onboarding-nudges {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "app-send-activation-nudges",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:send-activation-nudges {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-activation-nudges {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "app-send-owner-digests",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 45",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:send-owner-digests {\"--apply\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-owner-digests {\"--apply\":true}"
+        ]
+    },
+    {
+        "name": "app-notify-pending-changes",
+        "0": "0 12 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:notify-request-changes []",
+            "app:notify-fan-content-changes []",
+            "app:notify-poll-option-changes []"
+        ],
+        "hosted": [
+            "app:notify-request-changes []",
+            "app:notify-fan-content-changes []",
+            "app:notify-poll-option-changes []"
+        ],
+        "nexus with boosts and ads": [
+            "app:notify-request-changes []",
+            "app:notify-fan-content-changes []",
+            "app:notify-poll-option-changes []"
+        ]
+    },
+    {
+        "name": "app-send-carpool-reminders",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-carpool-reminders []"
+        ],
+        "hosted": [
+            "app:send-carpool-reminders []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-carpool-reminders []"
+        ]
+    },
+    {
+        "name": "app-record-mrr",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:record-mrr []"
+        ],
+        "nexus with boosts and ads": [
+            "app:record-mrr []"
+        ]
+    },
+    {
+        "name": "app-prune-cache",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:prune-cache []"
+        ],
+        "hosted": [
+            "app:prune-cache []"
+        ],
+        "nexus with boosts and ads": [
+            "app:prune-cache []"
+        ]
+    },
+    {
+        "name": "app-place-venues",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 2",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:place-venues []"
+        ],
+        "hosted": [
+            "app:place-venues []"
+        ],
+        "nexus with boosts and ads": [
+            "app:place-venues []"
+        ]
+    },
+    {
+        "name": "app-send-vendor-map-notices",
+        "0": "*/5 * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:send-vendor-map-notices []"
+        ],
+        "hosted": [
+            "app:send-vendor-map-notices []"
+        ],
+        "nexus with boosts and ads": [
+            "app:send-vendor-map-notices []"
+        ]
+    },
+    {
+        "name": "app-prune-vendor-map-drafts",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:prune-vendor-map-drafts []"
+        ],
+        "hosted": [
+            "app:prune-vendor-map-drafts []"
+        ],
+        "nexus with boosts and ads": [
+            "app:prune-vendor-map-drafts []"
+        ]
+    },
+    {
+        "name": "app-prune-tool-handoffs",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 15",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:prune-tool-handoffs []"
+        ],
+        "hosted": [
+            "app:prune-tool-handoffs []"
+        ],
+        "nexus with boosts and ads": [
+            "app:prune-tool-handoffs []"
+        ]
+    },
+    {
+        "name": "app-generate-daily-blog-post",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "app:generate-daily-blog-post []"
+        ]
+    },
+    {
+        "name": "app-check-marketing-copies",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 15",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "app:check-marketing-copies []"
+        ]
+    },
+    {
+        "name": "app-process-referral-credits",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:process-referral-credits []"
+        ],
+        "nexus with boosts and ads": [
+            "app:process-referral-credits []"
+        ]
+    },
+    {
+        "name": "app-update-geoip",
+        "0": "0 0 1 * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:update-geoip []"
+        ],
+        "hosted": [
+            "app:update-geoip []"
+        ],
+        "nexus with boosts and ads": [
+            "app:update-geoip []"
+        ]
+    },
+    {
+        "name": "app-check-sales-books",
+        "0": "0 0 * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:check-data {\"check\":\"sales-books\",\"--keep\":true}"
+        ],
+        "hosted": [
+            "app:check-data {\"check\":\"sales-books\",\"--keep\":true}"
+        ],
+        "nexus with boosts and ads": [
+            "app:check-data {\"check\":\"sales-books\",\"--keep\":true}"
+        ]
+    },
+    {
+        "name": "app-setup-demo",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [
+            "app:setup-demo []"
+        ],
+        "nexus with boosts and ads": [
+            "app:setup-demo []"
+        ]
+    },
+    {
+        "name": "app-import-feeds",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 5",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:import-feeds []"
+        ],
+        "hosted": [
+            "app:import-feeds []"
+        ],
+        "nexus with boosts and ads": [
+            "app:import-feeds []"
+        ]
+    },
+    {
+        "name": "app-auto-update",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [
+            "app:auto-update []"
+        ],
+        "hosted": [],
+        "nexus with boosts and ads": []
+    },
+    {
+        "name": "app-run-requested-update",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 60",
+        "3": "scheduler.log",
+        "selfhost": [
+            "BackgroundUpdate::run()"
+        ],
+        "hosted": [
+            "BackgroundUpdate::run()"
+        ],
+        "nexus with boosts and ads": []
+    }
+]
