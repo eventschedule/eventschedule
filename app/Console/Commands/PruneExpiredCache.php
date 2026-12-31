@@ -26,9 +26,8 @@ class PruneExpiredCache extends Command
 
     private const BATCH = 1000;
 
-    // A default rather than an argument, because CronRailSyncTest requires both rails to pass the
-    // same arguments, and on the HTTP rail this runs inside translateData()'s hourly request, where
-    // every second it takes is a second closer to the timeout for the commands after it.
+    // 20 seconds, because on the HTTP rail this runs inside one request with the rest of the hour,
+    // where every second it takes is a second closer to the timeout for the commands after it.
     protected $signature = 'app:prune-cache {--max-seconds=20 : Start no new batch after this many seconds}';
 
     protected $description = 'Delete expired rows from the database cache and cache lock tables';

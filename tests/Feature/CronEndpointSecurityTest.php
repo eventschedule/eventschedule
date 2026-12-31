@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\AppUpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ class CronEndpointSecurityTest extends TestCase
      * type-errors on a non-string - an uncaught 500 for any anonymous caller, plus an error-tracker
      * event per probe. Exactly the shape of a bug this codebase has been bitten by before.
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('endpoints')]
+    #[DataProvider('endpoints')]
     public function test_an_array_secret_is_rejected_rather_than_fatal(string $path): void
     {
         config(['app.cron_secret' => 'the-real-secret']);
@@ -38,7 +39,7 @@ class CronEndpointSecurityTest extends TestCase
             ->assertStatus(403);
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('endpoints')]
+    #[DataProvider('endpoints')]
     public function test_a_wrong_secret_is_rejected(string $path): void
     {
         config(['app.cron_secret' => 'the-real-secret']);
@@ -47,7 +48,7 @@ class CronEndpointSecurityTest extends TestCase
     }
 
     /** An unset server secret fails closed on BOTH endpoints, so a misconfigured install is not wide open. */
-    #[\PHPUnit\Framework\Attributes\DataProvider('endpoints')]
+    #[DataProvider('endpoints')]
     public function test_an_unset_server_secret_rejects_everything(string $path): void
     {
         config(['app.cron_secret' => '']);
@@ -85,15 +86,15 @@ class CronEndpointSecurityTest extends TestCase
      * suite, and SchedulerHealth::isHttpRailOnly() depends on the per-rail key existing.
      *
      * Every tier key is pre-claimed so only the "EVERY CALL" block runs - the tiers are covered by
-     * CronRailSyncTest, and running all of them here would execute the entire schedule.
+     * TranslateDataCharacterizationTest, and running all of them here would execute the entire schedule.
      *
-     * That list is a hand-maintained FOURTH copy of translateData()'s tiers (after the source and
-     * CronRailSyncTest::TIERS), with nothing asserting they agree: add a tier and this test quietly
+     * That list is a hand-maintained copy of the keys in App\Services\Scheduler\HttpRail, with nothing
+     * asserting they agree: add a tier and this test quietly
      * starts executing it for real. Check it when you add one.
      *
      * The block it does run really executes queue:work, which installs pcntl signal handlers in the
      * PHPUnit process - QueueFailureHandlingTest already does the same, so this adds no new class
-     * of side effect. It is cheap only because both rails pass --sleep=0; without it Worker::daemon
+     * of side effect. It is cheap only because routes/tasks.php passes --sleep=0; without it Worker::daemon
      * sleeps three seconds before noticing the queue is empty.
      */
     public function test_a_completed_run_stamps_both_heartbeat_keys(): void

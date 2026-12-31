@@ -4,9 +4,11 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Newsletter;
 use Carbon\Carbon;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -18,8 +20,8 @@ use Tests\TestCase;
  * The HTTP cron rail, AppController::translateData(), pinned before it is shaped into named steps
  * (docs/REFACTOR_PLAN.md, lane 14).
  *
- * CronRailSyncTest compares the rail's TEXT with routes/console.php: which commands, which tier
- * key, which install gate, which arguments. It cannot see what a tier does when it runs: how long
+ * Both rails read one list, routes/tasks.php (CronRailSyncTest). This holds what the HTTP rail makes
+ * of it (App\Services\Scheduler\HttpRail): which tasks each tier runs, how long
  * each key is claimed for, the order of the calls, that a failure in one command is logged,
  * reported and passes on to the next, the locks the translation and the instalment charges take,
  * the private-calendar sweep waiting for a request the calendar syncs did not use, and the
@@ -294,6 +296,42 @@ class TranslateDataCharacterizationTest extends TestCase
         $this->assertGolden();
     }
 
+    /**
+     * What is true at the moment a command runs: a tier's key is claimed before its commands, so a
+     * request that is killed does not run them again a minute later; the newsletters that are due
+     * have been handed over when the queue is drained; and the automatic update, which may replace the
+     * files under the request, comes after the heartbeat.
+     */
+    public function test_what_has_happened_when_a_command_runs(): void
+    {
+        $seen = [];
+        DB::listen(function ($query) use (&$seen) {
+            if (str_contains($query->sql, 'from `newsletters`')) {
+                $seen['newsletters'] = true;
+            }
+        });
+        Artisan::swap(\Mockery::mock(Kernel::class)->shouldReceive('call')->andReturnUsing(function ($command) use (&$seen) {
+            $seen[$command] = match ($command) {
+                'queue:work' => isset($seen['newsletters']),
+                'app:queue-owed-mail' => Cache::has('td_5min'),
+                'caldav:sync' => Cache::has('td_15min'),
+                'app:release-tickets' => Cache::has('td_hourly'),
+                'app:translate' => Cache::has('td_translate'),
+                'app:check-version' => Cache::has('td_daily'),
+                'app:update-geoip' => Cache::has('td_monthly'),
+                'app:auto-update' => Cache::has('scheduler.last_run_at.http'),
+                default => null,
+            };
+
+            return 0;
+        })->getMock());
+
+        $this->get('/translate_data?secret=the-secret')->assertOk();
+
+        $this->assertSame([], array_keys(array_filter($seen, fn ($then) => $then === false)));
+        $this->assertCount(9, array_filter($seen), 'the eight commands, and the newsletters');
+    }
+
     /** The rail's own lock: a call while it is held does nothing and says so. */
     public function test_the_rail_lock(): void
     {
@@ -331,12 +369,10 @@ class TranslateDataCharacterizationTest extends TestCase
         $start = strpos($controller, 'public function translateData');
         $finish = strpos($controller, 'AppUpdateService::finishUpdate();', $start);
         $lock = strpos($controller, "Cache::lock('translate_data_lock'", $start);
-        $firstTier = strpos($controller, 'ProcessScheduledNewsletters)', $start);
-        $firstCommand = strpos($controller, "Artisan::call('", $start);
+        $rail = strpos($controller, '$rail->run();', $start);
 
         $this->assertNotFalse($finish);
         $this->assertGreaterThan($lock, $finish, 'the update is finished under the rail lock');
-        $this->assertLessThan($firstTier, $finish);
-        $this->assertLessThan($firstCommand, $finish);
+        $this->assertLessThan($rail, $finish);
     }
 }

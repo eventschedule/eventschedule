@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\OnboardingNudge;
 use App\Models\User;
 use App\Services\Demo\DemoService;
+use App\Services\Scheduler\ScheduledTask;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -396,14 +397,13 @@ class OnboardingNudgeTest extends TestCase
     }
 
     /** The window is what makes an hourly schedule reach each account at a sensible time. */
-    public function test_the_command_is_scheduled_on_both_rails_without_now(): void
+    public function test_the_command_is_scheduled_hourly_without_now(): void
     {
-        foreach (['routes/console.php', 'app/Http/Controllers/AppController.php'] as $file) {
-            $body = file_get_contents(base_path($file));
+        $task = ScheduledTask::all()['send-onboarding-nudges'];
 
-            $this->assertStringContainsString("app:send-onboarding-nudges', ['--apply' => true]", $body, $file);
-            $this->assertDoesNotMatchRegularExpression("/app:send-onboarding-nudges'[^;]*--now/", $body, $file);
-        }
+        $this->assertSame(['app:send-onboarding-nudges' => ['--apply' => true]], $task['run']);
+        $this->assertSame('hourly', $task['every']);
+        $this->assertArrayNotHasKey('http', $task, 'the same hours on the HTTP rail');
     }
 
     /** SendActivationNudges reads it to leave a few quiet days after an onboarding email. */

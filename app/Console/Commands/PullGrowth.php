@@ -20,7 +20,7 @@ use Symfony\Component\Process\Process;
  * storage/app/growth/ (gitignored), and prints the headline numbers against the previous pull.
  * docs/GROWTH_DATA.md says what every field means; the growth-review skill says how to analyse it.
  *
- * Never scheduled, so it belongs in neither AppController::translateData() nor routes/console.php.
+ * Never scheduled, so it does not belong in routes/tasks.php.
  */
 class PullGrowth extends Command
 {

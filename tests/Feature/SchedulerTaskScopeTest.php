@@ -3,25 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Scheduler\ScheduledTask;
 use App\Services\Scheduler\SchedulerHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
- * The Scheduler card on /admin/queue leaves out tasks that do nothing on this kind of install, and
- * SchedulerHealth::ONLY_ON is the list it decides by.
+ * The Scheduler card on /admin/queue leaves out tasks that do nothing on this kind of install: those
+ * routes/tasks.php gates, which it reads there, and those whose command returns early, which
+ * SchedulerHealth::GATED_IN_COMMAND lists by hand. These tests tie that list to the commands: a
+ * task listed under the wrong kind would vanish from the very installs it runs on.
  *
- * That list is hand-maintained beside the gates it describes, which live in two places: an `if`
- * around the Artisan::call in routes/console.php, or an early return at the top of the command.
- * These tests tie it to both, the same source-text way CronRailSyncTest ties the two cron rails
- * together. A task gated in either place but missing from the list would show a healthy "ran X ago"
- * on installs where it never does anything; a task listed under the wrong kind would vanish from
- * the very installs it runs on.
- *
- * WHAT THIS CANNOT SEE: a gate that is not the closure's first statement, or not a plain
- * `if ([!] config('app.hosted'|'app.is_nexus'))`; and for the command-side check, a gate anywhere
- * but literally in the command's own source.
+ * WHAT THIS CANNOT SEE: a gate in a command that nobody listed.
  */
 class SchedulerTaskScopeTest extends TestCase
 {
@@ -29,53 +23,19 @@ class SchedulerTaskScopeTest extends TestCase
 
     /** What an early return in a command looks like for each kind: it bails on the other kinds. */
     private const COMMAND_GATES = [
-        'hosted' => "if (! config('app.hosted'))",
-        'not_hosted' => "if (config('app.hosted'))",
         'nexus' => "if (! config('app.is_nexus'))",
         'not_nexus' => "if (config('app.is_nexus'))",
         'map' => 'if (! PlaceLookupService::enabled())',
     ];
 
-    public function test_every_listed_task_is_scheduled(): void
+    public function test_every_listed_task_is_gated_in_its_command(): void
     {
-        $names = array_map(fn ($event) => $event->description, SchedulerHealth::events());
+        foreach (SchedulerHealth::GATED_IN_COMMAND as $name => $kind) {
+            $task = ScheduledTask::all()[$name] ?? $this->fail("{$name} is not in routes/tasks.php");
 
-        foreach (array_keys(SchedulerHealth::ONLY_ON) as $name) {
-            $this->assertContains($name, $names, "{$name} is in SchedulerHealth::ONLY_ON but not in routes/console.php");
-        }
-    }
-
-    public function test_every_install_gated_closure_is_listed_under_its_kind(): void
-    {
-        $gated = $this->consoleGates();
-
-        $this->assertNotEmpty($gated, 'fixture: routes/console.php has hosted-gated closures, so the parser found none');
-
-        foreach ($gated as $name => $kind) {
-            $this->assertSame(
-                $kind,
-                SchedulerHealth::ONLY_ON[$name] ?? null,
-                "{$name} is gated in routes/console.php, so SchedulerHealth::ONLY_ON must list it as '{$kind}'"
-            );
-        }
-    }
-
-    public function test_every_task_listed_without_a_console_gate_is_gated_in_its_command(): void
-    {
-        $gated = $this->consoleGates();
-
-        foreach (SchedulerHealth::ONLY_ON as $name => $kind) {
-            if (isset($gated[$name])) {
-                continue;
-            }
-
-            $source = $this->commandSource($this->commandFor($name));
-
-            $this->assertStringContainsString(
-                self::COMMAND_GATES[$kind],
-                $source,
-                "{$name} is listed as '{$kind}' in SchedulerHealth::ONLY_ON, but neither routes/console.php nor its command gates it that way"
-            );
+            $this->assertArrayNotHasKey('only', $task, "{$name} is gated in routes/tasks.php, which is enough");
+            $this->assertStringContainsString(self::COMMAND_GATES[$kind], $this->commandSource(array_key_first($task['run'])),
+                "{$name} is listed as '{$kind}', but its command does not gate it that way");
         }
     }
 
@@ -103,45 +63,6 @@ class SchedulerTaskScopeTest extends TestCase
             ->assertSee('>app-setup-demo<', false)
             ->assertSee('>federation-maintain<', false)
             ->assertDontSee('>app-check-version<', false);
-    }
-
-    /**
-     * Schedule name => kind, for every routes/console.php closure whose first statement is an
-     * install-kind `if`.
-     *
-     * @return array<string, string>
-     */
-    private function consoleGates(): array
-    {
-        $gates = [];
-
-        foreach (explode('Schedule::call(', file_get_contents(base_path('routes/console.php'))) as $chunk) {
-            // The first ->name() in a chunk is this entry's; the chunk then runs on into the next
-            // entry's comment block, which never names anything.
-            if (! preg_match("/->name\\('([^']+)'\\)/", $chunk, $name)) {
-                continue;
-            }
-
-            if (preg_match("/^function \\(\\) \\{\\s*if \\((!\\s*)?config\\('app\\.(hosted|is_nexus)'\\)\\) \\{/", $chunk, $gate)) {
-                $kind = $gate[2] === 'hosted' ? 'hosted' : 'nexus';
-                $gates[$name[1]] = trim($gate[1]) === '!' ? 'not_'.$kind : $kind;
-            }
-        }
-
-        return $gates;
-    }
-
-    /** The Artisan command a scheduled task runs, read from its routes/console.php closure. */
-    private function commandFor(string $name): string
-    {
-        foreach (explode('Schedule::call(', file_get_contents(base_path('routes/console.php'))) as $chunk) {
-            if (preg_match("/->name\\('([^']+)'\\)/", $chunk, $match) && $match[1] === $name
-                && preg_match("/Artisan::call\\('([^']+)'/", $chunk, $command)) {
-                return $command[1];
-            }
-        }
-
-        $this->fail("{$name} has no Artisan::call in routes/console.php");
     }
 
     private function commandSource(string $command): string

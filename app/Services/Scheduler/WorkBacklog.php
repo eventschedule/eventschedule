@@ -2,6 +2,7 @@
 
 namespace App\Services\Scheduler;
 
+use App\Console\Commands\Translate;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\Sale;
@@ -9,6 +10,7 @@ use App\Models\SaleInstallment;
 use App\Models\TicketWaitlist;
 use App\Services\Federation\FederationService;
 use App\Services\Translation\TranslationQueue;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -29,7 +31,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * Every entry names the scheduled task that drains it, so the panel can print that task's real
  * cadence from the live schedule instead of a hardcoded string that would drift the moment
- * routes/console.php changed.
+ * routes/tasks.php changed.
  */
 class WorkBacklog
 {
@@ -215,11 +217,11 @@ class WorkBacklog
      * for over a week, and one whose cache was just cleared. The panel says "not measured yet"
      * for all three rather than inventing a rate.
      *
-     * @return object{at: \Illuminate\Support\Carbon, seconds: float, translated: int, failed: int, parked: int, budgetReached: bool, perHour: float}|null
+     * @return object{at: Carbon, seconds: float, translated: int, failed: int, parked: int, budgetReached: bool, perHour: float}|null
      */
     public static function translationRate(): ?object
     {
-        $summary = Cache::get(\App\Console\Commands\Translate::LAST_RUN_CACHE_KEY);
+        $summary = Cache::get(Translate::LAST_RUN_CACHE_KEY);
 
         if (! is_array($summary) || ! isset($summary['at'])) {
             return null;
@@ -228,7 +230,7 @@ class WorkBacklog
         $translated = (int) ($summary['translated'] ?? 0);
 
         // Runs per hour from the LIVE schedule rather than a constant, so changing the cadence in
-        // routes/console.php changes this figure too. Falls back to the shipped 15 minutes if the
+        // routes/tasks.php changes this figure too. Falls back to the shipped 15 minutes if the
         // task cannot be found, which is the http-rail case (that rail runs it on the same
         // fifteen-minute tier).
         $task = SchedulerHealth::tasks()->firstWhere('name', 'app-translate');
@@ -241,7 +243,7 @@ class WorkBacklog
             // the task behind it. 'not_yet_run' and 'unknown' are not health - the first has no
             // history and the second is what every task reads while the scheduler is stalled.
             'taskHealthy' => in_array($task?->state, ['ok', 'running'], true),
-            'at' => \Illuminate\Support\Carbon::createFromTimestamp((int) $summary['at'])
+            'at' => Carbon::createFromTimestamp((int) $summary['at'])
                 ->setTimezone(config('app.timezone')),
             'seconds' => (float) ($summary['seconds'] ?? 0),
             'translated' => $translated,

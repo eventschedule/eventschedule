@@ -15,7 +15,7 @@ documented in the user guide:
 | Component | Runs | Responsible for |
 |---|---|---|
 | `eventschedule` (service) | Apache + PHP-FPM | Web requests, and backup **imports**, which run inline in the request |
-| `scheduler` (worker) | `php artisan schedule:work` | Every scheduled command in `routes/console.php`, and the once-a-minute queue drain |
+| `scheduler` (worker) | `php artisan schedule:work` | Every scheduled task in `routes/tasks.php`, and the once-a-minute queue drain |
 
 `schedule:work` starts a fresh `php artisan schedule:run` subprocess at the top of every minute and
 streams its output to the container log. It does not wait for the previous minute to finish, so a
@@ -38,11 +38,10 @@ queue in the last 15 minutes, and otherwise goes on the default one, so a deploy
 alone. After such a rollback run `UPDATE jobs SET queue = 'default' WHERE queue = 'urgent';` once the new
 containers are gone, or what was waiting there stays unsent.
 
-`GET /translate_data?secret=...` (`AppController::translateData()`) is the legacy rail. It is a
-complete second copy of the schedule, still used by selfhost installs that cannot run a cron
-process, and kept on hosted purely as an emergency restore. `CLAUDE.md` requires that any command
-added to one rail is added to the other; `tests/Feature/CronRailSyncTest.php` fails the build
-otherwise.
+`GET /translate_data?secret=...` (`AppController::translateData()`) is the legacy rail. It
+runs the same tasks, still used by selfhost installs that cannot run a cron process, and kept on
+hosted purely as an emergency restore. Both rails read one list, `routes/tasks.php`, so a task is
+added in one place; `tests/Feature/CronRailSyncTest.php` holds what the list must say.
 
 ## 2. Prerequisites
 
@@ -233,7 +232,7 @@ last **completed**, not since it last started - a run that overruns its expiry l
 and a fresh copy launch, so the start time resets and only the last completion keeps ageing. The
 threshold is the task's own `withoutOverlapping` expiry plus one interval of slack for the idle gap
 between runs, which works out to flagging a hang roughly `expiresAt` minutes after it begins. Check
-there, and check that expiry in `routes/console.php`, if a task's effects stop appearing.
+there, and check that expiry (`overlap`) in `routes/tasks.php`, if a task's effects stop appearing.
 
 **"Scheduled tasks are not running".** This alert appears on the admin dashboard, the admin nav and
 the Scheduler card on `/admin/queue`. Both rails stamp `scheduler.last_run_at` in the cache on

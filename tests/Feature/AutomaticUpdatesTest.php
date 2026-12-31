@@ -6,6 +6,7 @@ use App\Mail\AppAutoUpdated;
 use App\Mail\AppUpdateAvailable;
 use App\Models\Setting;
 use App\Services\AppUpdateService;
+use App\Services\Scheduler\ScheduledTask;
 use App\Services\Updates\AutomaticUpdates;
 use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\UpdateMail;
@@ -509,8 +510,10 @@ class AutomaticUpdatesTest extends TestCase
         };
 
         // translateData(): nothing after the step that ends the chain but releasing its lock.
-        $this->assertDoesNotMatchRegularExpression('/\$this->\w+\(|Artisan::call|::tick\(|::touch\(/', $after($method('translateData'), '$this->runAfterTheChain();'));
+        $this->assertDoesNotMatchRegularExpression('/\$this->\w+\(|Artisan::call|::tick\(|::touch\(/', $after($method('translateData'), '$this->runAfterTheChain($rail);'));
         // And that step ends with the automatic update.
-        $this->assertSame('', trim($after($method('runAfterTheChain'), '$this->runAutomaticUpdate();')));
+        $this->assertSame('', trim($after($method('runAfterTheChain'), '$rail->runLast();')));
+        // Which is that and nothing else.
+        $this->assertSame(['app-auto-update'], array_keys(array_filter(ScheduledTask::all(), fn ($task) => ($task['http'] ?? null) === 'last')));
     }
 }

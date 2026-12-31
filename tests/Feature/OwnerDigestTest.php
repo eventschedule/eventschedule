@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Demo\DemoService;
 use App\Services\Mail\OwnerLocalTime;
+use App\Services\Scheduler\ScheduledTask;
 use App\Services\Schedules\NotificationEmails;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -277,7 +278,7 @@ class OwnerDigestTest extends TestCase
         $this->assertSame(1, $section['followers']);
     }
 
-    /** Scheduled on both rails, sending, and never with --now: the local window is the point. */
+    /** Scheduled, sending, and never with --now: the local window is the point. */
     /** Three events in one cart is one order, not three. */
     public function test_a_multi_event_order_counts_once(): void
     {
@@ -359,14 +360,13 @@ class OwnerDigestTest extends TestCase
         );
     }
 
-    public function test_the_command_is_scheduled_on_both_rails_without_now(): void
+    public function test_the_command_is_scheduled_hourly_without_now(): void
     {
-        foreach (['routes/console.php', 'app/Http/Controllers/AppController.php'] as $file) {
-            $body = file_get_contents(base_path($file));
+        $task = ScheduledTask::all()['app-send-owner-digests'];
 
-            $this->assertStringContainsString("Artisan::call('app:send-owner-digests', ['--apply' => true])", $body, $file);
-            $this->assertDoesNotMatchRegularExpression("/app:send-owner-digests'[^;]*--now/", $body, $file);
-        }
+        $this->assertSame(['app:send-owner-digests' => ['--apply' => true]], $task['run']);
+        $this->assertSame('hourly', $task['every']);
+        $this->assertArrayNotHasKey('http', $task, 'the same hours on the HTTP rail');
     }
 
     /** Monday morning in the owner's own timezone, and only then. */

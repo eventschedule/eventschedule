@@ -8,8 +8,7 @@ use Illuminate\Console\Command;
 /**
  * Refresh the stored GitHub star count so no page render ever makes an outbound call for it.
  *
- * Scheduled daily in routes/console.php and in AppController::translateData(), which are the two
- * cron rails an install can be running. Sibling of app:check-version, which does the same for the
+ * Scheduled daily (routes/tasks.php). Sibling of app:check-version, which does the same for the
  * self-updater's "latest release" lookup.
  */
 class CheckGitHubStars extends Command

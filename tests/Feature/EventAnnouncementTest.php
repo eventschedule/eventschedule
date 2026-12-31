@@ -7,7 +7,9 @@ use App\Mail\EventAnnouncement;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Services\Scheduler\ScheduledTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -426,7 +428,7 @@ class EventAnnouncementTest extends TestCase
         $moved = now()->subDay();
 
         // The other rail claims it between this run's read and its own claim.
-        \Illuminate\Support\Facades\Event::listen('eloquent.retrieved: '.Role::class, function () use ($role, $moved) {
+        Event::listen('eloquent.retrieved: '.Role::class, function () use ($role, $moved) {
             \DB::table('roles')->where('id', $role->id)->update(['last_announced_at' => $moved]);
         });
 
@@ -478,36 +480,23 @@ class EventAnnouncementTest extends TestCase
     }
 
     /**
-     * The command is on BOTH rails, and must stay on both.
+     * The command is scheduled, and must stay so.
      *
      * This assertion used to say the opposite: the command was hand-run while the seven hazards in
-     * its class docblock were open. They are closed, so the risk has inverted - the repo rule is
-     * that the two rails stay in sync, and a command registered on only one means an install using
-     * the other rail silently never announces. CronRailSyncTest checks gate and cadence parity;
-     * this checks the pair exists at all, so removing one is a deliberate edit rather than a
-     * merge accident.
+     * its class docblock were open. They are closed, so removing it is a deliberate edit rather than
+     * a merge accident: every subscription would be taken and nothing ever sent.
      *
-     * Deliberately NOT gated on config('app.hosted') on either rail: the promise is made to a
+     * Deliberately NOT gated on config('app.hosted'): the promise is made to a
      * guest, and on selfhost the subscribe panel is the only capture surface they ever see.
      */
-    public function test_the_command_is_scheduled_on_both_rails(): void
+    public function test_the_command_is_scheduled_on_every_install(): void
     {
-        foreach (['routes/console.php', 'app/Http/Controllers/AppController.php'] as $file) {
-            $body = file_get_contents(base_path($file));
+        $task = ScheduledTask::all()['send-event-announcements'];
 
-            $this->assertStringContainsString(
-                "Artisan::call('app:send-event-announcements'", $body,
-                "{$file} does not schedule the announcements; an install driven by that rail would "
-                .'take subscriptions and never send anything'
-            );
-
-            // At any indentation: a tier of the HTTP rail is a method of its own, indented less.
-            $this->assertDoesNotMatchRegularExpression(
-                "/if \\(config\\('app\\.hosted'\\)\\) \\{\\s*\\\\?Artisan::call\\('app:send-event-announcements'/", $body,
-                "{$file} gates the announcements on hosted; selfhost is where the subscribe panel "
-                .'is the only capture surface, so it must run there too'
-            );
-        }
+        $this->assertSame(['app:send-event-announcements' => ['--apply' => true]], $task['run']);
+        $this->assertSame('hourly', $task['every']);
+        $this->assertArrayNotHasKey('only', $task);
+        $this->assertArrayNotHasKey('http', $task);
     }
 
     /**

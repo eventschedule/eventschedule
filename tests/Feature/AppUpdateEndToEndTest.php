@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Console\Commands\UpdateApp;
 use App\Models\User;
 use App\Services\AppUpdateService;
+use App\Services\Scheduler\ScheduledTask;
 use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
@@ -1216,16 +1217,12 @@ class AppUpdateEndToEndTest extends TestCase
     /**
      * The scheduler's entry: on the nexus it does nothing, and it is not on the HTTP cron, which is
      * a request like the page's own. An update's process reads the NEW version of routes/console.php
-     * over the OLD version's classes (the migrate command loads it), so nothing outside its closures
-     * may name one of their constants.
+     * and routes/tasks.php over the OLD version's classes (the migrate command loads them), which
+     * CronRailSyncTest holds them to.
      */
     public function test_the_schedulers_entry(): void
     {
-        $console = (string) file_get_contents(base_path('routes/console.php'));
-        $this->assertStringContainsString("->name('app-run-requested-update')", $console);
-        $this->assertStringNotContainsString('app(BackgroundUpdate', (string) file_get_contents(app_path('Http/Controllers/AppController.php')));
-        preg_match_all('/->withoutOverlapping\(([^)]*)\)/', $console, $expiries);
-        $this->assertSame([], array_filter($expiries[1], fn ($minutes) => ! ctype_digit($minutes)), 'written out');
+        $this->assertFalse(ScheduledTask::all()['app-run-requested-update']['http'], 'not on the HTTP rail');
 
         $entry = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === 'app-run-requested-update');
         $this->assertFalse(app(BackgroundUpdate::class)->pending(), 'nothing to run: this is the checkout');

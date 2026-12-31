@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\ReconcileBoostCampaign;
 use App\Models\AnalyticsPromotionsDaily;
 use App\Models\BoostCampaign;
 use App\Services\Promotions\BoostBillingService;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Housekeeping for on-network promotions.
  *
- * The Meta channel's equivalent (boost:sync) cannot be reused: routes/console.php gates it
+ * The Meta channel's equivalent (boost:sync) cannot be reused: routes/tasks.php gates it
  * behind MetaAdsService::isBoostConfigured(), so an operator running only the on-network
  * engine would never have it fire.
  */
@@ -116,7 +117,7 @@ class SyncPromotions extends Command
             ->get();
 
         foreach ($toReconcile as $campaign) {
-            \App\Jobs\ReconcileBoostCampaign::dispatch($campaign);
+            ReconcileBoostCampaign::dispatch($campaign);
         }
     }
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Deletes personal data the app no longer needs (GDPR Art. 5(1)(e), storage limitation). The
  * periods are the ones the privacy policy states; change one and change the policy with it.
  *
- * Runs daily on both cron rails (routes/console.php and AppController::translateData()).
+ * Runs daily on both cron rails (routes/tasks.php).
  * Everything is deleted in batches, so a backlog on an install that has never run this cannot hold
  * a long lock on a busy table.
  */

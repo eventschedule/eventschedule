@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Scheduler\ScheduledTask;
 use App\Services\Translation\TranslationOverrideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -59,13 +60,8 @@ class ScheduledTranslationPublishTest extends TestCase
         $this->assertFileDoesNotExist($file);
     }
 
-    public function test_the_scheduled_rails_both_pass_no_prune(): void
+    public function test_the_scheduled_task_passes_no_prune(): void
     {
-        foreach (['routes/console.php', 'app/Http/Controllers/AppController.php'] as $rail) {
-            $body = file_get_contents(base_path($rail));
-
-            $this->assertStringContainsString("'translations:publish', ['--no-prune' => true]", $body,
-                "{$rail} must not run an unattended prune");
-        }
+        $this->assertSame(['translations:publish' => ['--no-prune' => true]], ScheduledTask::all()['translations-publish']['run']);
     }
 }

@@ -9,8 +9,8 @@ use Illuminate\Console\Command;
 /**
  * Server-side twin of GET /api/internal/growth: same service, same window, same payload. For when
  * the payload is wanted from a shell on the server itself, or a build runs longer than a request
- * may. On a dev machine, `app:pull-growth` is the way in. Deliberately not scheduled, so it belongs
- * in neither AppController::translateData() nor routes/console.php.
+ * may. On a dev machine, `app:pull-growth` is the way in. Deliberately not scheduled, so it has
+ * no place in routes/tasks.php.
  */
 class ExportGrowth extends Command
 {

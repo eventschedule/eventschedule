@@ -12,8 +12,7 @@ use Illuminate\Console\Command;
  * new one by email, once each (App\Services\Updates\UpdateMail), unless automatic updates are on,
  * whose own mail tells them.
  *
- * Scheduled daily in routes/console.php and in AppController::translateData(), which are the
- * two cron rails a selfhost can be running.
+ * Scheduled daily (routes/tasks.php).
  */
 class CheckVersion extends Command
 {

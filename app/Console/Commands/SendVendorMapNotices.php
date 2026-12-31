@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
  * spot and who is not coming, at most once a quarter of an hour per map; vendors are told the
  * organizer's answer a couple of minutes after it was given, so the organizer's Undo is real.
  *
- * Every five minutes on both cron rails (routes/console.php and AppController::translateData()).
+ * Every five minutes on both cron rails (routes/tasks.php).
  * The two can run at once; the notifier's per-map lock keeps a row from being mailed twice.
  */
 class SendVendorMapNotices extends Command

@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\ActivationNudge;
+use App\Mail\SubscriptionTrialEnding;
 use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Demo\DemoService;
+use App\Services\Scheduler\ScheduledTask;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -1117,18 +1120,16 @@ class ActivationNudgeTest extends TestCase
      * for a missing registration is to add one back.
      */
     /**
-     * Scheduled on both rails, sending (--apply) and never with --now: the local-morning window
-     * is what makes an hourly schedule reach each owner at a sensible time.
-     * CronRailSyncTest checks the two rails agree on cadence and gate.
+     * Scheduled to send (--apply) and never with --now: the local-morning window is what makes an
+     * hourly schedule reach each owner at a sensible time.
      */
-    public function test_the_command_is_scheduled_on_both_rails_without_now(): void
+    public function test_the_command_is_scheduled_hourly_without_now(): void
     {
-        foreach (['routes/console.php', 'app/Http/Controllers/AppController.php'] as $file) {
-            $body = file_get_contents(base_path($file));
+        $task = ScheduledTask::all()['app-send-activation-nudges'];
 
-            $this->assertStringContainsString("Artisan::call('app:send-activation-nudges', ['--apply' => true])", $body, $file);
-            $this->assertDoesNotMatchRegularExpression("/app:send-activation-nudges'[^;]*--now/", $body, $file);
-        }
+        $this->assertSame(['app:send-activation-nudges' => ['--apply' => true]], $task['run']);
+        $this->assertSame('hourly', $task['every']);
+        $this->assertArrayNotHasKey('http', $task, 'the same hours on the HTTP rail');
     }
 
     /** The mail carries the schedule it is about, and a CTA that goes where the ask is. */
@@ -1652,7 +1653,7 @@ class ActivationNudgeTest extends TestCase
         $role = $this->createRole($owner);
         $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s')]);
 
-        \App\Services\Dashboard\SetupGuide::suggest($owner, false);
+        SetupGuide::suggest($owner, false);
         $this->assertFalse($owner->fresh()->wantsSuggestions());
 
         $this->nudge('no_ticket_type');
@@ -1681,7 +1682,7 @@ class ActivationNudgeTest extends TestCase
         $ticket = $this->createTicket($event, ['price' => 20]);
         $this->createSale($event, $role, ['payment_amount' => 20, 'paid_at' => now()->subDay()], $ticket);
 
-        \App\Services\Dashboard\SetupGuide::suggest($owner, false);
+        SetupGuide::suggest($owner, false);
 
         $this->nudge('first_sale');
 
@@ -1701,7 +1702,7 @@ class ActivationNudgeTest extends TestCase
         $admin = $this->owner();
         $admin->roles()->attach($role->id, ['level' => 'admin', 'created_at' => now()]);
         $admin->forceFill(['is_subscribed' => false])->save();
-        \App\Services\Dashboard\SetupGuide::suggest($admin, false);
+        SetupGuide::suggest($admin, false);
 
         $this->nudge('no_ticket_type');
 
@@ -1880,7 +1881,7 @@ class ActivationNudgeTest extends TestCase
     {
         $role = $this->createRole($this->owner());
         $event = $this->paidEventOnSale($role);
-        $mail = fn () => (new \App\Mail\SubscriptionTrialEnding($role->fresh(), '$5.00', 'Pro', 'November 3, 2026'))->render();
+        $mail = fn () => (new SubscriptionTrialEnding($role->fresh(), '$5.00', 'Pro', 'November 3, 2026'))->render();
 
         $this->assertStringContainsString(e(__('messages.subscription_trial_ending_tip_no_gateway', ['event' => 'Spring Gala'])), $mail());
 
@@ -1893,7 +1894,7 @@ class ActivationNudgeTest extends TestCase
         $html = $mail();
         $this->assertStringNotContainsString(e(__('messages.subscription_trial_ending_tip_no_orders', ['event' => 'Spring Gala'])), $html);
 
-        $windDown = (new \App\Mail\SubscriptionTrialEnding($role->fresh(), '$5.00', 'Pro', 'November 3, 2026', true, true))->render();
+        $windDown = (new SubscriptionTrialEnding($role->fresh(), '$5.00', 'Pro', 'November 3, 2026', true, true))->render();
         $this->assertStringNotContainsString('Spring Gala', $windDown);
     }
 }

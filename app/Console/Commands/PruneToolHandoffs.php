@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
  * their two hours are up: a flyer nobody signed up for, or whose form was never saved. A save that
  * uses one deletes it at once; this is for the rest.
  *
- * Hourly on both cron rails (routes/console.php and AppController::translateData()).
+ * Hourly on both cron rails (routes/tasks.php).
  */
 class PruneToolHandoffs extends Command
 {

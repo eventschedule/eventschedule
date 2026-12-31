@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * The task list comes from the LIVE schedule, joined onto scheduled_task_runs - never the other way
  * round. That gives three things a DB-driven list cannot: tasks that have never run still appear,
- * a task removed from routes/console.php stops appearing with no prune job, and the cadence is
+ * a task removed from routes/tasks.php stops appearing with no prune job, and the cadence is
  * always current (a stored cron expression would only refresh when the task next ran, i.e. it would
  * be stale exactly when the task has stopped, which is the case this page exists for).
  */
@@ -34,56 +34,33 @@ class SchedulerHealth
     public const RAILS = ['worker', 'cron', 'http'];
 
     /**
-     * Tasks that do nothing on some kinds of install, by schedule name, and the kind they run on.
+     * Tasks whose COMMAND does nothing on some kinds of install, by schedule name, and the kind they
+     * run on. What routes/tasks.php itself gates (`only`) is read from there.
      *
-     * The scheduler still runs them everywhere - the gate is an `if` inside the routes/console.php
-     * closure or an early return inside the command - so they finish cleanly and would report a
-     * healthy "ran X ago" for work that never happens. The admin card hides them instead.
+     * The scheduler runs all of them everywhere, so they finish cleanly and would report a healthy
+     * "ran X ago" for work that never happens. The admin card hides them instead.
+     * SchedulerTaskScopeTest holds this list to the commands.
      *
-     * SchedulerTaskScopeTest holds this list to the gates themselves: a closure gated on
-     * config('app.hosted') or config('app.is_nexus') that is missing here, or listed under the
-     * wrong kind, fails the build.
-     *
-     * @var array<string, 'hosted'|'not_hosted'|'nexus'|'not_nexus'|'map'>
+     * @var array<string, 'nexus'|'not_nexus'|'map'>
      */
-    public const ONLY_ON = [
-        // Gated in routes/console.php.
-        'app-setup-demo' => 'hosted',
-        'app-sync-domain-statuses' => 'hosted',
-        'app-send-subscription-reminders' => 'hosted',
-        'app-record-mrr' => 'hosted',
-        'send-onboarding-nudges' => 'hosted',
-        'app-send-activation-nudges' => 'hosted',
-        'app-send-owner-digests' => 'hosted',
-        'app-process-referral-credits' => 'hosted',
-        'boost-charge-statements' => 'hosted',
-        'app-generate-sub-audience-blog' => 'nexus',
-        'app-generate-daily-blog-post' => 'nexus',
-        'app-check-marketing-copies' => 'nexus',
-        'app-import-curator-events' => 'not_hosted',
-        // Support chat for selfhost admins: there is no Event Schedule to ask on hosted.
-        'support-chat-sync' => 'not_hosted',
-        // Automatic updates (App\Services\Updates\AutomaticUpdates): never on hosted.
-        'app-auto-update' => 'not_hosted',
-        // Gated inside the command.
+    public const GATED_IN_COMMAND = [
         'app-check-github-stars' => 'nexus',
         'federation-maintain' => 'nexus',
         'app-check-version' => 'not_nexus',
-        'app-run-requested-update' => 'not_nexus',
         'federation-push' => 'not_nexus',
         // Does nothing until the operator names an address search (services.map.geocoder_url).
         'app-place-venues' => 'map',
     ];
 
-    /** Whether this scheduled task does anything on this install. */
+    /** Whether this scheduled task does anything on this kind of install. */
     public static function appliesHere(string $name): bool
     {
-        return match (self::ONLY_ON[$name] ?? null) {
-            'hosted' => (bool) config('app.hosted'),
-            'not_hosted' => ! config('app.hosted'),
-            'nexus' => (bool) config('app.is_nexus'),
-            'not_nexus' => ! config('app.is_nexus'),
-            'map' => PlaceLookupService::enabled(),
+        $only = ScheduledTask::all()[$name]['only'] ?? self::GATED_IN_COMMAND[$name] ?? null;
+
+        // A closure asks for a setting, not for a kind of install: such a task stays on the card.
+        return match (true) {
+            $only === 'map' => PlaceLookupService::enabled(),
+            is_string($only) => ScheduledTask::isFor($only),
             default => true,
         };
     }
@@ -455,7 +432,7 @@ class SchedulerHealth
         // The anchor is last_finished_at, and nothing else.
         //
         // NOT last_started_at. A run that overruns its own expiry lets the mutex lapse and a fresh
-        // copy launch - routes/console.php's header says so - and every launch restamps
+        // copy launch - routes/tasks.php's header says so - and every launch restamps
         // last_started_at. Measuring from the start therefore resets the clock every expiresAt
         // minutes, so a permanently hung task that keeps respawning reads "running" forever. A
         // start is evidence the task was LAUNCHED; only a finish is evidence it ran.

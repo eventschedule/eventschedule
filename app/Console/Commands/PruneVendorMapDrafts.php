@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
  * map (and what the AI made of them) after a day, and a declined vendor's photo after a month.
  * Both show people at a market. The privacy policy says the AI photos are deleted within a day.
  *
- * Hourly on both cron rails (routes/console.php and AppController::translateData()).
+ * Hourly on both cron rails (routes/tasks.php).
  */
 class PruneVendorMapDrafts extends Command
 {

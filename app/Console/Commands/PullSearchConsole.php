@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\File;
  *
  * Search Analytics lags about three days, so the window ends three days ago.
  *
- * Never scheduled, so it belongs in neither AppController::translateData() nor routes/console.php.
+ * Never scheduled, so it does not belong in routes/tasks.php.
  */
 class PullSearchConsole extends Command
 {

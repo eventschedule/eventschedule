@@ -39,7 +39,6 @@ return [
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 126,
     'App\\Http\\Controllers\\Api\\ApiScheduleController::update' => 63,
     'App\\Http\\Controllers\\Api\\ApiTranslationSuggestionController::store' => 97,
-    'App\\Http\\Controllers\\AppController::translateData' => 96,
     'App\\Http\\Controllers\\AppointmentController::book' => 72,
     'App\\Http\\Controllers\\Auth\\NewPasswordController::store' => 123,
     'App\\Http\\Controllers\\Auth\\PhoneVerificationController::verifyCode' => 66,

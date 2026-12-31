@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Console\Commands\RetryFailedJobs;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\TicketPurchase;
+use App\Services\Scheduler\ScheduledTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -296,20 +297,10 @@ class QueueFailureHandlingTest extends TestCase
         $this->assertNull(Cache::get(RetryFailedJobs::attemptsKey($uuid)));
     }
 
-    /**
-     * CLAUDE.md requires translateData() and console.php to stay in sync. The second pair is
-     * what actually enforces it here: it fails the moment someone re-inlines the retry loop in
-     * either rail instead of calling the shared command.
-     */
-    public function test_both_cron_rails_call_the_capped_retry_command(): void
+    /** The retries have a cap, a cooldown and errors of their own: no task may retry around them. */
+    public function test_the_schedule_retries_through_the_capped_command_only(): void
     {
-        $console = file_get_contents(base_path('routes/console.php'));
-        $controller = file_get_contents(app_path('Http/Controllers/AppController.php'));
-
-        $this->assertStringContainsString('app:retry-failed-jobs', $console);
-        $this->assertStringContainsString('app:retry-failed-jobs', $controller);
-
-        $this->assertStringNotContainsString("'queue:retry'", $console);
-        $this->assertStringNotContainsString("'queue:retry'", $controller);
+        $this->assertSame(['app:retry-failed-jobs' => []], ScheduledTask::all()['retry-failed-jobs']['run']);
+        $this->assertStringNotContainsString('queue:retry', file_get_contents(base_path('routes/tasks.php')));
     }
 }

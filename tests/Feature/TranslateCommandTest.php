@@ -6,6 +6,7 @@ use App\Console\Commands\Translate;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
+use App\Services\Scheduler\ScheduledTask;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -399,18 +400,13 @@ class TranslateCommandTest extends TestCase
      * a 240s translation stalls all of that for minutes at a time, on exactly the installs that
      * run both entry points and therefore need the mutex in the first place.
      */
-    public function test_the_two_translate_entry_points_share_a_translate_only_lock(): void
+    public function test_the_translation_takes_a_lock_of_its_own_on_both_rails(): void
     {
-        $console = file_get_contents(base_path('routes/console.php'));
-        $controller = file_get_contents(app_path('Http/Controllers/AppController.php'));
+        $locks = array_map(fn ($task) => $task['lock'][0] ?? null, ScheduledTask::all());
 
-        $this->assertStringContainsString("Cache::lock('app_translate_lock'", $console);
-        $this->assertStringContainsString("Cache::lock('app_translate_lock'", $controller);
-
-        // The scheduler must not reach for the broad one.
-        $schedulerBlock = substr($console, strpos($console, "name('app-translate')") - 1200, 1200);
-        $this->assertStringNotContainsString("Cache::lock('translate_data_lock'", $schedulerBlock,
-            'the 15-minute translate task must not hold the lock that guards the per-minute chain');
+        $this->assertSame('app_translate_lock', $locks['app-translate']);
+        $this->assertSame(['app-translate'], array_keys($locks, 'app_translate_lock'));
+        $this->assertNotContains('translate_data_lock', $locks, 'the HTTP rail holds that one around everything it does');
     }
 
     public function test_repeatedly_failing_schedule_is_skipped_inside_its_cooldown(): void

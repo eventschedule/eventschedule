@@ -1562,8 +1562,8 @@ expect slightly fewer than these, because of those waits:
   counts in line with the estimates above. The digests row fills in after the first Monday.
 - **If the nudges card still says none were sent a day later,** the scheduler is not reaching
   the command: check the Scheduler card on `/admin/queue`.
-- **To stop either email at once,** comment out its `Schedule::call` in `routes/console.php` and
-  its call in `AppController::translateData()` (`CronRailSyncTest` requires both), then deploy.
+- **To stop either email at once,** comment out its entry in `routes/tasks.php`, which both rails
+  read, then deploy.
   There is no kill switch in settings.
 
 ### Realtime (`/admin/realtime`)
@@ -2771,7 +2771,7 @@ without leaving the page:
 
 The one recovery path that does not require fixing the worker. Restore `APP_CRON_SECRET` to a
 known value and re-enable the external cron against `GET /translate_data?secret=...` once a
-minute. `translateData()` is a complete second copy of the schedule, so nothing is lost while the
+minute. `translateData()` runs the same list of tasks (`routes/tasks.php`), so nothing is lost while the
 worker is dealt with - which is exactly why step 8 says **disable** the cron rather than delete
 it, and why rotating that secret is deferred until after a week's soak.
 
@@ -2880,11 +2880,9 @@ Left over from the v1.0.130 cutover:
   only recovery path that does not involve fixing the worker, and rotating the secret disarms it.
 - Adding `php artisan translations:publish --no-prune || true` to the *web* service's run command.
   Same gap, predates this change, and it edits the live service spec.
-- The resident `queue:work` supervisor. It would also require removing `process-queue` from
-  `routes/console.php` while keeping it on the HTTP rail. Note the blocker is not the test suite:
-  `CronRailSyncTest::commandsIn()` strips every `queue:*` command, so removing `process-queue`
-  from one rail passes all four sync tests. The reason to be careful is the behaviour, not a
-  guard rail that would catch you.
+- The resident `queue:work` supervisor. It would also require taking `process-queue` off the
+  scheduler while keeping it on the HTTP rail, which `routes/tasks.php` has no word for: it can
+  leave a task off the HTTP rail (`http` => false), not off the scheduler.
 - Automated zone purge on deploy; moving backup *import* uploads to shared storage so
   `app:cleanup-backups` can see them again; staggering the 00:00 UTC daily block with
   `->dailyAt()`.
