@@ -469,7 +469,7 @@ class ScheduleStyleJourneyTest extends DuskTestCase
             $this->assertStringStartsWith('data:image/png', $this->js($browser, 'window.StyleStudio.state.headerUpload'));
             $this->act($browser, 'var made = document.createElement("input"); made.type = "hidden"; made.id = "ai_header_image"; made.name = "ai_header_image"; document.getElementById("edit-form").appendChild(made);', 0);
             $this->assertSame(1, $this->syncs($browser, fn () => $this->press($browser, '#clear-header-file-btn')));
-            $this->assertSame(['', '', '#', null, ''], $this->js($browser, '[document.getElementById("header_image_url").value, document.getElementById("header_image_url_filename").textContent, document.getElementById("header_image_url_preview").getAttribute("src"), document.getElementById("ai_header_image"), window.StyleStudio.state.headerUpload]'));
+            $this->assertSame(['', '', '', null, ''], $this->js($browser, '[document.getElementById("header_image_url").value, document.getElementById("header_image_url_filename").textContent, document.getElementById("header_image_url_preview").getAttribute("src"), document.getElementById("ai_header_image"), window.StyleStudio.state.headerUpload]'));
             $this->assertSame([], $this->drawn($browser, ['header_image_url_preview_clear']));
 
             // A background too narrow for a wide window, or standing up, is said to be, by its own width; one that is
