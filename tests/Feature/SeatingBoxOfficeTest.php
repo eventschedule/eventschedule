@@ -584,6 +584,54 @@ class SeatingBoxOfficeTest extends TestCase
         $this->assertSame('available', $seats[0]->fresh()->status);
     }
 
+    /** @return array{0: Role, 1: Event, 2: EventSeatingMap} an event whose next buyer waits for its tickets while somebody saves it with these fields */
+    private function savedWhileTheDeskWaits(array $fields): array
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        $saved = false;
+        DB::connection()->beforeExecuting(function (string $sql) use (&$saved, $event, $fields) {
+            if (! $saved && DB::transactionLevel() > 1 && str_contains($sql, 'from `tickets`') && str_ends_with($sql, 'for update')) {
+                $saved = true;
+                $event->fresh()->forceFill($fields)->save();
+            }
+        });
+
+        return [$role, $event, $map];
+    }
+
+    /** The desk holds the map it opened, and the show moves to the next day while it waits for the tickets. */
+    public function test_a_seat_sold_as_the_show_moves_is_for_the_night_its_map_is_for(): void
+    {
+        $tomorrow = now()->addMonths(6)->addDay()->setTime(19, 30);
+        [$role, $event, $map] = $this->savedWhileTheDeskWaits(['starts_at' => $tomorrow->format('Y-m-d H:i:s')]);
+
+        $sale = $this->svc()->bookSeats($map, [$this->seats($map)[0]->id], [
+            'name' => 'Walk-up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain,
+        ]);
+
+        $this->assertSame($event->fresh()->saleEventDateFromStartsAt(), $map->fresh()->event_date);
+        $this->assertSame($map->fresh()->event_date, $sale->event_date);
+        $this->assertSame([$sale->event_date => 1], json_decode($event->tickets()->sole()->sold, true));
+    }
+
+    public function test_a_show_cancelled_as_the_desk_waits_is_sold_no_seat(): void
+    {
+        [$role, , $map] = $this->savedWhileTheDeskWaits(['is_cancelled' => true, 'cancelled_at' => now()]);
+
+        try {
+            $this->svc()->bookSeats($map, [$this->seats($map)[0]->id], [
+                'name' => 'Walk-up', 'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null, 'subdomain' => $role->subdomain,
+            ]);
+            $this->fail('A seat was sold for a cancelled show.');
+        } catch (BusinessException $e) {
+            $this->assertSame(__('messages.seating_event_cancelled'), $e->getMessage());
+        }
+
+        $this->assertSame(0, Sale::count());
+    }
+
     public function test_a_past_date_can_still_be_sold_at_the_desk(): void
     {
         $owner = $this->createOwner();

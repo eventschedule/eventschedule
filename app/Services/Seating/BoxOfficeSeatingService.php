@@ -4,11 +4,12 @@ namespace App\Services\Seating;
 
 use App\Exceptions\BusinessException;
 use App\Jobs\NotifyWaitlist;
+use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
-use App\Models\Ticket;
+use App\Services\Ticketing\EventTickets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -31,7 +32,7 @@ class BoxOfficeSeatingService
      */
     private function lockTickets(EventSeatingMap $map): void
     {
-        Ticket::where('event_id', $map->event_id)->lockForUpdate()->pluck('id');
+        EventTickets::lock((int) $map->event_id);
     }
 
     /**
@@ -317,22 +318,26 @@ class BoxOfficeSeatingService
      */
     public function bookSeats(EventSeatingMap $map, array $seatIds, array $buyer): Sale
     {
-        $event = $map->event;
-
-        if (! $event) {
-            throw new BusinessException(__('messages.seating_no_map'));
-        }
-
         // Cancelled, and only cancelled. A PAST date is deliberately still sellable here - staff
         // recording a walk-up after the doors opened is ordinary box office work, and this console
         // is where it happens. A cancelled show is not a rule staff are overriding: the audience
         // has been told it is off and refunded, so a new seat sold against it is always a mistake.
-        if ($event->is_cancelled) {
-            throw new BusinessException(__('messages.seating_event_cancelled'));
-        }
-
-        return DB::transaction(function () use ($map, $seatIds, $buyer, $event) {
+        //
+        // Asked of the event as it is after the wait for its tickets, and the map read again with it:
+        // its date moves with the event's, and a sale filed under the old one had its seats on a night
+        // that its ticket was not for.
+        return DB::transaction(function () use ($map, $seatIds, $buyer) {
             $this->lockTickets($map);
+            $event = Event::sharedLock()->find($map->event_id);
+            $map = EventSeatingMap::find($map->id);
+
+            if (! $event || ! $map) {
+                throw new BusinessException(__('messages.seating_no_map'));
+            }
+
+            if ($event->is_cancelled) {
+                throw new BusinessException(__('messages.seating_event_cancelled'));
+            }
 
             $seats = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $seatIds)
