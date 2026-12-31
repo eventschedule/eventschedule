@@ -309,7 +309,7 @@
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">MAIL_FROM_ADDRESS</code></td>
-                        <td>Default sender email address</td>
+                        <td>Default sender email address. Left empty, it is <code class="doc-inline-code">MAIL_USERNAME</code> where that is an email address, otherwise <code class="doc-inline-code">hello@</code> your site's domain</td>
                         <td><code class="doc-inline-code">hello@yourdomain.com</code></td>
                     </tr>
                     <tr>

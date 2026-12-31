@@ -111,7 +111,7 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'address' => MailSender::address(env('MAIL_FROM_ADDRESS'), env('MAIL_USERNAME'), env('APP_URL')),
         'name' => MailSender::name(env('MAIL_FROM_NAME')),
     ],
 
