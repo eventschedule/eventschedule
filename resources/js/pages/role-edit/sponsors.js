@@ -76,7 +76,7 @@ function updateSponsorLimitVisibility() {
 function previewSponsorLogo(input) {
     var preview = document.getElementById('sponsor_logo_preview');
     if (!input || !input.files || !input.files[0]) {
-        if (preview) { preview.style.display = 'none'; preview.src = '#'; }
+        if (preview) { preview.style.display = 'none'; preview.src = ''; }
         return;
     }
     var reader = new FileReader();
@@ -160,7 +160,7 @@ function resetSponsorEditState() {
     if (tierInput) tierInput.value = '';
     if (fileInput) fileInput.value = '';
     var logoPreview = document.getElementById('sponsor_logo_preview');
-    if (logoPreview) { logoPreview.style.display = 'none'; logoPreview.src = '#'; }
+    if (logoPreview) { logoPreview.style.display = 'none'; logoPreview.src = ''; }
 
     // Restore Add mode
     var actionText = document.getElementById('sponsor-action-text');

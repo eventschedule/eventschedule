@@ -62,7 +62,7 @@ export function clearHeaderFileInput() {
     document.getElementById('header_image_url_filename').textContent = '';
     document.getElementById('header_image_url_preview_clear').style.display = 'none';
     // The picture itself goes too: left as it was, the preview went on showing it.
-    document.getElementById('header_image_url_preview').setAttribute('src', '#');
+    document.getElementById('header_image_url_preview').setAttribute('src', '');
     forgetAiPicture('header_image_url');
     updatePreview();
 }

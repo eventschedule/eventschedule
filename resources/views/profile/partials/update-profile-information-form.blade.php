@@ -109,7 +109,7 @@
                 </div>
 
                 <div id="profile_image_preview_clear" class="relative inline-block pt-3" style="display: none;">
-                    <img id="profile_image_preview" src="#" alt="{{ __('messages.square_profile_image') }}" style="max-height:120px;" class="rounded-lg border border-gray-200 dark:border-gray-600" />
+                    <img id="profile_image_preview" src="" alt="{{ __('messages.square_profile_image') }}" style="max-height:120px;" class="rounded-lg border border-gray-200 dark:border-gray-600" />
                     <button type="button" data-clear-file-input="profile_image" data-clear-preview="profile_image_preview" data-clear-filename="profile_image_filename" style="width: 20px; height: 20px; min-width: 20px; min-height: 20px;" class="absolute top-1 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center" aria-label="{{ __('messages.remove') }}">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>

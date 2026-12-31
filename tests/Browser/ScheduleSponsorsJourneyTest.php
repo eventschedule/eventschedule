@@ -230,7 +230,7 @@ class ScheduleSponsorsJourneyTest extends DuskTestCase
             $this->logo($browser, 'acme.png');
             $this->assertSame(['block', 'data:image/png;base64,'], $this->state($browser)['preview']);
             $this->logo($browser, null);
-            $this->assertSame(['none', '#'], $this->state($browser)['preview']);
+            $this->assertSame(['none', ''], $this->state($browser)['preview']);
 
             $this->type($browser, '#new_sponsor_url_input', '  https://acme.test  ');
             $this->type($browser, '#new_sponsor_tier_input', 'gold');
@@ -393,7 +393,7 @@ class ScheduleSponsorsJourneyTest extends DuskTestCase
                 ['new_sponsor_urls[0]', 'hidden', '', ''],
                 ['new_sponsor_tiers[0]', 'hidden', 'bronze', ''],
             ], $s['hidden']);
-            $this->assertSame(['none', '#'], $s['preview']);
+            $this->assertSame(['none', ''], $s['preview']);
             $this->assertSame(['', '', '', 0], $s['fields']);
             $this->assertSame([__('messages.bronze'), 'inline-block text-xs px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300'], $s['cards'][0]['badge']);
 

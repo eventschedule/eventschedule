@@ -641,7 +641,7 @@ const EventEditConfig = window.EventEditConfig;
             if (filenameSpan) {
                 filenameSpan.textContent = '';
             }
-            preview.src = '#';
+            preview.src = '';
             previewDiv.style.display = 'none';
             warningElement.textContent = '';
             warningElement.style.display = 'none';

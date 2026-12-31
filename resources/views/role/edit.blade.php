@@ -1356,7 +1356,7 @@
                                         @if ($role->profile_image_url)
                                         <img id="profile_image_stored" src="{{ $role->profile_image_url }}" alt="" />
                                         @endif
-                                        <img id="profile_image_preview" src="#" alt="" style="display: none;" />
+                                        <img id="profile_image_preview" src="" alt="" style="display: none;" />
                                     </button>
                                     <div class="st-logo-actions">
                                         <div id="profile_image_choose">
@@ -1514,7 +1514,7 @@
                                         <span id="header_image_url_filename" class="text-sm text-gray-500 dark:text-gray-400"></span>
                                     </div>
                                     <div id="header_image_url_preview_clear" class="pt-3" style="display: none;">
-                                        <img id="header_image_url_preview" src="#" alt="" style="max-height:120px;" class="rounded-lg border border-gray-200 dark:border-gray-600" />
+                                        <img id="header_image_url_preview" src="" alt="" style="max-height:120px;" class="rounded-lg border border-gray-200 dark:border-gray-600" />
                                         <button type="button" id="clear-header-file-btn" class="event-link is-danger">{{ __('messages.remove') }}</button>
                                     </div>
                                 </div>
@@ -2582,7 +2582,7 @@
                                             <input type="file" id="new_sponsor_logo_input" accept="image/*"
                                                 class="mt-1 block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[var(--brand-button-bg)] file:text-white hover:file:bg-[var(--brand-button-bg-hover)]"
                                                 />
-                                            <img id="sponsor_logo_preview" src="#" alt="Logo Preview" style="max-height:120px; display:none;" class="mt-2 rounded-lg border border-gray-200 dark:border-gray-600 cursor-pointer" data-lightbox-src />
+                                            <img id="sponsor_logo_preview" src="" alt="Logo Preview" style="max-height:120px; display:none;" class="mt-2 rounded-lg border border-gray-200 dark:border-gray-600 cursor-pointer" data-lightbox-src />
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-2">
