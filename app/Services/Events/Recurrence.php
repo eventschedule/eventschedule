@@ -20,6 +20,9 @@ final class Recurrence
 {
     private const DAY = 86400;
 
+    /** The days of 400 years, after which the calendar begins again. */
+    private const FOUR_CENTURIES = 146097;
+
     private int $first;
 
     private string $frequency;
@@ -277,10 +280,13 @@ final class Recurrence
         return self::number(Carbon::createFromFormat('Y-m-d', $date)->format('Y-m-d'));
     }
 
-    /** Runs over as the calendar does: month 13 is January, 31 February is in March. */
+    /**
+     * Runs over as the calendar does: month 13 is January, 31 February is in March. Asked 400 years on,
+     * because gmmktime() takes the years 0 to 100 for 1970 to 2069.
+     */
     private static function day(int $year, int $month, int $date): int
     {
-        return intdiv((int) gmmktime(0, 0, 0, $month, $date, $year), self::DAY);
+        return intdiv((int) gmmktime(0, 0, 0, $month, $date, $year + 400), self::DAY) - self::FOUR_CENTURIES;
     }
 
     /** @return array{0: int, 1: int, 2: int} year, month, day of the month */

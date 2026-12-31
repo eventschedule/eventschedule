@@ -82,6 +82,30 @@ class SaleDateBelongsToTheEventTest extends TestCase
         $this->assertSame(0, Sale::where('event_id', $event->id)->where('event_date', $other)->count());
     }
 
+    /**
+     * The year 27 is not 2027: read as the same night, it had a limit of its own. A series with no
+     * rhythm stored (an old row) is weekly, and is the one kind whose registration asks nothing else.
+     */
+    public function test_a_registration_is_not_taken_under_another_century(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        $starts = Carbon::now()->addDays(7)->setTime(16, 0);
+        $days = substr_replace('0000000', '1', $starts->copy()->setTimezone($role->timezone)->dayOfWeek, 1);
+        $event = $this->createRecurringEvent($role, [
+            'rsvp_enabled' => true, 'rsvp_limit' => 1, 'creator_role_id' => $role->id,
+            'starts_at' => $starts->format('Y-m-d H:i:s'), 'days_of_week' => $days, 'recurring_frequency' => null,
+        ]);
+        $real = $starts->copy()->setTimezone($role->timezone)->addWeek()->format('Y-m-d');
+        $rsvp = fn (string $date) => $this->post(route('event.rsvp', ['subdomain' => $role->subdomain]), [
+            'name' => 'A Fan', 'email' => 'fan'.random_int(1000, 9999).'@gmail.com', 'event_id' => UrlUtils::encodeId($event->id), 'event_date' => $date,
+        ]);
+
+        $rsvp($real);
+        $rsvp('00'.substr($real, 2));
+
+        $this->assertSame([$real], Sale::where('event_id', $event->id)->pluck('event_date')->all());
+    }
+
     // ---- POST /api/sales ----------------------------------------------------------------------
 
     private function apiKey(User $user): array
