@@ -17,16 +17,12 @@ use Illuminate\Support\Facades\Log;
  */
 final class HttpRail
 {
-    private const PLACES = ['first' => -1, 'last' => 1];
-
     /** @var array<string, array<string, mixed>> */
     private array $tasks;
 
     public function __construct()
     {
-        $this->tasks = collect(ScheduledTask::all())
-            ->sortBy(fn (array $task) => self::PLACES[$task['http_place'] ?? ''] ?? 0)
-            ->all();
+        $this->tasks = collect(ScheduledTask::all())->sortBy(fn (array $task) => $task['http_last'] ?? false)->all();
     }
 
     /** Everything that is due, except the automatic update. */

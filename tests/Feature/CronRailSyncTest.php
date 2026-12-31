@@ -22,7 +22,7 @@ use Tests\TestCase;
  */
 class CronRailSyncTest extends TestCase
 {
-    private const KEYS = ['run', 'every', 'at', 'overlap', 'only', 'lock', 'log', 'http', 'http_place'];
+    private const KEYS = ['run', 'every', 'at', 'overlap', 'only', 'lock', 'log', 'http', 'http_last'];
 
     /** `every` => the tier of the HTTP rail it runs in. */
     private const TIERS = ['everyMinute', 'everyFiveMinutes', 'everyFifteenMinutes', 'hourly', 'daily', 'monthly'];
@@ -69,7 +69,7 @@ class CronRailSyncTest extends TestCase
             $this->assertContains($task['every'] ?? null, self::TIERS, $name);
             $this->assertIsInt($task['overlap'] ?? null, $name);
             $this->assertNotEmpty($task['run'] ?? null, $name);
-            $this->assertContains($task['http_place'] ?? 'last', ['first', 'last'], $name);
+            $this->assertTrue($task['http_last'] ?? true, $name);
 
             $only = $task['only'] ?? null;
             $this->assertTrue($only === null || $only instanceof Closure || in_array($only, ['hosted', 'not_hosted', 'nexus', 'not_nexus'], true), $name);

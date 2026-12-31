@@ -1,5 +1,24 @@
 [
     {
+        "name": "process-scheduled-newsletters",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 10",
+        "3": "scheduler.log",
+        "selfhost": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ],
+        "hosted": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ],
+        "nexus with boosts and ads": [
+            "reads the newsletters that are due",
+            "reads the newsletters that are due"
+        ]
+    },
+    {
         "name": "process-queue",
         "0": "* * * * *",
         "1": "UTC",
@@ -465,25 +484,6 @@
         "hosted": [],
         "nexus with boosts and ads": [
             "app:generate-sub-audience-blog []"
-        ]
-    },
-    {
-        "name": "process-scheduled-newsletters",
-        "0": "* * * * *",
-        "1": "UTC",
-        "2": "overlap 10",
-        "3": "scheduler.log",
-        "selfhost": [
-            "reads the newsletters that are due",
-            "reads the newsletters that are due"
-        ],
-        "hosted": [
-            "reads the newsletters that are due",
-            "reads the newsletters that are due"
-        ],
-        "nexus with boosts and ads": [
-            "reads the newsletters that are due",
-            "reads the newsletters that are due"
         ]
     },
     {

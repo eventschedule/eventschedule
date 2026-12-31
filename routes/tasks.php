@@ -15,7 +15,7 @@
  *              `overlap` only keeps the scheduler from itself, and an install may run both rails
  *   log        a log of its own, instead of scheduler.log
  *   http       another tier on the HTTP rail than `every` gives, or false for not at all
- *   http_place 'last' or 'first' in its tier on the HTTP rail; otherwise as listed here
+ *   http_last  true: after the rest of its tier on the HTTP rail; otherwise as listed here
  *
  * THE ORDER MATTERS. Everything due in a minute runs in one process, one task after another, so a
  * task killed on the way takes what is listed below it down with it, and a daily task is due in one
@@ -39,6 +39,12 @@ use App\Services\Updates\BackgroundUpdate;
 use Illuminate\Support\Facades\Artisan;
 
 return [
+    // Before the queue, so the mail of a newsletter that is due leaves in the same run.
+    'process-scheduled-newsletters' => [
+        'run' => ['ProcessScheduledNewsletters' => fn () => (new ProcessScheduledNewsletters)()],
+        'every' => 'everyMinute', 'overlap' => 10,
+    ],
+
     // --sleep=0 because Worker::daemon() sleeps BEFORE it asks whether to stop on an empty queue, so
     // the default of 3 burns three seconds of every run on the normal state of things.
     //
@@ -105,7 +111,7 @@ return [
     // request that is cut short would otherwise cost the day's upkeep below.
     'app-import-curator-events' => [
         'run' => ['app:import-curator-events' => []],
-        'every' => 'daily', 'overlap' => 360, 'only' => 'not_hosted', 'http_place' => 'last',
+        'every' => 'daily', 'overlap' => 360, 'only' => 'not_hosted', 'http_last' => true,
     ],
 
     'app-send-graphic-emails' => ['run' => ['app:send-graphic-emails' => []], 'every' => 'hourly', 'overlap' => 30],
@@ -141,7 +147,7 @@ return [
     'federation-push' => ['run' => ['federation:push' => []], 'every' => 'hourly', 'overlap' => 30],
 
     // Downloads pictures and deletes stored ones, so on the HTTP rail nothing of the hour waits for it.
-    'federation-maintain' => ['run' => ['federation:maintain' => []], 'every' => 'hourly', 'overlap' => 45, 'http_place' => 'last'],
+    'federation-maintain' => ['run' => ['federation:maintain' => []], 'every' => 'hourly', 'overlap' => 45, 'http_last' => true],
 
     // Looks for an answer to a selfhost admin's question. The command does nothing unless
     // SELFHOST_SUPPORT_CHAT is on and an admin wrote in the last 14 days; on hosted there is nobody
@@ -166,13 +172,7 @@ return [
     // hosted too. An AI's minute and a half, so late on the HTTP rail, where it has no hour of its own.
     'app-generate-sub-audience-blog' => [
         'run' => ['app:generate-sub-audience-blog' => []],
-        'every' => 'daily', 'at' => '03:00', 'overlap' => 60, 'only' => 'nexus', 'log' => 'sub-audience-blog.log', 'http_place' => 'last',
-    ],
-
-    // Before the queue on the HTTP rail, so the mail it hands over leaves in the same call.
-    'process-scheduled-newsletters' => [
-        'run' => ['ProcessScheduledNewsletters' => fn () => (new ProcessScheduledNewsletters)()],
-        'every' => 'everyMinute', 'overlap' => 10, 'http_place' => 'first',
+        'every' => 'daily', 'at' => '03:00', 'overlap' => 60, 'only' => 'nexus', 'log' => 'sub-audience-blog.log', 'http_last' => true,
     ],
 
     'audit-prune' => ['run' => ['audit:prune' => []], 'every' => 'daily', 'overlap' => 30],
