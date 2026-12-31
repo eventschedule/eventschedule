@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use Closure;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 use Throwable;
 
 /**
@@ -33,7 +35,8 @@ final class LostTransaction
     private const TRIES = 3;
 
     /**
-     * DB::transaction(), made again when MySQL ended it in a deadlock, which it tells at once.
+     * DB::transaction(), made again when the database ended it because of somebody else's, which it
+     * tells at once (endedBySomebodyElse()).
      *
      * Not when a lock was waited for and never came. That took the server's whole patience (50 seconds
      * as MySQL ships), whoever holds the row is still there, and DB::transaction() with a number of
@@ -51,17 +54,37 @@ final class LostTransaction
                 return DB::transaction($work);
             } catch (Throwable $e) {
                 // Inside somebody else's transaction it is theirs to make again: all of it is gone.
-                if ($try === self::TRIES || DB::transactionLevel() > 0 || ! str_contains($e->getMessage(), 'Deadlock found when trying to get lock')) {
+                if ($try === self::TRIES || DB::transactionLevel() > 0 || ! self::endedBySomebodyElse($e)) {
                     throw $e;
                 }
             }
         }
     }
 
+    /**
+     * A deadlock (1213, SQLSTATE 40001), MariaDB's "Record has changed since last read" (1020, which its
+     * newer versions answer where the older ones went on with the row as it was) or a Galera node's
+     * conflict; never a lock wait that timed out (1205). By its number first: the server says the
+     * sentence in the language it is set to.
+     */
+    public static function endedBySomebodyElse(Throwable $e): bool
+    {
+        // What an inner transaction threw on is kept inside, with the number that Laravel leaves behind.
+        while ($e instanceof DeadlockException && $e->getPrevious()) {
+            $e = $e->getPrevious();
+        }
+
+        return match ($e instanceof PDOException ? (int) ($e->errorInfo[1] ?? 0) : 0) {
+            1213, 1020 => true,
+            1205 => false,
+            default => (new self)->causedByConcurrencyError($e) && ! str_contains($e->getMessage(), 'Lock wait timeout exceeded'),
+        };
+    }
+
     /** Throw $e again when it has taken an open transaction with it; otherwise the caller may drop it. */
     public static function rethrow(Throwable $e): void
     {
-        if (DB::transactionLevel() > 0 && (new self)->causedByConcurrencyError($e)) {
+        if (DB::transactionLevel() > 0 && (self::endedBySomebodyElse($e) || (new self)->causedByConcurrencyError($e))) {
             throw $e;
         }
     }
