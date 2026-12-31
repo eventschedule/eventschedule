@@ -266,7 +266,8 @@ class PassBookingService
             return;
         }
 
-        $seat = SeatingSeat::find($seatId);
+        // The seat before its map's version, as everything takes them.
+        $seat = SeatingSeat::lockForUpdate()->find($seatId);
 
         // Still sold AND still this order's. If the box office released or exchanged it since, the
         // seat now belongs to whoever holds it, and freeing it here would sell it twice.

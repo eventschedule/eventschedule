@@ -16,6 +16,7 @@ use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Mail\EmailService;
 use App\Services\Ticketing\BuyersMail;
+use App\Services\Ticketing\EventTickets;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -170,6 +171,8 @@ class AppointmentService
             return;
         }
 
+        // Its ticket before the event's own row, which is how an event's save takes them (EventTickets).
+        EventTickets::lock($event->id);
         $event->forceFill([
             'is_cancelled' => true,
             'cancelled_at' => now(),

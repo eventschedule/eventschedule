@@ -121,12 +121,16 @@ class SeatHoldService
                 }
             }
 
+            // Drop the token's other cart holds first, so a shrinking selection frees seats
+            // immediately rather than at expiry. Locked before the map's version, as every seat is.
+            $dropped = array_values(array_diff($mine ?? $this->cartSeatIds($map, $token), $seatIds));
+            if ($dropped) {
+                SeatingSeat::whereIn('id', $dropped)->orderBy('id')->lockForUpdate()->pluck('id');
+            }
+
             $version = $map->bumpVersion();
             $expires = $now->copy()->addSeconds(self::HOLD_SECONDS);
-
-            // Drop the token's other cart holds first, so a shrinking selection frees seats
-            // immediately rather than at expiry.
-            $this->free(array_diff($mine ?? $this->cartSeatIds($map, $token), $seatIds), $token, $version);
+            $this->free($dropped, $token, $version);
 
             if ($seatIds) {
                 SeatingSeat::whereIn('id', $seatIds)->update([
@@ -394,7 +398,7 @@ class SeatHoldService
         }
 
         $best = app(BestAvailableService::class);
-        $version = $map->bumpVersion();
+        $taken = [];
 
         foreach ($this->groupLines($sale) as $line) {
             $ticket = $line->ticket;
@@ -421,7 +425,7 @@ class SeatHoldService
                     break;
                 }
 
-                $claimed = $this->claimPickedSeats($map, $ids, $line->sale_id, $line->id, $version);
+                $claimed = $this->claimPickedSeats($map, $ids, $line->sale_id, $line->id, (int) $map->version);
             }
 
             if (! $claimed) {
@@ -429,6 +433,14 @@ class SeatHoldService
                     'type' => $ticket->type ?: __('messages.ticket'),
                 ]));
             }
+
+            $taken = [...$taken, ...$ids];
+        }
+
+        // The map's version last, as everybody else who takes a seat asks for it: somebody choosing
+        // one of these holds it and waits for the version.
+        if ($taken) {
+            SeatingSeat::whereIn('id', $taken)->update(['state_version' => $map->bumpVersion()]);
         }
     }
 
