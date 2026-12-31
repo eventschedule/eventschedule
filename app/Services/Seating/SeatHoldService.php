@@ -9,9 +9,9 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
+use App\Support\LostTransaction;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Short-lived cart holds on specific seats.
@@ -32,9 +32,6 @@ class SeatHoldService
      */
     public const HOLD_SECONDS = 720;
 
-    /** Somebody else taking the same seats at the same moment can end a hold's transaction; it is made again. */
-    private const ATTEMPTS = 3;
-
     /**
      * Hold EXACTLY these seats for this token, releasing anything else the token was holding.
      *
@@ -52,7 +49,7 @@ class SeatHoldService
         $seatIds = array_values(array_unique(array_map('intval', $seatIds)));
         sort($seatIds);
 
-        $result = DB::transaction(function () use ($map, $seatIds, $token, $now, $isBoxOffice, $orphanAdvisory) {
+        $result = LostTransaction::again(function () use ($map, $seatIds, $token, $now, $isBoxOffice, $orphanAdvisory) {
             [$seats, $mine, $warning] = [collect(), null, null];
 
             if ($seatIds) {
@@ -140,7 +137,7 @@ class SeatHoldService
             }
 
             return ['seat_ids' => $seatIds, 'expires_at' => $expires, 'version' => $version, 'warning' => $warning];
-        }, self::ATTEMPTS);
+        });
 
         // Two presses of one visitor that arrive together and share no seat cannot see each other's
         // hold above. The later one frees what the earlier one took, now that both are stored.
@@ -192,7 +189,7 @@ class SeatHoldService
     /** Free everything this token holds on the map. Safe to call when it holds nothing. */
     public function release(EventSeatingMap $map, string $token): void
     {
-        DB::transaction(function () use ($map, $token) {
+        LostTransaction::again(function () use ($map, $token) {
             $held = SeatingSeat::whereIn('id', $this->cartSeatIds($map, $token))
                 ->where('hold_token', $token)->where('hold_kind', 'cart')->where('status', 'held')
                 ->orderBy('id')->lockForUpdate()->pluck('id')->all();
@@ -202,7 +199,7 @@ class SeatHoldService
             }
 
             $this->free($held, $token, $map->bumpVersion());
-        }, self::ATTEMPTS);
+        });
     }
 
     /**

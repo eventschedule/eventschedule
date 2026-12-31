@@ -3,6 +3,7 @@
 namespace App\Services\Ticketing;
 
 use App\Models\Sale;
+use App\Support\LostTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -95,14 +96,14 @@ final class BuyersMail
             return true;
         }
 
-        return DB::transaction(function () use ($sale, $send, $when) {
+        return LostTransaction::again(function () use ($sale, $send, $when) {
             if (! $this->take($sale->id, $when)) {
                 return false;
             }
             $send(true);
 
             return true;
-        }, 3);
+        });
     }
 
     /**

@@ -230,7 +230,7 @@ class InstallmentService
         $count = (int) $event->installment_count;
         $schedule = $this->buildSchedule($total, $count, $currency);
 
-        return DB::transaction(function () use ($sale, $event, $total, $currency, $count, $schedule, $mandateIp, $mandateAccepted) {
+        return LostTransaction::again(function () use ($sale, $event, $total, $currency, $count, $schedule, $mandateIp, $mandateAccepted) {
             $plan = SaleInstallmentPlan::create([
                 'sale_id' => $sale->id,
                 'currency' => $currency,
@@ -261,7 +261,7 @@ class InstallmentService
             }
 
             return $plan->load('installments');
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**
@@ -300,8 +300,8 @@ class InstallmentService
         // and then the plan (refundSale -> SaleObserver -> cancelPlan), so those two orders are an
         // ABBA inversion. The Sale row is therefore taken with a non-blocking read first and only
         // locked when it actually needs writing, which removes the cycle in the common case, and
-        // where the two still meet the one MySQL ends is made again (LostTransaction::TRIES).
-        DB::transaction(function () use (
+        // where the two still meet the one MySQL ends is made again (LostTransaction::again()).
+        LostTransaction::again(function () use (
             $plan, $installment, $isPayoff, $paidAmount, $reference, $paymentIntentObject,
             $payoffIds, &$outcome, &$saleBecamePaid, &$paidLegs, &$describedMethod
         ) {
@@ -389,7 +389,7 @@ class InstallmentService
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale->event_id ?? 0)
             );
-        }, LostTransaction::TRIES);
+        });
 
         $sale = $saleBecamePaid ? $plan->fresh()?->sale : null;
         $legs = $sale ? array_filter($paidLegs, fn (Sale $leg) => $leg->status === 'paid') : [];
@@ -996,7 +996,7 @@ class InstallmentService
             return;
         }
 
-        DB::transaction(function () use ($plan, $reason) {
+        LostTransaction::again(function () use ($plan, $reason) {
             $locked = SaleInstallmentPlan::lockForUpdate()->find($plan->id);
 
             if (! $locked || in_array($locked->status, ['cancelled', 'completed'], true)) {
@@ -1014,7 +1014,7 @@ class InstallmentService
 
             $locked->status = 'cancelled';
             $locked->save();
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**

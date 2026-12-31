@@ -11,7 +11,6 @@ use App\Services\Ticketing\PaidSaleNews;
 use App\Services\Ticketing\SaleRefundService;
 use App\Support\LostTransaction;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Moved verbatim out of AdminController, one controller per admin page (docs/REFACTOR_PLAN.md, S2.1).
@@ -34,7 +33,7 @@ class AdminSaleController extends Controller
             return redirect()->back()->with('error', __('messages.sale_not_found'));
         }
 
-        $approved = DB::transaction(function () use ($sale) {
+        $approved = LostTransaction::again(function () use ($sale) {
             $sale = Sale::lockForUpdate()->find($sale->id);
 
             // Re-assert the precondition INSIDE the lock, the way HandlesSaleStatusActions and
@@ -81,7 +80,7 @@ class AdminSaleController extends Controller
             }
 
             return true;
-        }, LostTransaction::TRIES);
+        });
 
         if (! $approved) {
             return redirect()->back()->with('error', __('messages.sale_not_found'));

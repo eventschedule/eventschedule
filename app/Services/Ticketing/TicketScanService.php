@@ -13,7 +13,6 @@ use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What the door scanner answers for an ordinary ticket, and the check-in it records. Passes and
@@ -82,7 +81,7 @@ class TicketScanService
             // at the same moment must not both be told to admit. The sale first and its status with
             // it: an order being cancelled holds these lines, and a scan that waited for it is of a
             // ticket nobody holds any more.
-            [$error, $lines, $before] = DB::transaction(function () use ($sale, $now) {
+            [$error, $lines, $before] = LostTransaction::again(function () use ($sale, $now) {
                 $error = Sale::sharedLock()->find($sale->id)?->scanRefusalMessage();
 
                 if ($error) {
@@ -115,7 +114,7 @@ class TicketScanService
                 }
 
                 return [null, $lines, $before];
-            }, LostTransaction::TRIES);
+            });
         } catch (QueryException $e) {
             report($e);
 

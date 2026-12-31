@@ -12,7 +12,6 @@ use App\Models\SeatingSeat;
 use App\Services\Ticketing\EventTickets;
 use App\Services\Ticketing\SaleLines;
 use App\Support\LostTransaction;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -47,7 +46,7 @@ class BoxOfficeSeatingService
             throw new BusinessException(__('messages.seating_invalid_hold_kind'));
         }
 
-        return DB::transaction(function () use ($map, $seatIds, $kind, $note) {
+        return LostTransaction::again(function () use ($map, $seatIds, $kind, $note) {
             $seats = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $seatIds)
                 ->inLiveSection()
@@ -78,7 +77,7 @@ class BoxOfficeSeatingService
                 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**
@@ -90,7 +89,7 @@ class BoxOfficeSeatingService
      */
     public function unblock(EventSeatingMap $map, array $seatIds): int
     {
-        $freed = DB::transaction(function () use ($map, $seatIds) {
+        $freed = LostTransaction::again(function () use ($map, $seatIds) {
             $ids = SeatingSeat::where('event_seating_map_id', $map->id)
                 ->whereIn('id', $seatIds)
                 ->where('status', 'held')
@@ -109,7 +108,7 @@ class BoxOfficeSeatingService
                 'hold_token' => null, 'hold_expires_at' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ]);
-        }, LostTransaction::TRIES);
+        });
 
         if ($freed > 0) {
             $this->notifyWaitlist($map);
@@ -149,7 +148,7 @@ class BoxOfficeSeatingService
 
         $released = 0;
 
-        DB::transaction(function () use ($map, $ids, &$released) {
+        LostTransaction::again(function () use ($map, $ids, &$released) {
             $this->lockTickets($map);
 
             // The orders' lines before their seats, as the door takes them when it scans a ticket.
@@ -211,7 +210,7 @@ class BoxOfficeSeatingService
                 $line->seats = $this->slotsLeft($line);
                 $line->save();
             }
-        }, LostTransaction::TRIES);
+        });
 
         // Once for the batch. Six releases used to mean six dispatches for the same map.
         $this->notifyWaitlist($map);
@@ -224,7 +223,7 @@ class BoxOfficeSeatingService
      * order of four that gave one seat back went on admitting four. A slot nobody has used goes
      * first; the slots do not say which seat each is.
      */
-    private function slotsLeft(SaleTicket $line): ?string
+    private function slotsLeft(SaleTicket $line): string
     {
         $slots = $line->seats ? json_decode($line->seats, true) : null;
 
@@ -296,7 +295,7 @@ class BoxOfficeSeatingService
         // Asked of the event as it is after the wait for its tickets, and the map read again with it:
         // its date moves with the event's, and a sale filed under the old one had its seats on a night
         // that its ticket was not for.
-        return DB::transaction(function () use ($map, $seatIds, $buyer) {
+        return LostTransaction::again(function () use ($map, $seatIds, $buyer) {
             $this->lockTickets($map);
             $event = Event::sharedLock()->find($map->event_id);
             $map = EventSeatingMap::find($map->id);
@@ -393,12 +392,12 @@ class BoxOfficeSeatingService
             $sale->save();
 
             return $sale->fresh();
-        }, LostTransaction::TRIES);
+        });
     }
 
     public function exchange(EventSeatingMap $map, int $fromSeatId, int $toSeatId): void
     {
-        DB::transaction(function () use ($map, $fromSeatId, $toSeatId) {
+        LostTransaction::again(function () use ($map, $fromSeatId, $toSeatId) {
             // A release counts on it: the order a sold seat belongs to changes under this lock only.
             $this->lockTickets($map);
 
@@ -440,6 +439,6 @@ class BoxOfficeSeatingService
                 'sale_id' => null, 'sale_ticket_id' => null, 'checked_in_at' => null,
                 'state_version' => $version,
             ])->save();
-        }, LostTransaction::TRIES);
+        });
     }
 }

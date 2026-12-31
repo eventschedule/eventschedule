@@ -11,7 +11,6 @@ use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\BookedRevenue;
 use App\Services\Ticketing\SaleLines;
 use App\Support\LostTransaction;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The status transitions an owner can drive on a sale, shared by the admin portal
@@ -155,7 +154,7 @@ trait HandlesSaleStatusActions
 
     protected function markSalePaid(Sale $sale, string $reference): ?string
     {
-        return DB::transaction(function () use ($sale, $reference) {
+        return LostTransaction::again(function () use ($sale, $reference) {
             $locked = Sale::lockForUpdate()->find($sale->id);
             if (! $locked || $locked->status !== 'unpaid') {
                 return null;
@@ -170,12 +169,12 @@ trait HandlesSaleStatusActions
             $this->incrementSaleAnalytics($legs);
 
             return 'unpaid';
-        }, LostTransaction::TRIES);
+        });
     }
 
     protected function refundSale(Sale $sale): ?string
     {
-        return DB::transaction(function () use ($sale) {
+        return LostTransaction::again(function () use ($sale) {
             $locked = Sale::lockForUpdate()->find($sale->id);
             if (! $locked || $locked->status !== 'paid') {
                 return null;
@@ -192,12 +191,12 @@ trait HandlesSaleStatusActions
             }
 
             return 'paid';
-        }, LostTransaction::TRIES);
+        });
     }
 
     protected function cancelSale(Sale $sale): ?string
     {
-        return DB::transaction(function () use ($sale) {
+        return LostTransaction::again(function () use ($sale) {
             $locked = Sale::lockForUpdate()->find($sale->id);
             if (! $locked || ! in_array($locked->status, ['unpaid', 'paid'])) {
                 return null;
@@ -214,7 +213,7 @@ trait HandlesSaleStatusActions
             }
 
             return $pre;
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**
@@ -223,7 +222,7 @@ trait HandlesSaleStatusActions
      */
     protected function deleteSale(Sale $sale): ?string
     {
-        return DB::transaction(function () use ($sale) {
+        return LostTransaction::again(function () use ($sale) {
             $locked = Sale::lockForUpdate()->find($sale->id);
             if (! $locked) {
                 return null;
@@ -318,7 +317,7 @@ trait HandlesSaleStatusActions
             app(SeatHoldService::class)->releaseForSaleIds($deletedIds);
 
             return $pre;
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**

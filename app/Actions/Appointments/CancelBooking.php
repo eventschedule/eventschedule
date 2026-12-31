@@ -8,7 +8,6 @@ use App\Services\Mail\EmailService;
 use App\Services\Ticketing\BookedRevenue;
 use App\Services\Ticketing\CancelledBookingMail;
 use App\Support\LostTransaction;
-use Illuminate\Support\Facades\DB;
 
 /**
  * An appointment booking is cancelled, by its guest on the manage page or by the owner in the Bookings
@@ -32,7 +31,7 @@ final class CancelBooking
     public function handle(Sale $sale, BookingCancelledBy $by): bool
     {
         $bookedOn = null;
-        $previous = DB::transaction(function () use ($sale, &$bookedOn): ?string {
+        $previous = LostTransaction::again(function () use ($sale, &$bookedOn): ?string {
             $bookedOn = null;
             $locked = Sale::whereKey($sale->id)->lockForUpdate()->first();
 
@@ -46,7 +45,7 @@ final class CancelBooking
             $locked->save();
 
             return $previous;
-        }, LostTransaction::TRIES);
+        });
 
         if ($previous === null) {
             return false;

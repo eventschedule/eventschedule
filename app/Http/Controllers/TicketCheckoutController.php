@@ -41,7 +41,6 @@ use App\Utils\MoneyUtils;
 use App\Utils\TurnstileUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Stripe\StripeClient;
 
@@ -579,7 +578,7 @@ class TicketCheckoutController extends Controller
             abort(403);
         }
 
-        $cancelled = DB::transaction(function () use ($sale) {
+        $cancelled = LostTransaction::again(function () use ($sale) {
             $sale = Sale::lockForUpdate()->find($sale->id);
             if ($sale->status !== 'paid') {
                 return false;
@@ -588,7 +587,7 @@ class TicketCheckoutController extends Controller
             $sale->save();
 
             return true;
-        }, LostTransaction::TRIES);
+        });
 
         $event = $sale->event;
 

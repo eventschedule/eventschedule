@@ -17,7 +17,6 @@ use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Advance booking for passes / subscriptions.
@@ -452,7 +451,7 @@ class PassBookingService
             return $result;
         }
 
-        return DB::transaction(function () use ($sale, $saleTicket, $passTicket, $schedule, $eventId, $date, $now, $result) {
+        return LostTransaction::again(function () use ($sale, $saleTicket, $passTicket, $schedule, $eventId, $date, $now, $result) {
             $result->ok = false;
 
             // The order everything takes them in (EventTickets): the pass's own sale, every ticket of
@@ -547,7 +546,7 @@ class PassBookingService
             $result->date = $date;
 
             return $result;
-        }, LostTransaction::TRIES);
+        });
     }
 
     /** Why the pass cannot book this date of the event, or null. book() asks it before its locks and again under them. */
@@ -609,7 +608,7 @@ class PassBookingService
 
         $event = Event::with('tickets')->find($eventId);
 
-        return DB::transaction(function () use ($event, $saleTicket, $eventId, $date, $now, $allowForfeit, $result) {
+        return LostTransaction::again(function () use ($event, $saleTicket, $eventId, $date, $now, $allowForfeit, $result) {
             $result->ok = false;
 
             if ($event) {
@@ -674,6 +673,6 @@ class PassBookingService
             $result->status = 'cancelled';
 
             return $result;
-        }, LostTransaction::TRIES);
+        });
     }
 }

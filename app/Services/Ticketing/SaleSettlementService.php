@@ -8,7 +8,6 @@ use App\Services\Admin\UsageTrackingService;
 use App\Services\Promotions\MetaAdsService;
 use App\Support\LostTransaction;
 use App\Traits\HandlesSaleStatusActions;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -73,7 +72,7 @@ class SaleSettlementService
         /** @var list<array{0: Sale, 1: float}> $conversions */
         $conversions = [];
 
-        $outcome = DB::transaction(function () use ($sale, $reference, $receivedAmount, $context, $onlyWhenUnpaid, &$conversions) {
+        $outcome = LostTransaction::again(function () use ($sale, $reference, $receivedAmount, $context, $onlyWhenUnpaid, &$conversions) {
             $conversions = [];
             $locked = Sale::lockForUpdate()->find($sale->id);
 
@@ -96,7 +95,7 @@ class SaleSettlementService
             $conversions = $this->bookPayment($locked, $reference, $receivedAmount, $context);
 
             return 'paid';
-        }, LostTransaction::TRIES);
+        });
 
         if ($outcome === 'paid') {
             $this->announce($sale, $conversions, $usageMetric);

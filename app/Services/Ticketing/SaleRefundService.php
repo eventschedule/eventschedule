@@ -8,7 +8,6 @@ use App\Models\SaleRefund;
 use App\Support\LostTransaction;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\MoneyUtils;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\Exception\AuthenticationException;
@@ -226,7 +225,7 @@ class SaleRefundService
             ? 'sale_refund_'.$sale->id.'_'.$requestKey
             : 'sale_refund_'.$sale->id.'_'.Str::uuid();
 
-        return DB::transaction(function () use ($sale, $amount, $requestedFull, $userId, $reason, $leg, $gateway, $key, $requestKey, $omissionMeansRemainder) {
+        return LostTransaction::again(function () use ($sale, $amount, $requestedFull, $userId, $reason, $leg, $gateway, $key, $requestKey, $omissionMeansRemainder) {
             $locked = Sale::lockForUpdate()->find($sale->id);
 
             if (! $locked || ! in_array($locked->status, self::REFUNDABLE_STATUSES, true)) {
@@ -332,7 +331,7 @@ class SaleRefundService
                 // On that rail the figure is named once anything has gone back; the cent-stranding
                 // argument above still applies to the first, untouched refund, which still omits it.
             ]), $requestedFull && ! $leg && ($omissionMeansRemainder || ! $hasPriorRefund), false];
-        }, LostTransaction::TRIES);
+        });
     }
 
     /**
@@ -508,10 +507,10 @@ class SaleRefundService
     {
         // Written by id and not through the model: the money has moved, and a second try must write it
         // again, where a model that has saved once believes it has nothing left to save.
-        DB::transaction(fn () => SaleRefund::whereKey($claim->id)->update([
+        LostTransaction::again(fn () => SaleRefund::whereKey($claim->id)->update([
             'status' => 'succeeded',
             'gateway_refund_id' => $refundId,
-        ]), LostTransaction::TRIES);
+        ]));
 
         $claim->refresh();
         $sale->refresh();
@@ -542,14 +541,14 @@ class SaleRefundService
             // does not go through refundSale(). Saving still fires SaleObserver's released branch,
             // and that is correct: SaleTicket took its stock on create, so the seats and inventory
             // do have to go back.
-            DB::transaction(function () use ($sale) {
+            LostTransaction::again(function () use ($sale) {
                 $locked = Sale::lockForUpdate()->find($sale->id);
 
                 if ($locked && $locked->status === 'amount_mismatch') {
                     $locked->status = 'refunded';
                     $locked->save();
                 }
-            }, LostTransaction::TRIES);
+            });
         } else {
             $this->refundSale($sale);
         }

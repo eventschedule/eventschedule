@@ -5,7 +5,6 @@ namespace App\Actions\Ticketing;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Support\LostTransaction;
-use Illuminate\Support\Facades\DB;
 
 /**
  * An order nobody has paid for is given up: the buyer backed out of the payment page, a gateway could
@@ -23,7 +22,7 @@ final class ExpireSale
      */
     public function handle(int $saleId, string $context, bool $byBuyer = true): bool
     {
-        $expired = DB::transaction(function () use ($saleId): ?Sale {
+        $expired = LostTransaction::again(function () use ($saleId): ?Sale {
             $sale = Sale::lockForUpdate()->find($saleId);
 
             if (! $sale || $sale->status !== 'unpaid') {
@@ -34,7 +33,7 @@ final class ExpireSale
             $sale->save();
 
             return $sale;
-        }, LostTransaction::TRIES);
+        });
 
         if (! $expired) {
             return false;

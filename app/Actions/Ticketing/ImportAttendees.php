@@ -14,7 +14,6 @@ use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -54,7 +53,7 @@ final class ImportAttendees
         $seenEmails = [];
 
         try {
-            DB::transaction(function () use (
+            LostTransaction::again(function () use (
                 $input, $event, $subdomain, $eventCustomFieldIndices, $ticketCustomFieldIndices,
                 &$imported, &$skipped, &$sentEmails, &$seenEmails
             ) {
@@ -110,7 +109,7 @@ final class ImportAttendees
                         $sentEmails[] = $sale->id;
                     }
                 }
-            }, LostTransaction::TRIES);
+            });
         } catch (BusinessException $e) {
             // Intentional and actionable - the seating band ran out of seats part way through the
             // import. The transaction rolled back, so the message names the real problem rather

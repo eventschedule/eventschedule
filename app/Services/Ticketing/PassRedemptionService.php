@@ -13,7 +13,6 @@ use App\Services\Outbound\WebhookService;
 use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Validates and records redemption of a pass / subscription at a given event.
@@ -87,11 +86,11 @@ class PassRedemptionService
         // as a refund takes them: a scan that waited for one is of a pass nobody holds any more.
         // Each try answers on a copy of what is known of the pass, so a lost one leaves nothing.
         $refused = null;
-        $data = DB::transaction(function () use ($sale, $passSaleTicket, $ticket, $at, $data, &$refused) {
+        $data = LostTransaction::again(function () use ($sale, $passSaleTicket, $ticket, $at, $data, &$refused) {
             $refused = Sale::sharedLock()->find($sale->id)?->scanRefusalMessage();
 
             return $refused ? $data : $this->recordVisit($passSaleTicket, $ticket, $at, clone $data);
-        }, LostTransaction::TRIES);
+        });
 
         if ($refused) {
             return $this->refusal($sale, $scanningEvent, $refused);

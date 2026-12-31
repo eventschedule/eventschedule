@@ -397,7 +397,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
         $readyToSettle = false;
 
         // Mark sale as paid with row locking
-        \DB::transaction(function () use ($sale, $event, $payload, &$readyToSettle) {
+        LostTransaction::again(function () use ($sale, $event, $payload, &$readyToSettle) {
             $readyToSettle = false;
             $sale = Sale::lockForUpdate()->find($sale->id);
             if ($sale->status !== 'unpaid') {
@@ -530,7 +530,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
             // here would be silently discarded and the sale would settle against a stale total.
             $sale->save();
             $readyToSettle = true;
-        }, LostTransaction::TRIES);
+        });
 
         return $readyToSettle;
     }

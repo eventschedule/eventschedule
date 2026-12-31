@@ -7,6 +7,7 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\Schedules\ScheduleFormFields;
+use App\Support\LostTransaction;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -25,9 +26,6 @@ use Throwable;
  */
 final class WriteSchedule
 {
-    /** A deadlock with somebody else's transaction is tried again, from the schedule as it was prepared. */
-    private const ATTEMPTS = 3;
-
     public function __construct(
         private readonly RecordEventCategoryChanges $recordCategoryChanges,
         private readonly SaveCalendarSync $calendarSync,
@@ -54,13 +52,13 @@ final class WriteSchedule
         $committed = false;
 
         try {
-            DB::transaction(function () use ($input, $prepared, $stored, $calendar, $groupNames, $aurora, &$written, &$committed) {
+            LostTransaction::again(function () use ($input, $prepared, $stored, $calendar, $groupNames, $aurora, &$written, &$committed) {
                 DB::afterCommit(function () use (&$committed) {
                     $committed = true;
                 });
 
                 $written = $this->write($input, clone $prepared, $stored, $calendar, $groupNames, $aurora);
-            }, self::ATTEMPTS);
+            });
         } catch (Throwable $e) {
             // Something else that waited for the commit failed (a queue that is away). The rows are
             // stored, so the save has not failed.
