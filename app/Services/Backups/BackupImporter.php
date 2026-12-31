@@ -2,6 +2,8 @@
 
 namespace App\Services\Backups;
 
+use App\Actions\Events\Save\ApplyRecurrence;
+use App\Actions\Events\Save\RecurrenceChoice;
 use App\Models\AppointmentType;
 use App\Models\AudienceSetting;
 use App\Models\BackupJob;
@@ -1158,13 +1160,7 @@ final class BackupImporter
     private function restoreUnfillableFields(Event $event, array $data, Role $role): void
     {
         // Handle non-fillable fields
-        $event->days_of_week = $data['days_of_week'] ?? null;
-        if (! empty($data['recurring_include_dates'])) {
-            $event->recurring_include_dates = $data['recurring_include_dates'];
-        }
-        if (! empty($data['recurring_exclude_dates'])) {
-            $event->recurring_exclude_dates = $data['recurring_exclude_dates'];
-        }
+        $this->restoreRecurrence($event, $data);
 
         // Cancellation state (not fillable; mirrors the export side so a cancelled event stays cancelled)
         $event->is_cancelled = (bool) ($data['is_cancelled'] ?? false);
@@ -1198,6 +1194,29 @@ final class BackupImporter
         if (BackupImages::isExternalImageUrl($flyer) && mb_strlen($flyer) <= 255) {
             $event->flyer_image_url = $flyer;
         }
+    }
+
+    /**
+     * How the event repeats, by the rules every save writes: a file can be edited by hand, and an
+     * interval of 0 or an end that is no date is a series nobody can ask for its next night.
+     */
+    private function restoreRecurrence(Event $event, array $data): void
+    {
+        $days = is_string($data['days_of_week'] ?? null) ? $data['days_of_week'] : '';
+        $choice = array_filter(array_intersect_key($data, array_flip(RecurrenceChoice::KEYS)), is_scalar(...));
+        $choice['schedule_type'] = $days === '' ? 'single' : 'recurring';
+
+        foreach (str_split(substr($days, 0, 7)) as $index => $day) {
+            if ($day === '1') {
+                $choice['days_of_week_'.$index] = '1';
+            }
+        }
+
+        foreach (['recurring_include_dates', 'recurring_exclude_dates'] as $list) {
+            $choice[$list] = array_filter((array) ($data[$list] ?? []), is_string(...));
+        }
+
+        (new ApplyRecurrence)->handle(new RecurrenceChoice($choice, $choice, array_map(fn () => true, $choice)), $event);
     }
 
     /** The slug an archive left out, from the event's name; one of its own is kept as it came. */

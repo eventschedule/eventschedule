@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -73,6 +74,55 @@ class BackupRestoreRowsTest extends TestCase
         $copy->votes()->create(['user_id' => $voter->id, 'option_index' => 0, 'event_date' => '2031-04-01']);
         $this->expectException(UniqueConstraintViolationException::class);
         $copy->votes()->create(['user_id' => $voter->id, 'option_index' => 1, 'event_date' => '2031-04-01']);
+    }
+
+    /** @return array<string, array{0: array<string, mixed>, 1: array<string, mixed>}> what the file says, what comes back */
+    public static function seriesOfAFile(): array
+    {
+        return [
+            'as it was exported' => [
+                ['days_of_week' => '0100100', 'recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 3, 'recurring_end_type' => 'after_events', 'recurring_end_value' => '8', 'recurring_include_dates' => ['2031-05-04'], 'recurring_exclude_dates' => ['2031-05-05']],
+                ['days_of_week' => '0100100', 'recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 3, 'recurring_end_type' => 'after_events', 'recurring_end_value' => '8', 'recurring_include_dates' => ['2031-05-04'], 'recurring_exclude_dates' => ['2031-05-05']],
+            ],
+            'from before a series had a frequency' => [
+                ['days_of_week' => '0100000', 'recurring_frequency' => null, 'recurring_end_type' => 'never'],
+                ['days_of_week' => '0100000', 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'never'],
+            ],
+            'every no weeks' => [
+                ['days_of_week' => '0100000', 'recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0],
+                ['days_of_week' => '0100000', 'recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 2],
+            ],
+            'an end and dates that are none' => [
+                ['days_of_week' => '0100000', 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => 'when it rains', 'recurring_include_dates' => ['soon', ['2031-05-04'], '2031-05-04'], 'recurring_exclude_dates' => 'never'],
+                ['days_of_week' => '0100000', 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => null, 'recurring_include_dates' => ['2031-05-04'], 'recurring_exclude_dates' => null],
+            ],
+            'a week of one day' => [
+                ['days_of_week' => '1', 'recurring_frequency' => 'weekly'],
+                ['days_of_week' => '1000000', 'recurring_frequency' => 'weekly'],
+            ],
+            'one night' => [
+                ['days_of_week' => null, 'recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => '2031-06-01'],
+                ['days_of_week' => null, 'recurring_frequency' => null, 'recurring_end_type' => 'never', 'recurring_end_value' => null],
+            ],
+        ];
+    }
+
+    /** Every list of events asks a series for its next night, and one that cannot say stops the list. */
+    #[DataProvider('seriesOfAFile')]
+    public function test_a_series_comes_back_with_rules_that_can_be_read(array $file, array $kept): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $this->createEvent($role, ['creator_role_id' => $role->id, 'starts_at' => '2031-04-01 18:00:00']);
+
+        $restored = $this->roundTrip($role, function (array $data) use ($file) {
+            $data['schedules'][0]['events'][0] = $file + $data['schedules'][0]['events'][0];
+
+            return $data;
+        });
+
+        $event = Event::where('creator_role_id', $restored->id)->sole();
+        $this->assertSame($kept, array_intersect_key($event->only(array_keys($kept)), $kept));
+        $this->assertIsBool($event->matchesDate('2031-05-04'));
     }
 
     private function giftCard(Role $role, string $code): GiftCard
