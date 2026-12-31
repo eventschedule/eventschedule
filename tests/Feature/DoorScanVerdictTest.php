@@ -110,6 +110,66 @@ class DoorScanVerdictTest extends TestCase
         $this->assertSame([null, null], $this->slots($sale));
     }
 
+    /** The box office takes the seats back one by one, and the order stays paid. */
+    public function test_an_order_whose_every_seat_was_given_back_admits_nobody(): void
+    {
+        $show = $this->show('2026-07-15 21:00');
+        $sale = $this->ticketFor($show, '2026-07-15');
+        $line = $sale->saleTickets()->sole();
+
+        $line->update(['quantity' => 1, 'seats' => json_encode([2 => null])]);
+        $json = $this->scan($show, $sale, $this->at($show))->json();
+        $this->assertSame(['checked_in', 1], [$json['verdict'], $json['headcount']]);
+
+        $line->update(['quantity' => 0, 'seats' => json_encode([])]);
+        foreach ([$this->at($show), $this->at($this->show('2026-07-15 21:00')), []] as $door) {
+            $json = $this->scan($show, $sale, $door)->json();
+            $this->assertSame(['error', 'not_valid', __('messages.this_ticket_is_not_valid')], [$json['verdict'], $json['reason'], $json['error']]);
+        }
+    }
+
+    public function test_the_last_seat_given_back_while_the_scan_waited_admits_nobody(): void
+    {
+        $show = $this->show('2026-07-15 21:00');
+        $sale = $this->ticketFor($show, '2026-07-15', 1);
+        $this->whileWaitingFor('sale(?:s|_tickets)', fn () => SaleTicket::where('sale_id', $sale->id)->update(['quantity' => 0, 'seats' => '[]']));
+
+        $json = $this->scan($show, $sale, $this->at($show))->json();
+
+        $this->assertTrue($this->changed, 'fixture: the scan waited');
+        $this->assertSame(['error', 'not_valid'], [$json['verdict'], $json['reason'] ?? null]);
+    }
+
+    public function test_a_sale_deleted_while_the_scan_waited_admits_nobody(): void
+    {
+        $show = $this->show('2026-07-15 21:00');
+        $sale = $this->ticketFor($show, '2026-07-15');
+        $this->whileWaitingFor('sales', fn () => Sale::whereKey($sale->id)->delete());
+
+        $json = $this->scan($show, $sale, $this->at($show))->json();
+
+        $this->assertTrue($this->changed, 'fixture: the scan waited');
+        $this->assertSame(['error', 'not_valid'], [$json['verdict'], $json['reason'] ?? null]);
+    }
+
+    public function test_a_line_that_was_sold_without_slots_gets_in(): void
+    {
+        $show = $this->show('2026-07-15 21:00');
+        $sale = $this->ticketFor($show, '2026-07-15');
+        $sale->saleTickets()->update(['seats' => '[]']);
+
+        $this->assertSame('checked_in', $this->scan($show, $sale, $this->at($show))->json('verdict'));
+    }
+
+    public function test_a_registration_which_has_no_lines_gets_in(): void
+    {
+        $show = $this->show('2026-07-15 21:00', ['rsvp_enabled' => true]);
+        $sale = $this->createSale($show, $this->role, ['event_date' => '2026-07-15', 'payment_method' => 'rsvp', 'payment_amount' => 0]);
+        $this->assertSame(0, $sale->saleTickets()->count(), 'fixture: no lines');
+
+        $this->assertSame('checked_in', $this->scan($show, $sale, $this->at($show))->json('verdict'));
+    }
+
     public function test_a_clean_scan_admits_everyone_on_the_order(): void
     {
         $show = $this->show('2026-07-15 21:00');

@@ -67,6 +67,10 @@ class TicketScanService
 
         $sale->loadMissing('saleTickets.ticket');
 
+        if ($this->holdsNothing($sale->saleTickets)) {
+            return $this->refuse(__('messages.this_ticket_is_not_valid'), 'not_valid');
+        }
+
         if ($stop = $this->stop($sale, $event, $doorEvent, $overrides, $ticketDate, $now)) {
             return $stop;
         }
@@ -81,14 +85,19 @@ class TicketScanService
             // at the same moment must not both be told to admit. The sale first and its status with
             // it: an order being cancelled holds these lines, and a scan that waited for it is of a
             // ticket nobody holds any more.
-            [$error, $lines, $before] = LostTransaction::again(function () use ($sale, $now) {
-                $error = Sale::sharedLock()->find($sale->id)?->scanRefusalMessage();
+            [$refused, $lines, $before] = LostTransaction::again(function () use ($sale, $now) {
+                $held = Sale::sharedLock()->find($sale->id);
 
-                if ($error) {
-                    return [$error, new Collection, []];
+                if ($held && $error = $held->scanRefusalMessage()) {
+                    return [$this->refuse($error, 'refused'), new Collection, []];
                 }
 
                 $lines = SaleLines::lock($sale);
+
+                if (! $held || $this->holdsNothing($lines)) {
+                    return [$this->refuse(__('messages.this_ticket_is_not_valid'), 'not_valid'), $lines, []];
+                }
+
                 $before = [];
 
                 foreach ($lines as $line) {
@@ -121,8 +130,8 @@ class TicketScanService
             return $this->refuse(__('messages.an_error_occurred'), 'error');
         }
 
-        if ($error) {
-            return $this->refuse($error, 'refused');
+        if ($refused) {
+            return $refused;
         }
 
         $data = $this->details($sale, $event, $ticketDate, $lines, $now, $before);
@@ -150,6 +159,15 @@ class TicketScanService
         WebhookService::dispatch('ticket.scanned', $sale);
 
         return $data;
+    }
+
+    /**
+     * The box office has taken back every seat of the order, which stays paid. A registration has no
+     * lines at all, and an old line may have no slots though it was sold: both get in.
+     */
+    private function holdsNothing(Collection $lines): bool
+    {
+        return $lines->isNotEmpty() && $lines->sum('quantity') <= 0;
     }
 
     /**
