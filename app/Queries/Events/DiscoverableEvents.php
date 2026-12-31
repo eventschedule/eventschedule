@@ -19,19 +19,48 @@ final class DiscoverableEvents
      *
      * "Upcoming" here is from the start of today (UTC), every series, and anything of a day or
      * longer that is still running. /browse asks a finer question (not ended, to the minute) and
-     * builds on all() itself.
+     * asks among() itself.
      */
     public static function upcoming(bool $hiddenSchedulesToo = false): Builder
     {
-        return self::all($hiddenSchedulesToo)
-            ->where(function ($q) {
+        return self::among(
+            fn (Builder $q) => $q->where(function ($q) {
                 $q->where('starts_at', '>=', Carbon::today())
                     ->orWhereNotNull('days_of_week')
                     ->orWhere(function ($q2) {
                         $q2->where('duration', '>=', 24)
                             ->whereRaw('DATE_ADD(starts_at, INTERVAL duration HOUR) >= ?', [Carbon::today()]);
                     });
-            });
+            }),
+            $hiddenSchedulesToo
+        );
+    }
+
+    /**
+     * all(), of the events $when keeps. $when may ask about an event's own columns only.
+     *
+     * Asked in two steps. Most of all()'s rules are about an event's schedules, and in one query
+     * MySQL works them out from the schedules' side, for every event there has ever been: six times
+     * as long as finding the few that are still to come first and asking about those (2026-12-31).
+     */
+    public static function among(\Closure $when, bool $hiddenSchedulesToo = false): Builder
+    {
+        $ids = $when(self::open(Event::query()))->toBase()->pluck('events.id')->all();
+
+        return self::all($hiddenSchedulesToo)->whereIntegerInRaw('events.id', $ids);
+    }
+
+    /** What an event's own columns must say before anything asks about its schedules. */
+    private static function open(Builder $events): Builder
+    {
+        return $events
+            ->where('is_private', false)
+            ->where('is_draft', false)
+            ->where('is_cancelled', false)
+            // A save keeps a password only on an unlisted event now, but older rows carry one while
+            // listed, and every card here shows the event's name and flyer to anyone. /search
+            // matches on its short description too.
+            ->notPasswordProtected();
     }
 
     /**
@@ -64,14 +93,7 @@ final class DiscoverableEvents
         //
         // Scoped to discovery rather than added to Event::roles(), which guest pages, graphics and
         // emails all read. The sitemap deliberately keeps the natural order for the same reason.
-        return Event::with(['roles' => fn ($q) => $q->orderBy('event_role.id'), 'creatorRole'])
-            ->where('is_private', false)
-            ->where('is_draft', false)
-            ->where('is_cancelled', false)
-            // A save keeps a password only on an unlisted event now, but older rows carry one while
-            // listed, and every card here shows the event's name and flyer to anyone. /search
-            // matches on its short description too.
-            ->notPasswordProtected()
+        return self::open(Event::with(['roles' => fn ($q) => $q->orderBy('event_role.id'), 'creatorRole']))
             // Only surface events a public schedule has actually accepted (is_accepted = true).
             // Pending (null) or rejected (false) curator associations stay out of discovery,
             // matching the guest portal, which never shows un-accepted events for a schedule.

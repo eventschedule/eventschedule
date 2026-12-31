@@ -44,12 +44,12 @@ final class DiscoveryWalls
         // the whole pool.
         $build = function () {
             $now = Carbon::now('UTC');
-            $listed = fn () => DiscoverableEvents::all()
+            $listed = fn (Builder $events) => $events
                 ->where('is_hidden_from_discovery', false)
                 ->whereNotNull('flyer_image_url')
                 ->where('flyer_image_url', '!=', '');
 
-            return StreetPick::pick(self::dated($listed(), $now)->concat(self::series($listed())), $now);
+            return StreetPick::pick(self::dated($listed, $now)->concat(self::series($listed)), $now);
         };
 
         $ttl = (int) config('marketing.wall_cache_seconds');
@@ -64,34 +64,44 @@ final class DiscoveryWalls
     /**
      * The dated half of a pool: events that have not ended, a few for each owning schedule, what is
      * running now first and then by start.
+     *
+     * @param  \Closure(Builder): Builder  $listed  what else the page asks of an event
      */
-    private static function dated(Builder $listed, Carbon $now): Collection
+    private static function dated(\Closure $listed, Carbon $now): Collection
     {
         $at = $now->format('Y-m-d H:i:s');
 
+        $notEnded = fn (Builder $q) => $q
+            ->whereNull('days_of_week')
+            // Nothing longer than MAX_RUN_DAYS stands here, so nothing older can still be on. A day
+            // to spare: this only saves reading every past event for the line after it.
+            ->where('starts_at', '>=', $now->copy()->subDays(BrowseWall::MAX_RUN_DAYS + 1)->format('Y-m-d H:i:s'))
+            ->whereRaw(
+                'DATE_ADD(starts_at, INTERVAL ROUND(IF(duration IS NULL OR duration <= 0, ?, duration) * 60) MINUTE) >= ?',
+                [BrowseWall::NO_LENGTH_HOURS, $at]
+            )
+            ->where(fn ($q) => $q->whereNull('duration')->orWhere('duration', '<=', BrowseWall::MAX_RUN_DAYS * 24));
+
         return DiscoveryUtils::candidates(
-            $listed
-                ->whereNull('days_of_week')
-                ->whereNotNull('starts_at')
-                ->whereRaw(
-                    'DATE_ADD(starts_at, INTERVAL ROUND(IF(duration IS NULL OR duration <= 0, ?, duration) * 60) MINUTE) >= ?',
-                    [BrowseWall::NO_LENGTH_HOURS, $at]
-                )
-                ->where(fn ($q) => $q->whereNull('duration')->orWhere('duration', '<=', BrowseWall::MAX_RUN_DAYS * 24))
-                ->orderByRaw('GREATEST(starts_at, ?) ASC, events.id ASC', [$at]),
+            $listed(DiscoverableEvents::among($notEnded))->orderByRaw('GREATEST(starts_at, ?) ASC, events.id ASC', [$at]),
             BrowseWall::LIMIT,
             1
         );
     }
 
-    /** The other half: every series, because when one is next on cannot be asked of SQL. */
-    private static function series(Builder $listed): Collection
+    /**
+     * The other half: every series, because when one is next on cannot be asked of SQL.
+     *
+     * @param  \Closure(Builder): Builder  $listed
+     */
+    private static function series(\Closure $listed): Collection
     {
-        return $listed
-            ->whereNotNull('days_of_week')
-            ->orderByDesc('events.id')
-            ->limit(BrowseWall::SERIES)
-            ->get();
+        $newest = $listed(DiscoverableEvents::among(fn (Builder $q) => $q->whereNotNull('days_of_week')))->orderByDesc('events.id');
+
+        // Which ones first: sorting whole rows, descriptions and all, is most of the time otherwise.
+        $ids = (clone $newest)->toBase()->limit(BrowseWall::SERIES)->pluck('events.id')->all();
+
+        return $newest->whereIntegerInRaw('events.id', $ids)->get();
     }
 
     /**
@@ -169,7 +179,7 @@ final class DiscoveryWalls
      */
     public static function browse(Carbon $now): array
     {
-        $listed = fn () => DiscoverableEvents::all()
+        $listed = fn (Builder $events) => $events
             ->where('is_hidden_from_discovery', false)
             ->where(function ($sub) {
                 $sub->where(function ($f) {
@@ -184,8 +194,8 @@ final class DiscoveryWalls
             });
 
         $build = function () use ($listed, $now) {
-            $dated = self::dated($listed(), $now);
-            $series = self::series($listed());
+            $dated = self::dated($listed, $now);
+            $series = self::series($listed);
 
             $listings = FederatedEvent::listable()
                 ->orderBy('next_occurrence_at')
@@ -212,7 +222,7 @@ final class DiscoveryWalls
         $ttl = (int) config('marketing.wall_cache_seconds');
         $chosen = $ttl > 0 ? Cache::remember(self::browseCacheKey(), $ttl, $build) : $build();
 
-        $events = ($chosen['ids'] ?? []) ? $listed()->whereIn('events.id', $chosen['ids'])->get() : collect();
+        $events = ($chosen['ids'] ?? []) ? $listed(DiscoverableEvents::all())->whereIn('events.id', $chosen['ids'])->get() : collect();
         // The wall's listings and the next few after it, in one read.
         $remoteIds = array_merge($chosen['remote'] ?? [], $chosen['teaser'] ?? []);
         $read = $remoteIds ? FederatedEvent::listable()->whereIn('id', $remoteIds)->get() : collect();

@@ -693,10 +693,12 @@ class SpamWatch
      * The first watched word in a piece of text someone wrote (a newsletter's subject or body),
      * or null. Case and accents are ignored, as the database's comparison ignores them for the
      * scan: "Bítcoin" is bitcoin here too. Letters of other scripts are left as they are.
+     *
+     * @param  list<string>|null  $words  words(), handed in by a caller with many texts: each reading of them asks the cache
      */
-    public static function wordInText(string $text): ?string
+    public static function wordInText(string $text, ?array $words = null): ?string
     {
-        $words = self::words();
+        $words ??= self::words();
 
         if ($words === [] || trim($text) === '') {
             return null;

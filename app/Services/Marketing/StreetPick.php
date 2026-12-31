@@ -122,10 +122,12 @@ final class StreetPick
             ->pluck('id')
             ->flip();
 
-        return $events->reject(function (Event $event) use ($owner, $new) {
+        $words = SpamWatch::words();
+
+        return $events->reject(function (Event $event) use ($owner, $new, $words) {
             $text = $event->name.' '.($event->creatorRole->name ?? '');
 
-            return $new->has($owner($event)) || SpamWatch::wordInText($text) !== null || SpamWatch::signalIn($text) !== null;
+            return $new->has($owner($event)) || SpamWatch::wordInText($text, $words) !== null || SpamWatch::signalIn($text) !== null;
         });
     }
 }
