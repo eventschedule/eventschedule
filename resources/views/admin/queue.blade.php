@@ -302,7 +302,8 @@
             <ul class="mt-1 list-disc ps-5 space-y-1">
                 {{-- First: nothing else on this page can drain while the scheduler is down. --}}
                 @if ($schedulerStalled)
-                <li>{{ __('messages.scheduler_stalled_detail', ['minutes' => $schedulerStaleMinutes]) }}</li>
+                {{-- Never seen (a new install, a cron nobody set up): there is no time to give. --}}
+                <li>{{ $schedulerLastRunAt ? __('messages.scheduler_stalled_detail', ['minutes' => $schedulerStaleMinutes]) : trans_choice('messages.admin_alert_scheduler_stalled', 1) }}</li>
                 @endif
                 @if ($failedJobsCount > 0)
                 <li>{{ __('messages.n_failed_jobs', ['count' => number_format($failedJobsCount)]) }}</li>

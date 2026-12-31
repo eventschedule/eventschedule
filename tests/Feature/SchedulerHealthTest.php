@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Services\Admin\AdminAlertService;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
@@ -258,6 +259,24 @@ class SchedulerHealthTest extends TestCase
         AdminAlertService::flush();
 
         $this->assertSame(0, $this->alertCount());
+    }
+
+    /**
+     * "Have not run for over 20 minutes" was the health notice of an install five minutes old. How
+     * long is said only where a run was ever seen.
+     */
+    public function test_the_queue_page_gives_no_length_of_time_for_a_scheduler_never_seen(): void
+    {
+        config(['app.scheduler_stale_minutes' => 20]);
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs(User::factory()->create(['is_admin' => true]));
+        $page = fn () => $this->get(route('admin.queue'))->assertOk()->assertSee(__('messages.queue_health_issues'));
+        $howLong = __('messages.scheduler_stalled_detail', ['minutes' => 20]);
+
+        Cache::forget('scheduler.last_run_at');
+        $page()->assertDontSee($howLong)->assertSee('<li>'.trans_choice('messages.admin_alert_scheduler_stalled', 1).'</li>', false);
+
+        Cache::put('scheduler.last_run_at', now()->subMinutes(30)->timestamp, now()->addDay());
+        $page()->assertSee($howLong);
     }
 
     /** The scheduler_stalled row's count, or 0 when the row is absent (i.e. the alert cleared). */
