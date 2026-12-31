@@ -70,8 +70,9 @@ trait ComparesWhatIsStored
 
     private function withoutWords(string $stored): string
     {
-        // The colours of a page made for a new performer or place are drawn.
-        return preg_replace(['/"eyJpdiI6[^"]+"/', '#\$2y\$[\w./\\\\$]+#', '/x+\d+/', '/"background_colors":"[^"]*","background_rotation":\d+/'], ['"encrypted"', 'hashed', 'random', '"background":"drawn"'], $stored);
+        // The colours of a page made for a new performer or place are drawn, and how long a webhook
+        // took to answer is read off a clock.
+        return preg_replace(['/"eyJpdiI6[^"]+"/', '#\$2y\$[\w./\\\\$]+#', '/x+\d+/', '/"background_colors":"[^"]*","background_rotation":\d+/', '/"duration_ms":\d+/'], ['"encrypted"', 'hashed', 'random', '"background":"drawn"', '"duration_ms":"measured"'], $stored);
     }
 
     /** @return array<string, list<string>> the rows of the one that the other does not have */
