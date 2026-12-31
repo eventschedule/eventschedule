@@ -417,6 +417,7 @@
         @endif
         @if (request()->attributes->get('month_kit'))
         @include('partials.month-kit-styles')
+        @include('partials.filter-panel-styles')
         @endif
 
         <style {!! nonce_attr() !!}>

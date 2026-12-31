@@ -6,8 +6,8 @@
      guest page's list (dateFilterOffered); the month is laid out by date. The words are the
      app's own, so the buttons are drawn by Vue from data (v-text). The group's id is what the
      Dates pill above the list opens the panel on (focusFilterSection()). --}}
-<div v-if="dateFilterOffered" class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-    <p id="filter-when-{{ $whenId }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('messages.filter_when') }}</p>
+<div v-if="dateFilterOffered" class="flt-wide">
+    <p id="filter-when-{{ $whenId }}" class="flt-label">{{ __('messages.filter_when') }}</p>
     <div id="filter-when-group-{{ $whenId }}" class="flex flex-wrap gap-2" role="group" aria-labelledby="filter-when-{{ $whenId }}">
         <button v-for="preset in datePresets" :key="'when-{{ $whenId }}-' + preset.id" type="button"
                 @click="setDatePreset(preset.id)"
@@ -18,12 +18,16 @@
                 class="inline-flex items-center min-h-[2.75rem] px-3.5 rounded-full border text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]"
                 v-text="preset.label"></button>
     </div>
-    <div v-show="datePreset === 'pick'" class="mt-3 gk-when-pick" dir="ltr">
+</div>
+{{-- A field of its own beside the others in the dialog's second column, under the buttons in the
+     phone's sheet, so opening it does not push the other filters out of view. --}}
+<div v-if="dateFilterOffered" v-show="datePreset === 'pick'" class="flt-cal">
+    <div class="gk-when-pick" dir="ltr">
         {{-- Out of sight, not out of reach: Flatpickr hears the keys on its input, and the arrows
              move from it into the days. --}}
         <input type="text" data-date-pick class="sr-only" aria-label="{{ __('messages.choose_dates') }}">
     </div>
-    <div v-show="datePreset === 'pick'" class="mt-1 flex justify-center">
+    <div class="mt-1 flex justify-center">
         <button type="button" @click="pickWholeMonth"
                 class="inline-flex items-center min-h-[2.75rem] px-3 rounded-md text-sm font-semibold text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)] underline underline-offset-4 decoration-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]"
                 v-text="allOfMonthLabel"></button>

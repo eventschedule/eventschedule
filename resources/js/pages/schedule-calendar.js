@@ -1668,6 +1668,8 @@ const calendarApp = createApp({
             linkCopied: false,
             linkCopiedTimer: null,
             filterPanelOpener: null,
+            // One column in the dialog, for a schedule with next to nothing to filter by.
+            filterPanelFew: false,
             pageMonth: ScheduleCalendarConfig.pageMonth,
             pageYear: ScheduleCalendarConfig.pageYear,
             listDataLoaded: false,
@@ -2800,14 +2802,19 @@ const calendarApp = createApp({
             this.searchDebounceTimer = setTimeout(() => { this.searchQuery = value; }, 150);
         },
         showFiltersDrawer(open) {
-            document.body.style.overflow = open ? 'hidden' : '';
             this.onFilterPanelToggle(open, false);
             if (open && this.datePreset === 'pick') this.$nextTick(() => this.mountDatePickers());
         },
         showDesktopFiltersModal(open) {
-            document.body.style.overflow = open ? 'hidden' : '';
             this.onFilterPanelToggle(open, true);
             if (open && this.datePreset === 'pick') this.$nextTick(() => this.mountDatePickers());
+        },
+        // A tablet turned with its filters open: they move to the other panel. The stylesheet hid
+        // the one that was open, and the page stayed locked behind nothing.
+        isNarrow(narrow) {
+            if (! this.showFiltersDrawer && ! this.showDesktopFiltersModal) return;
+            this.showFiltersDrawer = narrow;
+            this.showDesktopFiltersModal = ! narrow;
         },
     },
     methods: {
@@ -3262,7 +3269,11 @@ const calendarApp = createApp({
                 this.dateTo = this.scheduleDayPlus(this.dateFrom, days.length - 1 - Math.max(into, 0));
             } else if (id === 'pick') {
                 this.pickerMonth = (this.dateFrom || today).slice(0, 7);
-                this.$nextTick(() => this.mountDatePickers());
+                this.$nextTick(() => {
+                    this.mountDatePickers();
+                    const box = [...document.querySelectorAll('.flt-cal')].find(el => el.getClientRects().length > 0);
+                    if (box) box.scrollIntoView({ block: 'nearest' });
+                });
             }
         },
         // The last day of the month a Y-m-d is in.
@@ -3614,8 +3625,13 @@ const calendarApp = createApp({
         // box takes focus only in the desktop modal: in the phone drawer it would pop the keyboard
         // up over the filters the visitor opened the sheet to see.
         onFilterPanelToggle(open, desktop) {
+            const anyOpen = this.showFiltersDrawer || this.showDesktopFiltersModal;
+            document.body.style.overflow = anyOpen ? 'hidden' : '';
             if (open) {
-                this.filterPanelOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+                this.filterPanelFew = ! this.dateFilterOffered && this.filterFieldCount() < 2;
+                if (! this.filterPanelOpener) {
+                    this.filterPanelOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+                }
                 this.$nextTick(() => {
                     if (this.filterFocusSection && this.focusFilterSection(desktop)) return;
                     // The search box only with a real pointer: a tablet opens the desktop modal too,
@@ -3628,11 +3644,41 @@ const calendarApp = createApp({
                 });
                 return;
             }
+            // Moved to the other panel, not closed.
+            if (anyOpen) return;
             const opener = this.filterPanelOpener;
             this.filterPanelOpener = null;
             if (opener && opener.focus && document.body.contains(opener)) {
                 opener.focus();
             }
+        },
+        // How many selects and switches the panel shows. Asked as it opens and kept until it closes:
+        // the choices change as filters apply, and the dialog must not change width under a hand.
+        filterFieldCount() {
+            const custom = this.filterCustomFields.filter(f => (this.availableCustomFieldOptions[f.key] || []).length > 1 || this.selectedCustomFields[f.key]);
+            return [this.groups.length > 1, this.availableCategories.length > 1, this.cityFilterShown, this.uniqueVenues.length > 1, this.hasFreeEvents, this.hasOnlineEvents]
+                .filter(Boolean).length + custom.length;
+        },
+        // Tab goes round inside the panel: what is behind it cannot be seen or used.
+        keepFocusInFilters(event) {
+            const panel = event.currentTarget;
+            const stops = [...panel.querySelectorAll('button, input, select, a[href]')]
+                .filter(el => ! el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0);
+            if (! stops.length) return;
+            const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
+            if (event.shiftKey && (at === first || at === panel)) {
+                event.preventDefault();
+                last.focus();
+            } else if (! event.shiftKey && at === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        },
+        // The button goes with the filters it clears, so focus is handed to the panel.
+        clearFiltersInPanel(event) {
+            const panel = event.currentTarget.closest('[role="dialog"]');
+            this.clearFilters();
+            if (panel) panel.focus();
         },
         // Enter applies the search and gets out of the way: on a phone the keyboard plus the
         // sheet otherwise cover every result the search just found.

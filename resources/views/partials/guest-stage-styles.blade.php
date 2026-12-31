@@ -745,18 +745,6 @@
     .gk-came-from img { flex: none; width: 1.75rem; height: 1.75rem; border-radius: .4375rem; object-fit: cover; }
     .gk-came-from-arrow { flex: none; width: 1.125rem; height: 1.125rem; }
     :where([dir="rtl"], .rtl) .gk-came-from-arrow { transform: scaleX(-1); }
-    {{-- The date filter's calendar (role/partials/filter-when). Flatpickr lays its header out
-         for left to right only (in a right-to-left panel the month's name ran into its arrows),
-         so the calendar is set left to right and, on a page read from the right, its weekdays
-         and days run from the right again, Sunday first, as a Hebrew or Arabic calendar does. --}}
-    .gk-when-pick { overflow-x: auto; }
-    .gk-when-pick .flatpickr-calendar { margin-inline: auto; }
-    {{-- The year is an input of type number, which the forms plugin boxes like a field. --}}
-    .gk-when-pick .flatpickr-current-month input.cur-year { min-height: 0; padding: 0 0 0 .5ch; border: 0; background: transparent; box-shadow: none; font-size: inherit; }
-    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-weekdaycontainer, :where([dir="rtl"], .rtl) .gk-when-pick .dayContainer { direction: rtl; }
-    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.startRange:not(.endRange) { border-radius: 0 50px 50px 0; box-shadow: none; }
-    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.endRange:not(.startRange) { border-radius: 50px 0 0 50px; box-shadow: none; }
-    :where([dir="rtl"], .rtl) .gk-when-pick .dayContainer .flatpickr-day.selected.startRange + .endRange { box-shadow: none; }
     .gk-past-label svg.gk-past-chev { width: 1.125rem; height: 1.125rem; }
     {{-- From a tablet up a row has the room, so what the event is and where it is are read
          without leaning in (the same customer: 14px Hebrew under a 22px name read small). The

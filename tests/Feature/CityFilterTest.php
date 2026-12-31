@@ -231,7 +231,7 @@ class CityFilterTest extends TestCase
             $this->assertNotFalse($city, 'the '.$panel.' panel has the City select');
             $this->assertLessThan($venue, $city, 'directly above Venue');
         }
-        $this->assertSame(2, substr_count($page, '<div v-if="cityFilterShown" class="px-6 py-4'));
+        $this->assertSame(2, substr_count($page, '<div v-if="cityFilterShown">'));
         // A city is a venue's own text: drawn from data, never compiled.
         $this->assertStringContainsString('<option v-for="city in uniqueCities" :key="city.key" :value="city.key" v-text="cityOptionText(city)"></option>', $page);
         $this->assertStringContainsString('"city":"City","all_cities":"All cities"', $page);
