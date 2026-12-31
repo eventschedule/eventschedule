@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEventFormExtras;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\ParticipantBooking;
@@ -14,10 +15,14 @@ use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Participants\ParticipantFiles;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PDOException;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -313,6 +318,32 @@ class ParticipantBookingsTest extends TestCase
 
         $act = Role::where('type', 'talent')->where('name', 'Twin Act')->sole();
         $this->assertSame($act->id, $picked->fresh()->participant_id);
+    }
+
+    /** A link that fails is no reason to lose the event; a lost transaction has taken the event with it. */
+    public function test_a_link_that_fails_is_passed_over_and_a_lost_transaction_is_not(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $picked = $this->pickedTwin($venue);
+        Exceptions::fake();
+        $failure = 'Incorrect string value';
+        $link = fn () => (new \ReflectionMethod(SaveEventFormExtras::class, 'linkParticipantBookings'))->invoke(
+            app(SaveEventFormExtras::class), $venue, $this->createEvent($venue), [],
+            [ParticipantBookings::PICKER_KEY_PREFIX.UrlUtils::encodeId($picked->id) => $this->createRole($owner, 'talent')->id], $owner,
+        );
+        DB::listen(function ($query) use (&$failure) {
+            if (str_starts_with($query->sql, 'update `participant_bookings`')) {
+                throw new QueryException('mysql', $query->sql, [], new PDOException($failure));
+            }
+        });
+
+        $this->assertSame([], $link());
+        Exceptions::assertReported(QueryException::class);
+
+        $failure = 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction';
+        $this->expectException(QueryException::class);
+        $link();
     }
 
     public function test_the_picker_entries_carry_no_notes_or_contacts(): void
