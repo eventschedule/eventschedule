@@ -42,6 +42,9 @@ final class DiscoverableEvents
      * Asked in two steps. Most of all()'s rules are about an event's schedules, and in one query
      * MySQL works them out from the schedules' side, for every event there has ever been: six times
      * as long as finding the few that are still to come first and asking about those (2026-12-31).
+     *
+     * @param  \Closure(Builder<Event>): Builder<Event>  $when
+     * @return Builder<Event>
      */
     public static function among(\Closure $when, bool $hiddenSchedulesToo = false): Builder
     {
@@ -50,7 +53,12 @@ final class DiscoverableEvents
         return self::all($hiddenSchedulesToo)->whereIntegerInRaw('events.id', $ids);
     }
 
-    /** What an event's own columns must say before anything asks about its schedules. */
+    /**
+     * What an event's own columns must say before anything asks about its schedules.
+     *
+     * @param  Builder<Event>  $events
+     * @return Builder<Event>
+     */
     private static function open(Builder $events): Builder
     {
         return $events
@@ -70,6 +78,8 @@ final class DiscoverableEvents
      *
      * $hiddenSchedulesToo keeps a hidden schedule's events, for the one caller that has to count
      * them: the notice that says how many a "Hide schedule" took out.
+     *
+     * @return Builder<Event>
      */
     public static function all(bool $hiddenSchedulesToo = false): Builder
     {

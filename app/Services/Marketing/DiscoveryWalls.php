@@ -44,14 +44,16 @@ final class DiscoveryWalls
             'ids' => StreetPick::pick(self::dated($listed, $now)->concat(self::series($listed)), $now)->pluck('id')->all(),
         ]);
 
-        return self::again($listed, $chosen['ids'])->filter(fn (Event $event) => BrowseWall::next($event, $now))->values();
+        return self::again($listed, $chosen['ids'])->filter(fn (Event $event) => BrowseWall::next($event, $now) !== null)->values();
     }
 
     /**
      * The chosen events as they are now, in the order they were chosen, without those the rules no
      * longer let through.
      *
-     * @param  \Closure(Builder): Builder  $listed
+     * @param  \Closure(Builder<Event>): Builder<Event>  $listed
+     * @param  list<int>  $ids
+     * @return Collection<int, Event>
      */
     private static function again(\Closure $listed, array $ids): Collection
     {
@@ -66,7 +68,7 @@ final class DiscoveryWalls
      * The dated half of a pool: events that have not ended, a few for each owning schedule, what is
      * running now first and then by start.
      *
-     * @param  \Closure(Builder): Builder  $listed  what else the page asks of an event
+     * @param  \Closure(Builder<Event>): Builder<Event>  $listed  what else the page asks of an event
      */
     private static function dated(\Closure $listed, Carbon $now): Collection
     {
@@ -93,7 +95,7 @@ final class DiscoveryWalls
     /**
      * The other half: every series, because when one is next on cannot be asked of SQL.
      *
-     * @param  \Closure(Builder): Builder  $listed
+     * @param  \Closure(Builder<Event>): Builder<Event>  $listed
      */
     private static function series(\Closure $listed): Collection
     {
