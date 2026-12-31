@@ -143,7 +143,7 @@ class RsvpDoorCharacterizationTest extends TestCase
         [, $role, $event] = $this->rsvpEvent(['rsvp_limit' => 2]);
 
         $this->rsvp($role, $this->payload($event, ['event_date' => '2031-02-03']))
-            ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.invalid_request'));
+            ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.event_date_has_changed'));
 
         $this->rsvp($role, $this->payload($event))->assertRedirect();
         $this->rsvp($role, $this->payload($event))
