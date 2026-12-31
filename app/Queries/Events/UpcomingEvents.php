@@ -195,8 +195,7 @@ class UpcomingEvents
      * they cannot use up that budget - nextOccurrenceFrom() is the authority either way.
      *
      * The occurrence dates are cached per schedule and sub-schedule for UPCOMING_CACHE_SECONDS,
-     * because an 'after_events' series answers matchesDate() by counting every occurrence since it
-     * started (countOccurrences()), which a long-running series makes slow. The events themselves
+     * because every series of the schedule is read and asked for them. The events themselves
      * are always read fresh, so a series that has since been cancelled, unlisted or deleted is
      * still left out.
      *

@@ -124,11 +124,11 @@ final class EventConstraints
      *  - an 'after_events' series ends on its Nth occurrence, which SQL cannot enumerate. The bound
      *    is starts_at plus N + E periods, where a period is the longest gap between two occurrences
      *    of that frequency and E counts the excluded dates, each of which pushes the Nth occurrence
-     *    one period later (Occurrences::countOccurrences() subtracts them). E is read off the JSON's length: a
+     *    one period later (Recurrence::countTo() subtracts them). E is read off the JSON's length: a
      *    stored list of n Y-m-d strings is 13n + 1 characters, and any looser encoding only
      *    overestimates.
      *
-     * '0000000' never occurs on a weekly or every_n_weeks series, whose Occurrences::matchesFrequency() reads the
+     * '0000000' never occurs on a weekly or every_n_weeks series, whose Recurrence::fits() reads the
      * days, so that series is over unless it has include dates. The other frequencies ignore
      * days_of_week (saveEvent() writes '1111111' for them).
      *
@@ -203,7 +203,7 @@ final class EventConstraints
      * past the BIGINT range, such as twenty nines, to -1. DECIMAL reads text and '' as 0 and '1e5'
      * as 100000, as PHP's (int) does, and rounds '3.7' up, which can only keep a series longer.
      *
-     * A period is the longest gap one counted occurrence can stand for. Occurrences::countOccurrences() counts
+     * A period is the longest gap one counted occurrence can stand for. Recurrence::countTo() counts
      * addMonth() and addYear() steps, so 31 and 366 are exact bounds even on the 31st or on Feb 29.
      * monthly_weekday counts only the months that have its nth weekday: the 1st to 4th recur
      * within 35 days, but a 5th (a local 29th to 31st) can be 119 days after the one before.
