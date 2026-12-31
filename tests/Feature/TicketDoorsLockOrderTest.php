@@ -69,7 +69,7 @@ class TicketDoorsLockOrderTest extends TestCase
         'the picked seats let go' => ['seating_seats', 'event_seating_maps'],
         'the desk sells' => ['tickets', 'events', 'seating_seats', 'event_seating_maps'],
         'the desk gives a seat back' => ['tickets', 'sale_tickets', 'seating_seats', 'event_seating_maps'],
-        'the desk moves somebody' => ['tickets', 'seating_seats', 'event_seating_maps'],
+        'the desk moves somebody' => ['sales', 'tickets', 'sale_tickets', 'seating_seats', 'event_seating_maps'],
         'the desk holds a seat' => ['seating_seats', 'event_seating_maps'],
         'the desk frees a held seat' => ['seating_seats', 'event_seating_maps'],
         'the event saved' => ['tickets', 'events', 'promo_codes'],
@@ -82,7 +82,8 @@ class TicketDoorsLockOrderTest extends TestCase
         $taken = [];
         $own = [];
         $watching = true;
-        DB::connection()->beforeExecuting(function (string $sql) use (&$taken, &$own, &$watching) {
+        $parents = $this->parents();
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) use (&$taken, &$own, &$watching, $parents) {
             // RefreshDatabase's own transaction is level 1.
             if (! $watching || DB::transactionLevel() < 2) {
                 return;
@@ -90,16 +91,18 @@ class TicketDoorsLockOrderTest extends TestCase
 
             if (preg_match('/^insert (?:ignore )?into `(\w+)`/', $sql, $match)) {
                 $own[] = $match[1];
-                // A new order locks its event's row through its foreign key.
-                $table = $match[1] === 'sales' ? 'events' : null;
+                $tables = [];
             } elseif (preg_match('/^(?:update|delete from) `(\w+)`/', $sql, $match) || preg_match('/ (?:from|straight_join) `(\w+)`.*(?:for update|for share|lock in share mode)$/s', $sql, $match)) {
-                $table = $match[1];
+                $tables = [$match[1]];
             } else {
                 return;
             }
 
-            if ($table && in_array($table, [...self::ORDER, ...self::UNDER_THE_TICKETS], true) && ! in_array($table, [...$taken, ...$own], true)) {
-                $taken[] = $table;
+            // A row that names another one holds it too, through its foreign key.
+            foreach ([...$tables, ...$this->named($match[1], $sql, $bindings, $parents)] as $table) {
+                if (in_array($table, [...self::ORDER, ...self::UNDER_THE_TICKETS], true) && ! in_array($table, [...$taken, ...$own], true)) {
+                    $taken[] = $table;
+                }
             }
         });
 
@@ -110,6 +113,34 @@ class TicketDoorsLockOrderTest extends TestCase
         }
 
         return $taken;
+    }
+
+    /** @return array<string, array<string, string>> the table each foreign key names, by table and column */
+    private function parents(): array
+    {
+        $parents = [];
+        foreach (DB::table('information_schema.key_column_usage')->where('table_schema', DB::getDatabaseName())->whereNotNull('referenced_table_name')->get() as $key) {
+            $parents[$key->TABLE_NAME][$key->COLUMN_NAME] = $key->REFERENCED_TABLE_NAME;
+        }
+
+        return $parents;
+    }
+
+    /** @return list<string> the tables of the rows that what is written names */
+    private function named(string $table, string $sql, array $bindings, array $parents): array
+    {
+        if (preg_match('/^insert [^(]*\(([^)]*)\) values/', $sql, $match)) {
+            $columns = explode(',', $match[1]);
+        } elseif (preg_match('/^update `\w+` set (.*?) where /s', $sql, $match)) {
+            $columns = array_filter(explode(', ', $match[1]), fn (string $set) => str_ends_with($set, '?'));
+        } else {
+            return [];
+        }
+
+        $columns = array_map(fn (string $column) => preg_replace('/^\W*(\w+).*$/s', '$1', $column), array_values($columns));
+        $named = array_filter($columns, fn (string $column, int $i) => ($bindings[$i] ?? null) !== null, ARRAY_FILTER_USE_BOTH);
+
+        return array_values(array_intersect_key($parents[$table] ?? [], array_flip($named)));
     }
 
     /** @return array<string, array{0: string}> */

@@ -398,8 +398,13 @@ class BoxOfficeSeatingService
     public function exchange(EventSeatingMap $map, int $fromSeatId, int $toSeatId): void
     {
         LostTransaction::again(function () use ($map, $fromSeatId, $toSeatId) {
+            // The order first, and its line before the seats: a seat that is given to an order holds the
+            // order's row too, which somebody cancelling it has while they wait for the tickets.
+            $booked = SeatingSeat::where('event_seating_map_id', $map->id)->find($fromSeatId);
+            Sale::sharedLock()->find($booked?->sale_id);
             // A release counts on it: the order a sold seat belongs to changes under this lock only.
             $this->lockTickets($map);
+            SaleLines::lockIds(array_filter([$booked?->sale_ticket_id]));
 
             $ids = [$fromSeatId, $toSeatId];
             sort($ids);
@@ -411,7 +416,7 @@ class BoxOfficeSeatingService
             $from = $seats[$fromSeatId] ?? null;
             $to = $seats[$toSeatId] ?? null;
 
-            if (! $from || ! $to || $from->status !== 'sold') {
+            if (! $from || ! $to || $from->status !== 'sold' || $from->sale_id !== $booked->sale_id) {
                 throw new BusinessException(__('messages.seating_seat_not_sold'));
             }
 
