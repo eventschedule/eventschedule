@@ -300,7 +300,8 @@ class GuestSubmitJourneyTest extends DuskTestCase
             $browser->waitUntil('window.__submitApp.step === "code"', 15);
 
             $browser->assertSee('Check your email')->assertSee('code.person@gmail.com');
-            $this->assertSame('Code Night', trim($browser->text('.gs-step .gs-ticket-name')));
+            // The card fades in, and a browser gives no text for what it does not show yet.
+            $browser->waitForTextIn('.gs-step .gs-ticket-name', 'Code Night', 10);
             $this->assertSame(0, Event::where('name', 'Code Night')->count(), 'nothing is sent until the code is in');
 
             $browser->script('document.getElementById("verification_code").focus();');
