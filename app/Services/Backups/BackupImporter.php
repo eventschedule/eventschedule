@@ -895,7 +895,9 @@ final class BackupImporter
         $graphicSettings = $role->getAttributes()['graphic_settings'] ?? null;
         $graphicSettings = is_string($graphicSettings) ? json_decode($graphicSettings, true) : $graphicSettings;
         if (is_array($graphicSettings)) {
-            unset($graphicSettings['link_enabled'], $graphicSettings['link_key']);
+            // The picture across its top is a file of the schedule it was copied from, so the name
+            // never comes along: importRoleImages() brings the picture under a new one.
+            unset($graphicSettings['link_enabled'], $graphicSettings['link_key'], $graphicSettings['header_image_url']);
             $role->graphic_settings = $graphicSettings;
         } else {
             $role->graphic_settings = null;
