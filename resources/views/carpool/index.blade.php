@@ -411,7 +411,7 @@
                         <button type="button" @click="editSpotsOfferId = editSpotsOfferId === '{{ \App\Utils\UrlUtils::encodeId($offer->id) }}' ? null : '{{ \App\Utils\UrlUtils::encodeId($offer->id) }}'" class="gk-btn gk-btn-sm gk-btn-secondary">{{ __('messages.carpool_edit_spots') }}</button>
                         <form method="POST" action="{{ route('carpool.cancel_offer', ['subdomain' => $subdomain, 'event_hash' => $eventHash, 'offer_hash' => \App\Utils\UrlUtils::encodeId($offer->id)]) }}">
                             @csrf
-                            <button type="submit" class="gk-btn gk-btn-sm gk-btn-danger" data-confirm="{{ __(\App\Services\Mail\InstallMail::sends() ? 'messages.carpool_cancel_offer_confirm' : 'messages.carpool_cancel_offer_confirm_no_mail') }}">{{ __('messages.carpool_cancel_offer') }}</button>
+                            <button type="submit" class="gk-btn gk-btn-sm gk-btn-danger" data-confirm="{{ __(\App\Services\Carpools\CarpoolMail::reaches($offer->approvedRequests->pluck('user'), $role) ? 'messages.carpool_cancel_offer_confirm' : 'messages.carpool_cancel_offer_confirm_no_mail') }}">{{ __('messages.carpool_cancel_offer') }}</button>
                         </form>
                     </div>
 
