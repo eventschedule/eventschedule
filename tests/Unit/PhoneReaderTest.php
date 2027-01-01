@@ -152,4 +152,12 @@ class PhoneReaderTest extends TestCase
             $this->assertSame($prefix === null ? false : $always, $always, $country);
         }
     }
+
+    /** 390 begins an Italian mobile, and is also +39 and the 0 an Italian landline keeps. */
+    public function test_a_number_with_two_readings_is_kept_as_typed(): void
+    {
+        $this->assertSame('390 783 2476', PhoneReader::read('390 783 2476', 'IT'));
+        $this->assertSame('481 630 778', PhoneReader::read('481 630 778', 'PL'));
+        $this->assertSame('+393907832476', PhoneReader::read('+39 390 783 2476', 'IT'));
+    }
 }

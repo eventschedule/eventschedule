@@ -72,7 +72,7 @@ class RequestContactCardTest extends TestCase
     public function test_a_number_no_phone_can_dial_is_shown_beside_the_address_and_not_linked(): void
     {
         $role = $this->createRole($this->createOwner(), 'talent');
-        $this->pendingRequest($role, ['contact_email' => 'sam.guest@gmail.com', 'contact_phone' => '0170 1234567 / 0171 7654321']);
+        $this->pendingRequest($role, ['contact_name' => 'Sam Guest', 'contact_email' => 'sam.guest@gmail.com', 'contact_phone' => '0170 1234567 / 0171 7654321']);
 
         $html = $this->requestsTab($role)->assertDontSee('href="tel:', false)->getContent();
 
