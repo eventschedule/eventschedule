@@ -29,6 +29,7 @@ use App\Services\Realtime\ScheduleActivity;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
@@ -258,7 +259,8 @@ class LinkRightsReadersTest extends TestCase
 
         // With a mail server of its own, which is asked first.
         config(['app.hosted' => true]);
-        Role::whereKey($this->hall->id)->update(['email_settings' => encrypt(json_encode(['host' => 'smtp.hall.test', 'port' => 587, 'username' => 'u', 'password' => 'p', 'from_address' => 'hall@gmail.com']))]);
+        Role::whereKey($this->hall->id)->update(['email_settings' => Crypt::encryptString(json_encode(['host' => 'smtp.hall.test', 'port' => 587, 'username' => 'u', 'password' => 'p', 'from_address' => 'hall@gmail.com']))]);
+        $this->assertTrue($this->hall->fresh()->hasEmailSettings(), 'sanity check: it has one');
         $this->assertSame($has ? $this->hall->id : $this->act->id, Event::find($this->event->id)->getRoleWithEmailSettings()?->id);
     }
 
