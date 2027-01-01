@@ -180,7 +180,8 @@ class GraphicDoorsCharacterizationTest extends TestCase
     {
         $this->flyered('One', 1);
 
-        $this->assertEqualsCanonicalizing(['image'], array_keys($this->data('type=image')->json()));
+        // 'shown': which events are on it, for the count in "Choose the events"
+        $this->assertEqualsCanonicalizing(['image', 'shown'], array_keys($this->data('type=image')->json()));
         $this->assertEqualsCanonicalizing(['text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('type=text&layout=row')->json()));
         $this->assertSame(
             route('event.download_graphic', ['subdomain' => $this->role->subdomain, 'layout' => 'row']),
