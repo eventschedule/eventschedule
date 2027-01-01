@@ -24,7 +24,7 @@
 
      The same name is the browser tab's (layouts/app-admin), in the page's language. --}}
 @php
-    request()->attributes->set('ap_page_title', trim($title instanceof \Illuminate\Contracts\Support\Htmlable ? strip_tags($title->toHtml()) : (string) $title));
+    request()->attributes->set('ap_page_title', trim($title instanceof \Illuminate\Contracts\Support\Htmlable ? html_entity_decode(strip_tags($title->toHtml()), ENT_QUOTES) : (string) $title));
 @endphp
 <header {{ $attributes->merge(['class' => 'page-top']) }}>
     <div class="page-top-text{{ $image ? ' has-figure' : '' }}">

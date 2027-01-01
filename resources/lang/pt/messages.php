@@ -9789,7 +9789,7 @@ return [
     'dates_pill' => 'Datas',
     'videos_lead' => 'Encontre um vídeo do YouTube para cada artista dos seus próximos eventos. O vídeo que você salvar aparece na página do artista e em cada página de evento que o lista.',
     'videos_load_failed' => 'Não foi possível carregar a lista.',
-    'videos_all_done' => 'Nenhum artista dos seus próximos eventos está à espera de um vídeo.',
+    'videos_all_done' => 'Nenhum artista dos seus próximos eventos está esperando um vídeo.',
     'videos_search_label' => 'Pesquisar no YouTube',
     'videos_skipped_help' => 'Os artistas que você pulou não são oferecidos de novo até você trazê-los de volta.',
     'videos_offer_again' => 'Oferecer de novo',
