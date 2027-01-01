@@ -1942,12 +1942,10 @@
   <x-import-options :role="$role" />
   @endif
 
-  {{-- A free tool's "Publish as a live event" filled this form in (EventFormPage::forNew(),
-       App\Services\Events\ToolHandoff): the agenda maker or the flyer maker. --}}
+  {{-- The agenda maker's or the flyer maker's "Publish as a live event" filled it in (ToolHandoff). --}}
   @if (! empty($handoffGuide) && ! $errors->any())
   @include('event.partials.handoff-guide', ['guide' => $handoffGuide, 'stacked' => $stackedForm])
   @endif
-
   @include('event.partials.access-notice', ['withheldSchedules' => $withheldSchedules ?? []])
 
   <form method="POST"
