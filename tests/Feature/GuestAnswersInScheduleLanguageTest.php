@@ -78,7 +78,7 @@ class GuestAnswersInScheduleLanguageTest extends TestCase
 
     /**
      * Checkout, a sign-up and the two codes: refused in English on a page that is all in Hebrew.
-     * The app's own sentences only: the framework's ("The name field must...") have no translation.
+     * The app's own sentences; the framework's ("The name field must...") are ValidationLanguageTest's.
      */
     public function test_a_refused_order_and_a_refused_code_are_answered_in_the_pages_language(): void
     {

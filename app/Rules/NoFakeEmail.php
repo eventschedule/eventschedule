@@ -33,8 +33,7 @@ class NoFakeEmail implements Rule
 
     public function message()
     {
-        // Shown on the sign-up page in the visitor's language; there is no translated
-        // validation.php, so a literal here reached every locale in English.
+        // Shown on the sign-up page in the visitor's language.
         return __('messages.email_not_permanent');
     }
 }

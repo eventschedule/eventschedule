@@ -477,8 +477,7 @@ class RegisteredUserController extends Controller
             return $this->signupRedirect($request, route('login'));
         }
 
-        // A custom message because there is no resources/lang/*/validation.php in this repo, so the
-        // `accepted` rule would otherwise fall back to framework English in all 12 locales.
+        // A sentence of its own: "The terms field must be accepted" says less than what to do.
         $request->validate($this->signupRules(), [
             'terms.accepted' => __('messages.terms_must_be_accepted'),
         ]);

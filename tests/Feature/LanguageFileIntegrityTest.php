@@ -22,7 +22,10 @@ use Tests\TestCase;
  */
 class LanguageFileIntegrityTest extends TestCase
 {
-    private const FILES = ['messages.php', 'marketing.php', 'accessibility.php'];
+    private const FILES = ['messages.php', 'marketing.php', 'accessibility.php', 'validation.php'];
+
+    /** English has no validation.php: its words are the framework's own. */
+    private const ENGLISH_IN_FRAMEWORK = 'vendor/laravel/framework/src/Illuminate/Translation/lang/en/';
 
     /** @return array<int, string> */
     private function languages(): array
@@ -74,7 +77,8 @@ class LanguageFileIntegrityTest extends TestCase
         $mismatches = [];
 
         foreach (self::FILES as $file) {
-            $english = $this->flatten(require resource_path("lang/en/{$file}"));
+            $own = resource_path("lang/en/{$file}");
+            $english = $this->flatten(require file_exists($own) ? $own : base_path(self::ENGLISH_IN_FRAMEWORK.$file));
 
             foreach ($this->languages() as $lang) {
                 if ($lang === 'en') {

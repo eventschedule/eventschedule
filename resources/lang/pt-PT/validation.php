@@ -1,0 +1,53 @@
+<?php
+
+// European Portuguese (Portugal), the 'pt-PT' locale: resources/lang/pt and what Portugal says
+// differently, as messages.php beside it explains. Recursive, because the rules that count by kind
+// of value and the names of the fields are lists of their own.
+return array_replace_recursive(require __DIR__.'/../pt/validation.php', function_exists('operator_lang_overrides') ? operator_lang_overrides('pt', 'validation') : [], [
+    'accepted' => 'O campo ":attribute" tem de ser aceite.',
+    'confirmed' => 'A confirmação de ":attribute" não coincide.',
+    'current_password' => 'A palavra-passe está incorreta.',
+    'file' => 'O campo ":attribute" deve ser um ficheiro.',
+    'mimes' => 'O campo ":attribute" deve ser um ficheiro do tipo: :values.',
+    'mimetypes' => 'O campo ":attribute" deve ser um ficheiro do tipo: :values.',
+    'password' => [
+        'uncompromised' => 'O valor de ":attribute" apareceu numa fuga de dados. Escolha outro para ":attribute".',
+    ],
+    'required_with' => 'O campo ":attribute" é obrigatório quando :values é indicado.',
+    'required_with_all' => 'O campo ":attribute" é obrigatório quando :values são indicados.',
+    'required_without' => 'O campo ":attribute" é obrigatório quando :values não é indicado.',
+    'required_without_all' => 'O campo ":attribute" é obrigatório quando nenhum destes é indicado: :values.',
+    'uploaded' => 'Não foi possível carregar ":attribute".',
+    'url' => 'O campo ":attribute" deve ser um URL válido.',
+    'attributes' => [
+        'password' => 'Palavra-passe',
+        'current_password' => 'Palavra-passe Atual',
+        'coupon_code' => 'Código de cupão',
+        'gift_card_code' => 'Código do cartão-oferta',
+        'registration_url' => 'URL de registo',
+        'event_password' => 'Palavra-passe do evento',
+        'venue_address1' => 'Morada',
+        'venue_state' => 'Distrito / Região',
+        'address' => 'Morada',
+        'address1' => 'Morada',
+        'state' => 'Distrito / Região',
+        'departure_time' => 'Hora de partida',
+        'total_spots' => 'Lugares disponíveis',
+        'end_time' => 'Hora de fim',
+        'ends_at' => 'Hora de fim',
+        'end_date' => 'Data de Fim',
+        'tickets' => 'Bilhetes',
+        'file' => 'Ficheiro',
+        'status' => 'Estado',
+        'terms' => 'Termos de Utilização',
+        'account_password' => 'Palavra-passe',
+        'label' => 'Etiqueta',
+        'location_address' => 'Morada',
+        'gift_card_amounts.*' => 'Valores dos cartões-oferta',
+        'ticket_preset_name' => 'Nome do modelo de bilhetes',
+        'email_settings.username' => 'Nome de Utilizador',
+        'email_settings.password' => 'Palavra-passe',
+        'email_settings.encryption' => 'Encriptação',
+        '*.*.end_time' => 'Hora de fim',
+    ],
+]);

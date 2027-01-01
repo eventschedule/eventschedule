@@ -11,9 +11,13 @@
 //   - values still identical to English, ignoring case (informational: some are genuine cognates or
 //     brand names)
 //
+// validation.php is the one file English has none of: Laravel's own is its English, and a language
+// carries the rules the app uses and the names of its fields, so only placeholders, duplicates and
+// copies are reported there (tests/Feature/ValidationLanguageTest.php says which rules are missing).
+//
 // Duplicates and placeholder mismatches are also enforced by tests/Feature/LanguageFileIntegrityTest.php.
 
-$files = ['messages.php', 'marketing.php', 'accessibility.php'];
+$files = ['messages.php', 'marketing.php', 'accessibility.php', 'validation.php'];
 $locales = array_values(array_filter(
     array_map('basename', glob('resources/lang/*', GLOB_ONLYDIR)),
     fn ($locale) => $locale !== 'en'
@@ -49,10 +53,11 @@ $duplicateKeys = function (string $path): array {
 $problems = 0;
 
 foreach ($files as $file) {
-    $basePath = "resources/lang/en/$file";
+    $partial = $file === 'validation.php';
+    $basePath = $partial ? 'vendor/laravel/framework/src/Illuminate/Translation/lang/en/validation.php' : "resources/lang/en/$file";
     $base = $flatten(require $basePath);
 
-    foreach (array_merge(['en'], $locales) as $locale) {
+    foreach ($partial ? $locales : array_merge(['en'], $locales) as $locale) {
         $path = "resources/lang/$locale/$file";
 
         if (! file_exists($path)) {
@@ -71,11 +76,11 @@ foreach ($files as $file) {
         if ($locale !== 'en') {
             $translations = $flatten(require $path);
 
-            if ($missing = array_keys(array_diff_key($base, $translations))) {
+            if (! $partial && $missing = array_keys(array_diff_key($base, $translations))) {
                 $report['Missing keys'] = $missing;
             }
 
-            if ($extra = array_keys(array_diff_key($translations, $base))) {
+            if (! $partial && $extra = array_keys(array_diff_key($translations, $base))) {
                 $report['Extra keys'] = $extra;
             }
 

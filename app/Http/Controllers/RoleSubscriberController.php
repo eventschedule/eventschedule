@@ -126,11 +126,9 @@ class RoleSubscriberController extends Controller
                 config('app.hosted') ? [new NoFakeEmail] : []
             ),
         ], [
-            // Spelled out because there is no resources/lang/*/validation.php in this repo, so
-            // Laravel's own "The name field is required." would be English in every locale - and
-            // now that the field is required, this is the one validation message a real visitor
-            // actually hits. Only .required is worth a key: a 255-character name falls through to
-            // the framework string exactly as every email failure already does.
+            // A sentence of its own: this is the one validation message a real visitor actually
+            // hits. A 255-character name, like every email failure, is answered by
+            // resources/lang/*/validation.php.
             'name.required' => __('messages.subscribe_name_required'),
         ]);
 

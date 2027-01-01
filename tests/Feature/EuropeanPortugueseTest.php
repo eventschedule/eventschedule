@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Services\Ai\Translator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -50,7 +51,7 @@ class EuropeanPortugueseTest extends TestCase
         'Carregando' => '/\b(Carregando|Salvando|Enviando|Processando)\b/u',
     ];
 
-    private const FILES = ['messages', 'marketing', 'accessibility'];
+    private const FILES = ['messages', 'marketing', 'accessibility', 'validation'];
 
     public function test_pt_pt_is_a_supported_language_next_to_pt(): void
     {
@@ -106,7 +107,7 @@ class EuropeanPortugueseTest extends TestCase
         $found = [];
 
         foreach (self::FILES as $file) {
-            foreach (require lang_path("pt-PT/{$file}.php") as $key => $value) {
+            foreach (Arr::dot(require lang_path("pt-PT/{$file}.php")) as $key => $value) {
                 foreach (self::BRAZILIAN as $word => $pattern) {
                     if (preg_match($pattern, (string) $value)) {
                         $found[] = "{$file}.{$key} ({$word}): {$value}";
