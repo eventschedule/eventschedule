@@ -11,6 +11,9 @@ final class SelfhostPage
     /** The one line every install needs, as the installation guide gives it. */
     public const CRON = '* * * * * php /path/to/eventschedule/artisan schedule:run > /dev/null 2>&1';
 
+    /** The ready image's Compose file, as the Docker guide gives it. */
+    public const COMPOSE = 'https://raw.githubusercontent.com/eventschedule/dockerfiles/main/image/docker-compose.yml';
+
     /**
      * Every feature of docs/FEATURES.md an install has: name, page (a route), drawn large, and whether
      * it exists on a selfhosted install only. isPro() and isEnterprise() are both true there.
@@ -90,7 +93,7 @@ final class SelfhostPage
     public const CHORES = [
         ['The server.', 'A VPS, a shared host or a box under your desk.'],
         ['SSL and the domain.', 'HTTPS is required. Most hosts issue a free certificate.'],
-        ['The cron entry.', 'One line, once. Without it reminders and sync stop.'],
+        ['The cron entry.', 'One line, once; the Docker image brings its own. Without it reminders and sync stop.'],
         ['Backups.', 'Export and restore is built in, but scheduling it is on you.'],
         ['Outbound email.', 'Point it at an SMTP service or tickets go nowhere.'],
         ['Disk for uploads.', 'Flyers, fan photos and graphics sit on your filesystem.'],
@@ -116,19 +119,19 @@ final class SelfhostPage
         $rest = [['c', ''], ['c', '# reminder emails, calendar sync and expiring'], ['c', '# ticket reservations run from this line'], ['c', ''], ['g', '✓ sign in at :domain']];
 
         return [
+            'docker' => [
+                'name' => 'Docker', 'short' => 'The ready image', 'title' => 'The ready Docker image',
+                'text' => 'Two containers, the app and its database, and nothing else on the host. There is no setup wizard and no cron entry: you go straight to creating your account.',
+                'link' => ['Read the Docker guide', route('marketing.docs.selfhost.docker')],
+                'facts' => ['Built and tested from each release, for Intel/AMD and ARM', 'Put a reverse proxy in front for HTTPS', 'Suits any machine with Docker, a NAS included'],
+                'lines' => [['p', '$ mkdir eventschedule && cd eventschedule'], ['p', '$ curl -fsSLO '.self::COMPOSE], ['p', '$ echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env'], ['p', '$ docker compose up -d'], ['c', ''], ['w', '  app          the site on port 8080, scheduler included'], ['w', '  db           MariaDB 11.4'], ['c', ''], ['c', '# a new version, when you want it'], ['p', '$ docker compose pull && docker compose up -d'], ['c', ''], ['g', '✓ sign in at :domain']],
+            ],
             'softaculous' => [
                 'name' => 'Softaculous', 'short' => 'One click, no terminal', 'title' => 'A shared host',
                 'text' => 'The hosting account you may already pay for, with PHP and MySQL included. The least to look after.',
                 'link' => ['Open it in Softaculous', 'https://www.softaculous.com/apps/calendars/Event_Schedule'],
                 'facts' => ['Install in one click, or upload the zip', 'The release needs no Composer and no Node', 'Suits one venue, club or festival'],
                 'lines' => [['c', '# in cPanel, open Softaculous and press Install'], ['c', '# or upload the release zip and point the domain at /public'], ['c', ''], ['c', '# then add one job under Cron Jobs'], ['y', self::CRON], ...$rest],
-            ],
-            'docker' => [
-                'name' => 'Docker', 'short' => 'Containerised, on any VPS', 'title' => 'Docker Compose',
-                'text' => 'Four containers and nothing else on the host. There is no setup wizard: you go straight to creating your account.',
-                'link' => ['Read the Docker guide', route('marketing.docs.selfhost.docker')],
-                'facts' => ['Docker Engine 24 or newer, Compose v2', 'Put a reverse proxy in front for HTTPS', 'Suits anyone already running containers'],
-                'lines' => [['p', '$ git clone https://github.com/eventschedule/dockerfiles'], ['p', '$ cd dockerfiles'], ['p', '$ docker compose run --rm app php artisan key:generate --show'], ['c', '# paste the key it prints into APP_KEY in .env'], ['p', '$ docker compose up --build -d'], ['c', ''], ['w', '  app          PHP-FPM'], ['w', '  nginx        on port 8080'], ['w', '  mariadb 11   the database'], ['w', '  scheduler    stands in for cron'], ['c', ''], ['g', '✓ sign in at :domain']],
             ],
             'manual' => [
                 'name' => 'Manual', 'short' => 'Full control, any host', 'title' => 'Your own VPS',

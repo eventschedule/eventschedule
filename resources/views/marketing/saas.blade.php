@@ -1853,10 +1853,9 @@
                             <p class="sk-p">Install with Docker or the Softaculous one-click installer and point wildcard DNS at your server. The <x-link href="{{ route('marketing.docs.saas.setup') }}">setup guide</x-link> covers every step, and the <x-link href="{{ route('marketing.selfhost') }}">selfhost page</x-link> compares install options.</p>
                             <div class="sk-scene" aria-hidden="true">
                                 <div class="sk-term">
-                                    <div><s>$</s> git clone https://github.com/<wbr>eventschedule/<wbr>dockerfiles.git</div>
-                                    <div><s>$</s> cd dockerfiles</div>
-                                    <div><q># set DB_PASSWORD and APP_URL in .env</q></div>
-                                    <div><s>$</s> docker compose up --build -d</div>
+                                    <div><s>$</s> curl -fsSLO https://raw.githubusercontent.com/<wbr>eventschedule/<wbr>dockerfiles/<wbr>main/<wbr>image/<wbr>docker-compose.yml</div>
+                                    <div><q># set DB_PASSWORD, APP_URL and IS_HOSTED=true in .env</q></div>
+                                    <div><s>$</s> docker compose up -d</div>
                                 </div>
                             </div>
                         </li>
@@ -1995,7 +1994,7 @@
                         <p class="sk-p">Run Event Schedule for your own events, with every Enterprise feature unlocked and zero platform fees.</p>
                         <div class="sk-path-foot" aria-hidden="true">
                             <div class="sk-mini is-one"><div class="sk-iso"><div class="sk-slab" data-l="4">{!! $skSidesFew !!}<div class="sk-face"></div></div></div></div>
-                            <code class="sk-mono"><s>$</s> docker compose up --build -d</code>
+                            <code class="sk-mono"><s>$</s> docker compose up -d</code>
                         </div>
                         <a href="{{ route('marketing.selfhost') }}" class="hp-more sk-more-green">
                             Explore selfhosting

@@ -753,14 +753,14 @@
            three need runs under them. --}}
         .os-ways { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: clamp(2rem, 4vw, 3.25rem); }
         @media (min-width: 900px) {
-            .os-ways { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
-            .os-way.is-first { grid-column: 1; grid-row: 1; }
-            .os-way.is-second { grid-column: 2; grid-row: 1 / span 2; }
-            .os-way.is-third { grid-column: 1; grid-row: 2; }
+            .os-ways { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+            .os-way.is-first { grid-column: 1; grid-row: 1 / span 2; }
+            .os-way.is-second { grid-column: 2; grid-row: 1; }
+            .os-way.is-third { grid-column: 2; grid-row: 2; }
             .os-needs { grid-column: 1 / -1; }
             {{-- The wide one is as tall as the two beside it: its commands are set a size up. --}}
-            .os-way.is-second .os-cmd { padding: 1.35rem 1.4rem; font-size: 0.95rem; line-height: 2.05; }
-            .os-way.is-second .hp-more { margin-top: auto; padding-top: 1.25rem; }
+            .os-way.is-first .os-cmd { padding: 1.35rem 1.4rem; font-size: 0.95rem; line-height: 2.05; }
+            .os-way.is-first .hp-more { margin-top: auto; padding-top: 1.25rem; }
         }
         .os-way { display: flex; flex-direction: column; padding: clamp(1.25rem, 2.4vw, 1.9rem); border: 1px solid var(--hp-line); border-radius: 1.5rem; background: var(--hp-bg); }
         .dark .os-way { background: var(--hp-bg-2); }
@@ -1058,7 +1058,7 @@
         ];
 
         $requirements = ['PHP 8.2 or newer', 'MySQL 5.7+ or MariaDB 10.3+', 'Apache or Nginx', 'HTTPS', 'One cron entry'];
-        $dockerLines = ['git clone https://github.com/eventschedule/dockerfiles', 'cd dockerfiles', 'docker compose run --rm app php artisan key:generate --show', 'docker compose up --build -d'];
+        $dockerLines = ['mkdir eventschedule && cd eventschedule', 'curl -fsSLO '.\App\View\Marketing\SelfhostPage::COMPOSE, 'echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env', 'docker compose up -d'];
 
         // The files the page quotes, drifting under the hero. Each goes to where it is quoted.
         $lineup = [
@@ -1093,7 +1093,7 @@
             ],
             [
                 'q' => 'How do I install it on my own server?',
-                'a' => 'Three ways. Softaculous does a one-click install on a cPanel host, the eventschedule/dockerfiles repository has a Compose file that builds the app and runs it in four containers, or you install by hand: PHP 8.2 or newer, MySQL or MariaDB, Apache or Nginx with rewrites, HTTPS, and one cron entry running the scheduler every minute. The installation guide walks through all of it.',
+                'a' => 'Three ways. The ready Docker image starts from one Compose file, with the web server, PHP and the scheduler in one container and its database in another. Softaculous does a one-click install on a cPanel host. Or you install by hand: PHP 8.2 or newer, MySQL or MariaDB, Apache or Nginx with rewrites, HTTPS, and one cron entry running the scheduler every minute. The installation guide walks through all of it.',
             ],
             [
                 'q' => 'Can I use Event Schedule in a commercial product?',
@@ -1606,18 +1606,9 @@
 
             <div class="os-ways" data-reveal-group="100">
                 <div class="os-way is-first" data-reveal>
-                    <div class="os-way-top"><span>01</span><span class="os-pill">One click</span></div>
-                    <h3>Softaculous</h3>
-                    <p>If your host runs cPanel with Softaculous, Event Schedule is in the installer library. Database, files and permissions are handled for you.</p>
-                    <a href="https://www.softaculous.com/apps/calendars/Event_Schedule" target="_blank" rel="noopener noreferrer" class="hp-more">
-                        Open the listing
-                        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
-                    </a>
-                </div>
-                <div class="os-way is-second" data-reveal>
-                    <div class="os-way-top"><span>02</span><span class="os-pill">Compose</span></div>
+                    <div class="os-way-top"><span>01</span><span class="os-pill">Ready image</span></div>
                     <h3>Docker</h3>
-                    <p>Images and a Compose file live in their own repository, so the application repo stays free of deployment plumbing. The first build takes a few minutes while dependencies install and assets compile. Paste the key the third line prints into APP_KEY in .env before the first start, or a rebuild signs everybody out. On Alpine images the web user is the numeric UID 82, not www-data.</p>
+                    <p>A ready image, built and tested from each release for Intel/AMD and ARM: the web server, PHP and the scheduler in one container, MariaDB in another. Nothing compiles on your machine, and each install makes its own application key. The Dockerfile lives in its own repository, where you can also build it yourself.</p>
                     <div class="os-cmd" dir="ltr">
                         <button type="button" class="os-copy" data-copy="{{ implode("\n", $dockerLines) }}" hidden>Copy</button>
                         @foreach ($dockerLines as $dockerLine)
@@ -1627,6 +1618,15 @@
                     </div>
                     <a href="https://github.com/eventschedule/dockerfiles" target="_blank" rel="noopener noreferrer" class="hp-more">
                         eventschedule/dockerfiles
+                        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                    </a>
+                </div>
+                <div class="os-way is-second" data-reveal>
+                    <div class="os-way-top"><span>02</span><span class="os-pill">One click</span></div>
+                    <h3>Softaculous</h3>
+                    <p>If your host runs cPanel with Softaculous, Event Schedule is in the installer library. Database, files and permissions are handled for you.</p>
+                    <a href="https://www.softaculous.com/apps/calendars/Event_Schedule" target="_blank" rel="noopener noreferrer" class="hp-more">
+                        Open the listing
                         <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </a>
                 </div>
@@ -1640,7 +1640,7 @@
                     </a>
                 </div>
                 <div class="os-needs" data-reveal>
-                    <span class="os-needs-top">What any of the three needs</span>
+                    <span class="os-needs-top">What the other two need</span>
                     <p class="os-needs-line">{{ implode(' · ', $requirements) }}</p>
                     <p class="os-needs-note">
                         The PHP version and the extension list are not a recommendation, they are the requirements block of the package manifest.

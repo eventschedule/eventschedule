@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\View\Marketing\SelfhostPage;
 use Tests\TestCase;
 
 /**
@@ -73,10 +74,12 @@ class SaasPageTest extends TestCase
         $this->assertStringNotContainsString('PromotionController', $html);
         $this->assertStringNotContainsString('git clone eventschedule/eventschedule', $html);
 
-        // The Docker install is its own repository, as the README and /selfhost say.
-        $this->assertStringContainsString('eventschedule/<wbr>dockerfiles.git', $html);
-        $this->assertStringContainsString('eventschedule/dockerfiles', file_get_contents(base_path('README.md')));
-        $this->assertStringContainsString('docker compose up --build -d', $html);
+        // The ready image's Compose file is the one the README and /selfhost name.
+        $this->assertStringContainsString(SelfhostPage::COMPOSE, str_replace('<wbr>', '', $html));
+        $this->assertStringContainsString(SelfhostPage::COMPOSE, file_get_contents(base_path('README.md')));
+        $this->assertStringContainsString(SelfhostPage::COMPOSE, file_get_contents(resource_path('views/marketing/docs/selfhost/docker.blade.php')));
+        $this->assertStringContainsString('docker compose up -d', $html);
+        $this->assertStringNotContainsString('--build', $html);
     }
 
     public function test_there_are_five_hundred_lights_in_one_fixed_order(): void
