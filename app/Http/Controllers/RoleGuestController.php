@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\GuestFunnel;
 use App\Services\Analytics\GuestViewBeacon;
+use App\Services\Analytics\OneSecondViews;
 use App\Services\Events\EventUrls;
 use App\Services\GuestPages\PageDesign;
 use App\Services\Schedules\BookingForm;
@@ -421,7 +422,9 @@ class RoleGuestController extends Controller
 
         if ($outcome->kind === 'registration') {
             if (! auth()->user()?->isAdmin()) {
-                app(AnalyticsService::class)->recordView($role, $outcome->event, GuestVisits::of($request));
+                $visit = GuestVisits::of($request);
+                app(AnalyticsService::class)->recordView($role, $outcome->event, $visit);
+                OneSecondViews::count($role, $visit);
             }
 
             return redirect()->away($outcome->url);

@@ -437,6 +437,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(300)->by('guest-view|'.hash_hmac('sha256', $ip.'|'.gmdate('Y-m-d'), (string) config('app.key')));
         });
 
+        // POST /api/guest-view-one-second, the measurement beside it (OneSecondViews, and it goes with
+        // that): a budget of its own, so it never takes one from a view that counts.
+        RateLimiter::for('one_second_view', function ($request) {
+            $ip = RealtimeTracker::clientIp($request);
+
+            return Limit::perMinute(300)->by('one-second-view|'.hash_hmac('sha256', $ip.'|'.gmdate('Y-m-d'), (string) config('app.key')));
+        });
+
         // POST /api/marketing-page, the marketing site's per-page counters (MarketingPageDaily).
         // Its own budget per real visitor address, for the same reasons. A page sends three posts
         // at most, and a visitor reading fast opens a few pages a minute.

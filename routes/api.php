@@ -16,6 +16,7 @@ use App\Http\Controllers\GrowthDataController;
 use App\Http\Controllers\GuestFunnelBeaconController;
 use App\Http\Controllers\GuestViewBeaconController;
 use App\Http\Controllers\MarketingPageStatController;
+use App\Http\Controllers\OneSecondViewController;
 use App\Http\Controllers\RealtimeBeaconController;
 use App\Http\Controllers\SiteAddressController;
 use App\Http\Middleware\ApiAuthentication;
@@ -51,6 +52,11 @@ Route::post('/guest-count', [GuestFunnelBeaconController::class, 'store'])
 Route::post('/guest-view', [GuestViewBeaconController::class, 'store'])
     ->name('guest_view.beacon')
     ->middleware('throttle:guest_view');
+
+// A measurement beside it, which goes with App\Services\Analytics\OneSecondViews.
+Route::post('/guest-view-one-second', OneSecondViewController::class)
+    ->name('guest_view.one_second')
+    ->middleware('throttle:one_second_view');
 
 // The marketing site's per-page counters (App\Models\MarketingPageDaily), sent by
 // partials/marketing-page-stats: a view, reaching the end, a sign-up click. Here for the reasons

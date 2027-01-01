@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Analytics\OneSecondViews;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Growth\ActiveDays;
 use App\Services\Media\YouTubeThumbnails;
@@ -132,6 +133,8 @@ class PrunePersonalData extends Command
             'deleted sales' => $this->forgetDeletedBuyers(),
             // Not a word about anybody, only that a sale's mail went: kept while it can still be asked.
             'marks that a buyer was mailed' => app(BuyersMail::class)->prune(),
+            // Totals that name nobody, here because this runs daily on both rails. Goes with OneSecondViews.
+            'page loads of one second' => OneSecondViews::prune(),
             'days an account was used' => ActiveDays::prune(self::ACTIVE_DAY_DAYS, self::SEEDED_ACTIVE_DAY_DAYS),
             'cached video thumbnails' => $this->pruneThumbnailCache(),
             'sign-up addresses' => $this->forgetSignupAddresses(),

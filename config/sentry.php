@@ -69,6 +69,7 @@ return [
         '/api/realtime',
         '/api/guest-count',
         '/api/guest-view',
+        '/api/guest-view-one-second',
         '/admin/realtime/data',
     ],
 

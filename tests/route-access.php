@@ -465,6 +465,7 @@ return [
 
         'POST /api/realtime' => 'anyone: counts a visit (RealtimeBeaconTest)',
         'POST /api/guest-count' => 'anyone: counts a step (GuestFunnelTest)',
+        'POST /api/guest-view-one-second' => 'anyone: adds to a total nobody is shown (OneSecondViewsTest)',
         'POST /api/guest-view' => 'anyone: counts a view (GuestViewBeaconTest)',
         'POST /api/marketing-page' => 'anyone: counts a view (MarketingPageStatsTest)',
         'POST /marketing/visit' => 'anyone: counts a visit (MarketingVisitTrackingTest)',
