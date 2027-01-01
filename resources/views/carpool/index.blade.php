@@ -99,9 +99,9 @@
                     $carpoolWhen = $event->getDateRangeDisplay($date);
                 } elseif ($date) {
                     $startDt = $event->getStartDateTime($date, true);
-                    $carpoolWhen = $startDt ? $startDt->translatedFormat('F j, Y') : null;
+                    $carpoolWhen = $startDt ? $startDt->localDate(true, false) : null;
                 } elseif ($event->starts_at) {
-                    $carpoolWhen = $event->getStartDateTime(null, true)->translatedFormat('F j, Y');
+                    $carpoolWhen = $event->getStartDateTime(null, true)->localDate(true, false);
                 }
             @endphp
             @if ($carpoolWhen)

@@ -73,7 +73,7 @@
                     // One day is a date, not a range from a day to itself.
                     $legDate = $legEvent->is_multi_day
                         ? $legEvent->getDateRangeDisplay($sale->event_date)
-                        : $legEvent->getStartDateTime($sale->event_date, true)->translatedFormat('F j, Y');
+                        : $legEvent->getStartDateTime($sale->event_date, true)->localDate(true, false);
                 @endphp
                 {{-- The row is a list item holding the link, not the link itself, so the wallet
                      badge below can be a sibling. An anchor inside an anchor is invalid HTML and

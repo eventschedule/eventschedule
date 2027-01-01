@@ -216,6 +216,19 @@ class GuestTicketPageTest extends TestCase
         $this->assertStringNotContainsString('id="ticket-door"', $page);
     }
 
+    /** The day before the month, as the mail that led here writes it: it read "ינואר 6, 2027". */
+    public function test_the_date_is_written_as_the_tickets_language_writes_one(): void
+    {
+        $this->event->forceFill(['starts_at' => '2027-03-06 12:00:00'])->save();
+        $sale = $this->sale(['event_date' => '2027-03-06']);
+        $this->assertStringContainsString('March 6, 2027', $this->main($this->page($sale)));
+
+        $sale->forceFill(['language_code' => 'he'])->save();
+        $hebrew = $this->main($this->page($sale->fresh()));
+        $this->assertStringContainsString('6 במרץ 2027', $hebrew);
+        $this->assertStringNotContainsString('מרץ 6, 2027', $hebrew);
+    }
+
     public function test_a_paid_ticket_for_a_cancelled_event_used_to_show_a_working_code(): void
     {
         $this->event->forceFill(['is_cancelled' => true])->save();

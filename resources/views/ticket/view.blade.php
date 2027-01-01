@@ -311,7 +311,7 @@
               <div class="gk-tk-fact">
                 <dt><span class="gk-tk-ico gk-tk-ico-a" aria-hidden="true">@include('ticket.partials.icon', ['icon' => 'calendar'])</span>{{ __('messages.date') }}</dt>
                   <dd>
-                    {{ $event->is_multi_day ? $event->getDateRangeDisplay($eventDate) : $event->getStartDateTime($eventDate, true)->translatedFormat('F j, Y') }}
+                    {{ $event->is_multi_day ? $event->getDateRangeDisplay($eventDate) : $event->getStartDateTime($eventDate, true)->localDate(true, false) }}
                     @if ($time = $event->getStartEndTime($eventDate, (new \App\Services\Events\Occurrences($event))->use24HourTime()))
                       <small><bdi>{{ $time }}</bdi> <bdi>{{ $zone }}</bdi></small>
                     @endif
