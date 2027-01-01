@@ -93,8 +93,9 @@ class GuestEventPhoneActionsTest extends TestCase
             'registration link, ticket sales ended' => [['registration_url' => 'https://tickets.example.org/e/42', 'tickets_enabled' => true], ['price' => 10, 'sales_end_at' => '-1 day'], true],
             // THE state that had a button and no sheet behind it: a registration link was enough
             // to withhold the sheet, while the bar fell through to the calendar button because
-            // sign-up, though switched on, had closed because the event was over.
-            'registration link, sign-up closed with the event' => [['registration_url' => 'https://tickets.example.org/e/42', 'rsvp_enabled' => true, 'starts_at' => '-3 days'], null, true],
+            // sign-up, though switched on, had closed because the event was over. Since 2027-01 an
+            // event that is over says so in the bar and offers no calendar, so neither is there.
+            'registration link, sign-up closed with the event' => [['registration_url' => 'https://tickets.example.org/e/42', 'rsvp_enabled' => true, 'starts_at' => '-3 days'], null, false],
             'tickets on sale' => [['tickets_enabled' => true], ['price' => 10], false],
             'sign-up open' => [['rsvp_enabled' => true], null, false],
             'registration link' => [['registration_url' => 'https://tickets.example.org/e/42'], null, false],

@@ -86,7 +86,7 @@
                     placeholder="{{ __('messages.event_interest_placeholder') }}"
                     value="{{ session('interest_email') }}"
                     @if ($interestError) aria-invalid="true" aria-describedby="gp-event-interest-error" @endif
-                    class="block w-full rounded-md border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" />
+                    class="gk-hint block w-full rounded-md border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]" />
             </div>
 
             {{-- Accent colour, not brand blue: the guest portal is the schedule's surface, and every
