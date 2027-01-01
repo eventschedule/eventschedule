@@ -9788,7 +9788,7 @@ return [
     'dates_pill' => 'Datum',
     'videos_lead' => 'Finde für jeden Act deiner kommenden Veranstaltungen ein YouTube-Video. Ein gespeichertes Video läuft auf der Seite des Acts und auf jeder Veranstaltungsseite, die ihn nennt.',
     'videos_load_failed' => 'Die Liste konnte nicht geladen werden.',
-    'videos_all_done' => 'Jeder Act deiner kommenden Veranstaltungen hat ein Video.',
+    'videos_all_done' => 'Kein Act deiner kommenden Veranstaltungen wartet auf ein Video.',
     'videos_search_label' => 'Auf YouTube suchen nach',
     'videos_skipped_help' => 'Übersprungene Acts werden nicht mehr angeboten, bis du sie zurückholst.',
     'videos_offer_again' => 'Wieder anbieten',

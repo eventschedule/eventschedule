@@ -9861,7 +9861,7 @@ return [
     'dates_pill' => 'Dates',
     'videos_lead' => 'Find a YouTube video for each performer on your upcoming events. A video you save plays on the performer\'s page and on every event page that lists them.',
     'videos_load_failed' => 'The list could not be loaded.',
-    'videos_all_done' => 'Every performer on your upcoming events has a video.',
+    'videos_all_done' => 'No performer on your upcoming events is waiting for a video.',
     'videos_search_label' => 'Search YouTube for',
     'videos_skipped_help' => 'Performers you skipped are not offered again until you bring them back.',
     'videos_offer_again' => 'Offer again',

@@ -9861,7 +9861,7 @@ return [
     'dates_pill' => 'Tarihler',
     'videos_lead' => 'Yaklaşan etkinliklerindeki her sanatçı için bir YouTube videosu bul. Kaydettiğin video sanatçının sayfasında ve onu listeleyen her etkinlik sayfasında oynar.',
     'videos_load_failed' => 'Liste yüklenemedi.',
-    'videos_all_done' => 'Yaklaşan etkinliklerindeki her sanatçının bir videosu var.',
+    'videos_all_done' => 'Yaklaşan etkinliklerindeki hiçbir sanatçı video beklemiyor.',
     'videos_search_label' => 'YouTube\'da ara',
     'videos_skipped_help' => 'Atladığın sanatçılar sen geri getirene kadar yeniden önerilmez.',
     'videos_offer_again' => 'Yeniden öner',

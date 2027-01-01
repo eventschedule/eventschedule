@@ -9788,7 +9788,7 @@ return [
     'dates_pill' => 'Fechas',
     'videos_lead' => 'Busca un vídeo de YouTube para cada artista de tus próximos eventos. El vídeo que guardes se reproduce en la página del artista y en cada página de evento que lo incluya.',
     'videos_load_failed' => 'No se pudo cargar la lista.',
-    'videos_all_done' => 'Todos los artistas de tus próximos eventos tienen un vídeo.',
+    'videos_all_done' => 'Ningún artista de tus próximos eventos está esperando un vídeo.',
     'videos_search_label' => 'Buscar en YouTube',
     'videos_skipped_help' => 'Los artistas que omitiste no se vuelven a ofrecer hasta que los recuperes.',
     'videos_offer_again' => 'Ofrecer de nuevo',

@@ -9808,7 +9808,7 @@ return [
     'dates_pill' => 'Date',
     'videos_lead' => 'Găsește un videoclip YouTube pentru fiecare artist din evenimentele tale viitoare. Videoclipul salvat rulează pe pagina artistului și pe fiecare pagină de eveniment care îl include.',
     'videos_load_failed' => 'Lista nu a putut fi încărcată.',
-    'videos_all_done' => 'Fiecare artist din evenimentele tale viitoare are un videoclip.',
+    'videos_all_done' => 'Niciun artist din evenimentele tale viitoare nu așteaptă un videoclip.',
     'videos_search_label' => 'Caută pe YouTube',
     'videos_skipped_help' => 'Artiștii săriți nu mai sunt propuși până nu îi readuci.',
     'videos_offer_again' => 'Propune din nou',

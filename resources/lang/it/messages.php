@@ -9787,7 +9787,7 @@ return [
     'dates_pill' => 'Date',
     'videos_lead' => 'Trova un video YouTube per ogni artista dei tuoi prossimi eventi. Il video che salvi viene riprodotto sulla pagina dell\'artista e su ogni pagina evento che lo elenca.',
     'videos_load_failed' => 'Impossibile caricare l\'elenco.',
-    'videos_all_done' => 'Ogni artista dei tuoi prossimi eventi ha un video.',
+    'videos_all_done' => 'Nessun artista dei tuoi prossimi eventi è in attesa di un video.',
     'videos_search_label' => 'Cerca su YouTube',
     'videos_skipped_help' => 'Gli artisti che hai saltato non vengono riproposti finché non li ripristini.',
     'videos_offer_again' => 'Riproponi',

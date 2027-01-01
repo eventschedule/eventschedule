@@ -9790,7 +9790,7 @@ return [
     'dates_pill' => 'Datums',
     'videos_lead' => 'Vind een YouTube-video voor elke artiest op je komende evenementen. Een opgeslagen video speelt op de pagina van de artiest en op elke evenementpagina waarop die staat.',
     'videos_load_failed' => 'De lijst kon niet worden geladen.',
-    'videos_all_done' => 'Elke artiest op je komende evenementen heeft een video.',
+    'videos_all_done' => 'Geen artiest op je komende evenementen wacht op een video.',
     'videos_search_label' => 'Zoeken op YouTube naar',
     'videos_skipped_help' => 'Overgeslagen artiesten worden niet opnieuw aangeboden tot je ze terugzet.',
     'videos_offer_again' => 'Opnieuw aanbieden',

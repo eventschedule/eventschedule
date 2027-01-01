@@ -9789,7 +9789,7 @@ return [
     'dates_pill' => 'Kuupäevad',
     'videos_lead' => 'Leia oma tulevate ürituste igale esinejale YouTube\'i video. Salvestatud video mängib esineja lehel ja igal ürituse lehel, kus ta on kirjas.',
     'videos_load_failed' => 'Nimekirja ei õnnestunud laadida.',
-    'videos_all_done' => 'Igal tulevate ürituste esinejal on video.',
+    'videos_all_done' => 'Ükski tulevate ürituste esineja ei oota videot.',
     'videos_search_label' => 'Otsi YouTube\'ist',
     'videos_skipped_help' => 'Vahele jäetud esinejaid ei pakuta uuesti enne, kui sa nad tagasi tood.',
     'videos_offer_again' => 'Paku uuesti',

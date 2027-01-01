@@ -9793,7 +9793,7 @@ return [
     'dates_pill' => 'Dates',
     'videos_lead' => 'Trouvez une vidéo YouTube pour chaque artiste de vos prochains événements. La vidéo enregistrée est lue sur la page de l\'artiste et sur chaque page d\'événement qui le mentionne.',
     'videos_load_failed' => 'La liste n\'a pas pu être chargée.',
-    'videos_all_done' => 'Chaque artiste de vos prochains événements a une vidéo.',
+    'videos_all_done' => 'Aucun artiste de vos prochains événements n\'attend de vidéo.',
     'videos_search_label' => 'Rechercher sur YouTube',
     'videos_skipped_help' => 'Les artistes ignorés ne sont plus proposés tant que vous ne les rétablissez pas.',
     'videos_offer_again' => 'Proposer à nouveau',
