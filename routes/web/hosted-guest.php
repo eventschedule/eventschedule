@@ -168,13 +168,13 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
         Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
         Route::post('/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
-        Route::post('/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
+        Route::post('/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware(['throttle:20,1', 'page_language']);
         // Allocated seating, guest side. The hold token lives in the SESSION, never in the
         // payload, so one visitor cannot claim another's held seats by replaying a token.
         Route::get('/seating/state', [SeatingPickerController::class, 'state'])->name('seating.state')->middleware('throttle:120,1');
         Route::post('/seating/hold', [SeatingPickerController::class, 'hold'])->name('seating.hold')->middleware('throttle:60,1');
-        Route::post('/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
-        Route::post('/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
+        Route::post('/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware(['throttle:10,1,checkout', 'page_language']);
+        Route::post('/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware(['throttle:10,1,rsvp', 'page_language']);
         Route::post('/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware('throttle:10,1');
         // The four sale-return routes below look a sale up by its encoded id, which is not secret
         // (and a legacy id is enumerable), so each is throttled. Prefixed: an unprefixed throttle
@@ -189,7 +189,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/gift-cards/cancel/{gift_card_id}', [GiftCardController::class, 'cancel'])->name('gift_card.cancel')->middleware('throttle:100,1');
         Route::get('/gift-cards/payment/success/{gift_card_id}', [GiftCardController::class, 'paymentUrlSuccess'])->name('gift_card.payment_url.success')->middleware('throttle:100,1');
         Route::get('/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');
-        Route::post('/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware('throttle:20,1');
+        Route::post('/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware(['throttle:20,1', 'page_language']);
         // iCal download for Apple Calendar
         Route::get('/{slug}/{id}/ical', [FeedController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
         Route::get('/{slug}/{id}/{date}/ical', [FeedController::class, 'downloadIcal'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);

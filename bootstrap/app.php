@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\RoleSubscriberController;
+use App\Http\Middleware\AnswerInPageLanguage;
 use App\Http\Middleware\CacheableMarketingResponse;
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Http\Middleware\DemoAutoLogin;
@@ -197,6 +198,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle' => ThrottleRequests::class,
             'app_subdomain' => RedirectToAppSubdomain::class,
             'active_day' => RecordActiveDay::class,
+            'page_language' => AnswerInPageLanguage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

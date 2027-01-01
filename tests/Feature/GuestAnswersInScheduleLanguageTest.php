@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use App\Models\TicketWaitlist;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -73,5 +74,37 @@ class GuestAnswersInScheduleLanguageTest extends TestCase
 
         $this->get(route('appointments.book_type', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug, 'lang' => 'en']))
             ->assertOk()->assertSee('<html lang="en" dir="ltr"', false);
+    }
+
+    /**
+     * Checkout, a sign-up and the two codes: refused in English on a page that is all in Hebrew.
+     * The app's own sentences only: the framework's ("The name field must...") have no translation.
+     */
+    public function test_a_refused_order_and_a_refused_code_are_answered_in_the_pages_language(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'talent', ['language_code' => 'he', 'translation_language_code' => 'fr']);
+        $event = $this->createEvent($role, ['tickets_enabled' => true]);
+        $ticket = $this->createTicket($event, ['price' => 10, 'quantity' => 1]);
+        $signUp = $this->createEvent($role, ['rsvp_enabled' => true, 'rsvp_limit' => 1]);
+        $date = Carbon::parse($signUp->starts_at)->format('Y-m-d');
+        $signUp->forceFill(['rsvp_sold' => [$date => 1]])->save();
+
+        $send = fn (string $method, string $route, Event $for, array $body) => $this->{$method}(
+            route($route, ['subdomain' => $role->subdomain]),
+            $body + ['event_id' => UrlUtils::encodeId($for->id), 'event_date' => $date, 'name' => 'Maya', 'email' => 'maya@guests.dev'],
+        );
+
+        // No usable `lang` is the schedule's own; its translation is taken; a third language is not.
+        foreach ([['he', 'he'], [null, 'he'], ['fr', 'fr'], ['de', 'he']] as [$lang, $language]) {
+            $says = fn (string $key) => __('messages.'.$key, [], $language);
+            $code = ['lang' => $lang, 'code' => 'NOPE', 'tickets' => [UrlUtils::encodeId($ticket->id) => 1]];
+
+            $this->assertSame($says('promo_code_invalid'), $send('postJson', 'promo_code.validate', $event, $code)->assertOk()->json('message'));
+            $this->assertSame($says('gift_card_invalid'), $send('postJson', 'gift_card.validate', $event, $code)->assertOk()->json('message'));
+
+            $send('post', 'event.checkout', $event, ['lang' => $lang, 'tickets' => [UrlUtils::encodeId($ticket->id) => 3]])
+                ->assertSessionHas('error', $says('tickets_not_available'));
+            $send('post', 'event.rsvp', $signUp, ['lang' => $lang])->assertSessionHas('error', $says('rsvp_full'));
+        }
     }
 }

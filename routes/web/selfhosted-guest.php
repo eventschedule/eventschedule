@@ -102,13 +102,13 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::post('/{subdomain}/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
     Route::post('/{subdomain}/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
     Route::post('/{subdomain}/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
-    Route::post('/{subdomain}/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
+    Route::post('/{subdomain}/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware(['throttle:20,1', 'page_language']);
     // Allocated seating, guest side. Mirrors the subdomain block above - the guest routes are
     // registered twice, once per routing mode, and only the path-based copy exists on selfhost.
     Route::get('/{subdomain}/seating/state', [SeatingPickerController::class, 'state'])->name('seating.state')->middleware('throttle:120,1');
     Route::post('/{subdomain}/seating/hold', [SeatingPickerController::class, 'hold'])->name('seating.hold')->middleware('throttle:60,1');
-    Route::post('/{subdomain}/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
-    Route::post('/{subdomain}/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
+    Route::post('/{subdomain}/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware(['throttle:10,1,checkout', 'page_language']);
+    Route::post('/{subdomain}/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware(['throttle:10,1,rsvp', 'page_language']);
     Route::post('/{subdomain}/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware('throttle:10,1');
     // Selfhost twins of the throttled sale-return routes. See the hosted block.
     Route::get('/{subdomain}/checkout/success/{sale_id}', [TicketCheckoutController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
@@ -121,7 +121,7 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}/gift-cards/cancel/{gift_card_id}', [GiftCardController::class, 'cancel'])->name('gift_card.cancel')->middleware('throttle:100,1');
     Route::get('/{subdomain}/gift-cards/payment/success/{gift_card_id}', [GiftCardController::class, 'paymentUrlSuccess'])->name('gift_card.payment_url.success')->middleware('throttle:100,1');
     Route::get('/{subdomain}/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');
-    Route::post('/{subdomain}/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware('throttle:20,1');
+    Route::post('/{subdomain}/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware(['throttle:20,1', 'page_language']);
     Route::get('/{subdomain}', [RoleGuestController::class, 'viewGuest'])->name('role.view_guest');
 
     // iCal download for Apple Calendar
