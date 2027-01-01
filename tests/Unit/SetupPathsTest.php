@@ -104,6 +104,41 @@ class SetupPathsTest extends TestCase
         return SetupPaths::page($this->base, $language, $environment);
     }
 
+    public function test_it_says_what_to_set_in_a_panel_and_what_to_run_on_a_server(): void
+    {
+        $en = require dirname(__DIR__, 2).'/resources/lang/en/messages.php';
+
+        rmdir($this->base.'/storage/framework/sessions');
+        chmod($this->base.'/storage/logs', 0555);
+        $page = (string) $this->page();
+        $this->assertStringContainsString($en['setup_paths_panel'], html_entity_decode($page, ENT_QUOTES));
+        $this->assertStringContainsString('<a class="reload" href="">'.$en['reload'].'</a>', $page);
+        // Only what is closed, and the .env is not spoken of while it is open.
+        $this->assertStringNotContainsString('644', $page);
+        $this->assertMatchesRegularExpression('~<pre dir="ltr">sudo mkdir -p storage/framework/sessions &amp;&amp; sudo chown -R [\\w.-]+ storage/framework/sessions storage/logs</pre>~', $page);
+
+        // One file, given a file's numbers.
+        mkdir($this->base.'/storage/framework/sessions');
+        chmod($this->base.'/storage/logs', 0755);
+        chmod($this->base.'/.env', 0444);
+        $page = (string) $this->page();
+        $this->assertStringContainsString('644', $page);
+        $this->assertStringNotContainsString('755', $page);
+        $this->assertMatchesRegularExpression('~<pre dir="ltr">sudo chown -R [\\w.-]+ \\.env</pre>~', $page);
+    }
+
+    public function test_a_countrys_own_file_is_filled_from_its_languages(): void
+    {
+        chmod($this->base.'/storage/logs', 0555);
+        $pt = require dirname(__DIR__, 2).'/resources/lang/pt/messages.php';
+        $own = require dirname(__DIR__, 2).'/resources/lang/pt-PT/messages.php';
+        $page = html_entity_decode((string) $this->page('pt-PT'), ENT_QUOTES);
+
+        foreach (['setup_paths_then', 'setup_paths_more', 'reload'] as $key) {
+            $this->assertStringContainsString($own[$key] ?? $pt[$key], $page);
+        }
+    }
+
     /** @return list<string> */
     private function paths(string $page): array
     {

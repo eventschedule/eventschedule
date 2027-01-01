@@ -40,6 +40,7 @@ final class SelfhostSignup
             'language' => $language,
             'connectsDatabase' => $this->connectsDatabase,
             'urls' => [
+                'login' => route('login'),
                 'test' => route('app.test_database', $lang),
                 'migrate' => route('sign_up.migrate', $lang),
             ],
@@ -48,8 +49,10 @@ final class SelfhostSignup
                 'creating' => __('messages.setup_creating_account'),
                 'expired' => __('messages.signup_page_expired'),
                 'failed' => __('messages.setup_migration_failed'),
+                'hasAccount' => __('messages.setup_email_has_account'),
                 'interrupted' => __('messages.setup_migration_interrupted', ['button' => __('messages.setup_create_site')]),
                 'notTested' => __('messages.setup_db_no_answer'),
+                'taken' => __('messages.email_already_registered'),
                 'tooMany' => __('messages.too_many_attempts'),
                 'wrong' => __('messages.something_went_wrong'),
             ],

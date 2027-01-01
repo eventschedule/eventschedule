@@ -2117,7 +2117,7 @@ onBeforeUnmount(() => {
 
 .sg-hide {
   font-size: 13px;
-  color: rgb(var(--ap-ink-3));
+  color: rgb(var(--ap-ink-2));
   transition: color 200ms ease;
 }
 

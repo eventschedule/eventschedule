@@ -6,6 +6,7 @@ use App\Mail\WaitlistNotification;
 use App\Models\Event;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
+use App\Services\Mail\InstallMail;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Ticketing\EventSelling;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -58,6 +59,14 @@ class NotifyWaitlist implements ShouldQueue
             }
         }
 
+        $role = $event->getRoleWithEmailSettings();
+
+        // Nobody can be told, so nobody is offered a place that runs out a day later and costs them
+        // theirs in the line. They wait on, as the page they joined from told them.
+        if (! InstallMail::sends() && ! OneSignalService::isEnabled($role)) {
+            return;
+        }
+
         // Find the oldest waiting entry and atomically mark as notified
         $entry = DB::transaction(function () {
             $entry = TicketWaitlist::where('event_id', $this->eventId)
@@ -83,8 +92,6 @@ class NotifyWaitlist implements ShouldQueue
         if (! $entry) {
             return;
         }
-
-        $role = $event->getRoleWithEmailSettings();
 
         $mailable = new WaitlistNotification($entry, $event, $role);
 

@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Actions\Newsletters\NewsletterRefused;
+use App\Jobs\NotifyWaitlist;
 use App\Jobs\ProcessScheduledNewsletters;
 use App\Models\AuditLog;
 use App\Models\EventInterest;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
 use App\Services\Accounts\StubAccountUtils;
@@ -311,6 +313,67 @@ class NoMailInstallTest extends TestCase
     // --------------------------------------------------------------------------------------------
 
     /** @return array{0: User, 1: Role} */
+    public function test_the_newsletter_builder_saves_and_does_not_offer_to_send(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $open = fn () => $this->actingAs($owner)->get(route('newsletter.create', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk();
+
+        $open()->assertSee('"mailSends":false');
+        config(['mail.default' => 'array']);
+        $open()->assertSee('"mailSends":true');
+    }
+
+    public function test_the_followers_tab_gives_no_way_to_a_form_that_is_closed(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $tab = fn () => $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'followers']))->assertOk();
+
+        $tab()->assertDontSee('id="subscribe-share-url"', false)->assertDontSee('js-open-subscribe-embed"', false)
+            ->assertSee(__('messages.qr_code'));
+        config(['mail.default' => 'array']);
+        $tab()->assertSee('id="subscribe-share-url"', false)->assertSee('js-open-subscribe-embed"', false);
+    }
+
+    public function test_the_phones_list_of_tabs_names_the_followers_tab_it_leaves_out(): void
+    {
+        [$owner, $role] = $this->schedule();
+        config(['app.is_testing' => false]);
+
+        $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'followers']))->assertOk()
+            ->assertSee('selected disabled>'.__('messages.followers').'<', false);
+    }
+
+    public function test_a_guest_who_asked_for_an_appointment_is_sent_back_to_the_page_for_the_answer(): void
+    {
+        [, $role] = $this->schedule(['name' => 'Harbor Lane']);
+        $type = $this->createAppointmentType($role);
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'appointment_type_id' => $type->id]);
+        $event->roles()->updateExistingPivot($role->id, ['is_accepted' => null]);
+        $sale = $this->createSale($event, $role);
+        $page = fn () => $this->get(route('appointments.manage', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret], false))->assertOk();
+
+        $page()->assertSee(__('messages.no_mail_appointment_pending', ['schedule' => 'Harbor Lane']));
+        config(['mail.default' => 'array']);
+        $page()->assertSee(__('messages.appointments_pending_note', ['schedule' => 'Harbor Lane']));
+    }
+
+    public function test_nobody_in_the_line_is_given_a_place_they_cannot_be_told_of(): void
+    {
+        [, $role] = $this->schedule();
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'tickets_enabled' => true]);
+        $this->createTicket($event, ['quantity' => 5]);
+        $date = $event->getStartDateTime(null, true)->format('Y-m-d');
+        $entry = TicketWaitlist::create(['event_id' => $event->id, 'event_date' => $date, 'subdomain' => $role->subdomain, 'name' => 'Lee', 'email' => 'lee@example.test', 'locale' => 'en', 'status' => 'waiting']);
+
+        (new NotifyWaitlist($event->id, $date))->handle();
+        $this->assertSame('waiting', $entry->fresh()->status);
+
+        // The day mail is set up the line moves on, with the same person at its head.
+        config(['mail.default' => 'array']);
+        (new NotifyWaitlist($event->id, $date))->handle();
+        $this->assertSame('notified', $entry->fresh()->status);
+    }
+
     private function schedule(array $attrs = []): array
     {
         $owner = $this->createOwner()->fresh();

@@ -82,7 +82,7 @@
             <form method="POST" action="{{ route('role.transfer.cancel', ['subdomain' => $role->subdomain]) }}" class="inline"
                 data-confirm="{{ __('messages.are_you_sure') }}">
                 @csrf
-                <button type="submit" class="event-link is-danger">{{ __('messages.cancel') }}</button>
+                <button type="submit" class="event-link is-danger">{{ __('messages.withdraw') }}</button>
             </form>
         </div>
     </div>

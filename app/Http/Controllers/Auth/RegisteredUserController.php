@@ -78,9 +78,7 @@ class RegisteredUserController extends Controller
 
         restore_pending_action();
 
-        if (request()->has('lang') && is_valid_language_code(request('lang'))) {
-            \App::setLocale(request('lang'));
-        }
+        $this->speakThePagesLanguage();
 
         $smsPhone = null;
         $smsToken = session('sms_token');
@@ -469,6 +467,8 @@ class RegisteredUserController extends Controller
             ]);
         }
 
+        $this->speakThePagesLanguage();
+
         if (selfhost_needs_setup()) {
             $this->setUpInstall($request);
         }
@@ -773,5 +773,13 @@ class RegisteredUserController extends Controller
         }
 
         return redirect($url);
+    }
+
+    /** The language of the sign-up page's address, which its answers are read in too. */
+    private function speakThePagesLanguage(): void
+    {
+        if (is_valid_language_code(request()->query('lang'))) {
+            app()->setLocale(request()->query('lang'));
+        }
     }
 }

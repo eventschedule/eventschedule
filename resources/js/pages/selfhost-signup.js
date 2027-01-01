@@ -159,6 +159,7 @@ function refuseDatabase(answer) {
     // The first of them gets the cursor.
     const asks = { login: ['database_password', 'database_username'], server: ['database_host', 'database_port'] }[answer.reason] || ['database_name'];
 
+    databaseStep.classList.add('is-told');
     say(byId('database-error'), answer.error, answer.title);
     byId('use-anyway').hidden = ! answer.can_continue;
     if (! answer.reason || answer.reason === 'other') return;
@@ -189,6 +190,7 @@ function openAccountStep() {
 function createAccount() {
     busy = true;
     say(byId('setup-error'), '');
+    offerLogIn(false);
     clearFieldErrors();
     if (building) {
         showProgress(migrated ? 1 : 0, 1);
@@ -310,7 +312,10 @@ function failAccount(reason) {
     }
 
     goTo(2);
-    say(byId('setup-error'), firstOf(reason));
+    // Somebody who has an account already is on the wrong page: the way to the right one, with the address.
+    const taken = firstOf({ email: reason.email }) === config.t.taken;
+    say(byId('setup-error'), taken ? config.t.hasAccount : firstOf(reason));
+    offerLogIn(taken);
     Object.keys(reason).forEach((name) => {
         const input = accountStep.querySelector('[name="' + CSS.escape(name) + '"]:not([type="hidden"])');
         if (input) markWrong(input, 'setup-error');
@@ -321,6 +326,11 @@ function failAccount(reason) {
     } else {
         focusTitle(accountStep);
     }
+}
+
+function offerLogIn(offered) {
+    byId('setup-log-in').hidden = ! offered;
+    if (offered) byId('setup-log-in').href = config.urls.login + '?email=' + encodeURIComponent(byId('email').value);
 }
 
 function firstOf(errors) {

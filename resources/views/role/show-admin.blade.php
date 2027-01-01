@@ -425,7 +425,7 @@
             {{-- A page reached by its address that this schedule's tabs do not list (a viewer on
                  Templates): without this the dropdown claimed to be on Schedule, and choosing
                  Schedule did nothing. --}}
-            <option value="" selected disabled>{{ __('messages.select_a_tab') }}</option>
+            <option value="" selected disabled>{{ $tab === 'followers' ? __('messages.followers') : __('messages.select_a_tab') }}</option>
             @endif
             @foreach ($adminTabs as $tabKey => $adminTab)
             <option value="{{ route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => $tabKey] + ($adminTab['params'] ?? [])) }}" {{ $tab == $tabKey ? 'selected' : '' }}>

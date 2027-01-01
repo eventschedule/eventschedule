@@ -36,7 +36,7 @@
         <span class="your-site-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12.5l4 4 8-9" /></svg></span>
         <span class="your-site-name">
             @if ($row['key'] === 'address')
-            {!! __('messages.your_site_address_done', ['address' => $ltr($row['address'])]) !!}
+            {!! __($row['inside'] ? 'messages.your_site_address_inside' : 'messages.your_site_address_done', ['address' => $ltr($row['address'])]) !!}
             @else
             {{ __('messages.your_site_'.$row['key']) }}
             @endif
@@ -59,7 +59,8 @@
         </summary>
         <div class="your-site-body">
             @if ($row['key'] === 'address')
-            <p>{!! str_replace('.env', $ltr('.env'), __('messages.your_site_address_'.$row['problem'], ['seen' => $ltr($row['seen']), 'address' => $ltr($row['address'])])) !!}</p>
+            @php($where = str_replace('docker-compose.yml', '<bdi dir="ltr" class="whitespace-nowrap">docker-compose.yml</bdi>', __($row['container'] ? 'messages.your_site_env_compose' : 'messages.your_site_env_app')))
+            <p>{!! strtr(__('messages.your_site_address_'.$row['problem']), ['.env' => $ltr('.env'), ':seen' => $ltr($row['seen']), ':address' => $ltr($row['address']), ':where' => $where]) !!}</p>
             <x-copy-link id="your-site-address" quiet :value="$row['line']" label="APP_URL" :copy="__('messages.copy')" />
             @if ($row['then'])
             <p>{{ __('messages.your_site_then_run') }}</p>

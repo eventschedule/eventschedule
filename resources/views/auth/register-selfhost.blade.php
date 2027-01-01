@@ -58,7 +58,7 @@
             @endif
 
             <div id="setup-error" role="alert" class="setup-alert" @unless ($errors->any()) hidden @endunless>
-                <p data-text>{{ $errors->first() }}</p>
+                <p><span data-text>{{ $errors->first() }}</span> <a id="setup-log-in" href="{{ route('login') }}" hidden>{{ __('messages.log_in') }}</a></p>
             </div>
 
             @if (! empty($smsPhone))
@@ -77,8 +77,9 @@
 
             <div class="mt-5">
                 <x-input-label for="email" :value="__('messages.email')" />
-                <x-text-input id="email" class="block w-full" type="email" name="email" required autocomplete="email" autocapitalize="off" spellcheck="false"
+                <x-text-input id="email" class="block w-full" type="email" name="email" required autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="email-help"
                     :value="old('email', base64_decode(is_string(request()->email) ? request()->email : ''))" />
+                <p id="email-help" class="mt-2 text-sm">{{ __('messages.setup_email_help') }}</p>
                 <x-input-error :messages="$errors->get('email')" class="mt-2" />
             </div>
 

@@ -82,16 +82,38 @@ final class SetupPaths
         return $taken;
     }
 
+    /**
+     * What gives the closed paths to the user this page runs as, which is the web server's, and makes
+     * the ones an unpacking left out.
+     *
+     * @param  list<string>  $closed
+     */
+    private static function command(array $closed, string $base): string
+    {
+        $user = function_exists('posix_getpwuid') && function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? '') : '';
+        $missing = array_filter($closed, fn (string $path) => $path !== '.env' && ! is_dir($base.'/'.$path));
+
+        return ($missing === [] ? '' : 'sudo mkdir -p '.implode(' ', $missing).' && ')
+            .'sudo chown -R '.(preg_match('/^[\w.-]+$/', $user) ? $user : 'www-data').' '.implode(' ', $closed);
+    }
+
     /** @param  list<string>  $closed */
     private static function draw(array $closed, string $base, string $language): string
     {
         $file = $base.'/resources/lang/'.$language.'/messages.php';
         $words = preg_match('/^[a-z]{2}(-[A-Z]{2})?$/', $language) && is_file($file) ? require $file : [];
-        $words += require $base.'/resources/lang/en/messages.php';
+        // A country's own file (pt-PT) holds only what differs from its language's.
+        foreach ([substr($language, 0, 2), 'en'] as $fallback) {
+            $file = $base.'/resources/lang/'.$fallback.'/messages.php';
+            $words += preg_match('/^[a-z]{2}$/', $fallback) && is_file($file) ? require $file : [];
+        }
 
         $e = fn (string $text) => htmlspecialchars($text, ENT_QUOTES);
         $paths = implode('', array_map(fn (string $path) => '<li><code dir="ltr">'.$e($path).'</code></li>', $closed));
         $direction = in_array($language, ['ar', 'he'], true) ? 'rtl' : 'ltr';
+        // A folder is opened with its own numbers and a file with others.
+        $panel = ($closed === ['.env'] ? '' : $e($words['setup_paths_panel']).' ')
+            .(in_array('.env', $closed, true) ? str_replace('.env', '<bdi dir="ltr">.env</bdi>', $e($words['setup_paths_panel_env'])) : '');
 
         return <<<HTML
             <!DOCTYPE html>
@@ -110,17 +132,30 @@ final class SetupPaths
                     li { padding: .5rem .75rem; border: 1px solid #d9dee7; border-radius: .5rem; overflow-wrap: anywhere; }
                     li + li { margin-top: .375rem; }
                     code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
-                    a { display: inline-block; margin-top: 1rem; color: #1a44c2; }
-                    @media (prefers-color-scheme: dark) { body { background: #14161a; color: #f1f3f7; } main { background: #1e2128; } li { border-color: #3a404c; } a { color: #8fb0ff; } }
+                    p + p, pre + p { margin-top: 1rem; }
+                    pre { margin-top: .5rem; padding: .625rem .75rem; border-radius: .5rem; background: #f4f5f8; font: .875rem/1.5 ui-monospace, Menlo, Consolas, monospace; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+                    .name { margin-bottom: 1rem; font-size: .9375rem; font-weight: 600; }
+                    .go { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-top: 1.25rem; }
+                    a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #1a44c2; }
+                    a.reload { padding: 0 1.25rem; border-radius: .625rem; background: #2456e6; color: #fff; font-weight: 600; text-decoration: none; }
+                    a:focus-visible { outline: 3px solid #7fa2f7; outline-offset: 2px; }
+                    @media (prefers-color-scheme: dark) { body { background: #14161a; color: #f1f3f7; } main { background: #1e2128; } pre { background: #14161a; } li { border-color: #3a404c; } a { color: #8fb0ff; } }
                 </style>
             </head>
             <body>
                 <main>
+                    <p class="name">Event Schedule</p>
                     <h1>{$e($words['setup_paths_title'])}</h1>
                     <p>{$e($words['setup_paths_text'])}</p>
                     <ul>{$paths}</ul>
-                    <p>{$e($words['setup_paths_fix'])}</p>
-                    <a href="https://eventschedule.com/docs/selfhost/installation#permissions">{$e($words['setup_guide_link'])}</a>
+                    <p>{$panel}</p>
+                    <p>{$e($words['setup_paths_server'])}</p>
+                    <pre dir="ltr">{$e(self::command($closed, $base))}</pre>
+                    <p>{$e($words['setup_paths_then'])}</p>
+                    <p class="go">
+                        <a class="reload" href="">{$e($words['reload'])}</a>
+                        <a href="https://eventschedule.com/docs/selfhost/installation#permissions">{$e($words['setup_paths_more'])}</a>
+                    </p>
                 </main>
             </body>
             </html>

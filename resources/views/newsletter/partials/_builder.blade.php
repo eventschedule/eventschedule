@@ -127,6 +127,8 @@ $builderProps = [
     'everyoneLabel' => $isAdmin ? __('messages.all_platform_users') : __('messages.newsletter_audience_everyone', ['name' => $role->name]),
     'abTest' => $abTestData,
     'scheduledAt' => $scheduledAtLocal,
+    // No mail leaves the install: what is written is kept, and nothing offers to send it.
+    'mailSends' => \App\Services\Mail\InstallMail::sends(),
     'repeat' => $isRepeating ? $newsletter->repeatEvery() : '',
     'canRepeat' => $canRepeat,
     'scheduleTimezone' => $scheduleZone,
@@ -144,6 +146,7 @@ $builderProps = [
         'add_block' => __('messages.add_block'),
         'blocks' => __('messages.blocks'),
         'row_add' => __('messages.add'),
+        'no_mail_draft' => __('messages.no_mail_newsletter_draft'),
         'add_subject_to_send' => __('messages.add_subject_to_send'),
         'row_edit' => __('messages.edit'),
         'row_hide' => __('messages.row_action_hide'),

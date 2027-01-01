@@ -103,7 +103,7 @@ class YourSiteCardTest extends TestCase
         // No certificate is to be had on somebody's own network.
         foreach (['http://192.168.1.20:8080', 'http://nas.local', 'http://localhost'] as $inside) {
             config(['app.url' => $inside]);
-            $this->assertTrue($row($inside)['done'], $inside);
+            $this->assertTrue($row($inside)['done'] && $row($inside)['inside'], $inside);
         }
         $this->assertSame('other', $row('http://10.0.0.5')['problem']);
     }
@@ -194,7 +194,7 @@ class YourSiteCardTest extends TestCase
     public function test_the_docker_image_is_given_no_cron_line(): void
     {
         $html = view('home._your-site', ['yourSite' => ['done' => 2, 'open' => 'tasks', 'rows' => [
-            ['key' => 'address', 'done' => true, 'address' => 'events.example.org'],
+            ['key' => 'address', 'done' => true, 'inside' => false, 'address' => 'events.example.org'],
             ['key' => 'email', 'done' => true],
             ['key' => 'tasks', 'done' => false, 'last' => null, 'container' => true, 'line' => ServerCommands::containerLog(), 'command' => ServerCommands::cronCommand(), 'runs_as' => 'www-data'],
         ]]])->render();

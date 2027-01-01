@@ -109,7 +109,7 @@
             @switch($state)
                 @case('pending')
                     <h1 tabindex="-1" class="gk-title">{{ __('messages.appointments_request_sent') }}</h1>
-                    <p class="gk-p-manage-say">{{ __('messages.appointments_pending_note', ['schedule' => $role?->name ?? '']) }}</p>
+                    <p class="gk-p-manage-say">{{ __(\App\Services\Mail\InstallMail::sends() ? 'messages.appointments_pending_note' : 'messages.no_mail_appointment_pending', ['schedule' => $role?->name ?? '']) }}</p>
                     @break
                 @case('awaiting_payment')
                     {{-- Back from the payment page without paying (PaymentGatewayDriver::handleCancel(),

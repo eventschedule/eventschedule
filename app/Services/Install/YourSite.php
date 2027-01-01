@@ -14,8 +14,9 @@ use App\Services\Scheduler\SchedulerHealth;
  * install itself that nobody else tells them, each ticked from what is so and never by hand. Its
  * address is the one the browser shows, over https; it can send email; its scheduled tasks run.
  *
- * It is gone once all three are done, or for an admin who hides it (and can take that back from the
- * line that stands in its place once). "I do not need email" is an answer for the whole site. Both are kept in one Setting, as the other dashboard cards' are.
+ * It is gone once all three are done, or for an admin who hides it, who can take that back from the
+ * line that stands in its place once. "I do not need email" is an answer for the whole site. Both
+ * are kept in one Setting, as the other dashboard cards' are.
  */
 final class YourSite
 {
@@ -117,7 +118,7 @@ final class YourSite
 
         return [
             'key' => 'address', 'done' => $problem === null, 'problem' => $problem, 'address' => $shown,
-            'seen' => $host.$path,
+            'seen' => $host.$path, 'inside' => self::isInternal($ourHost), 'container' => ServerCommands::inContainer(),
             'line' => match ($problem) {
                 'other' => 'APP_URL='.($scheme === 'https' ? 'https' : 'http').'://'.$host.$path,
                 'scheme', 'http' => 'APP_URL=https://'.$shown,

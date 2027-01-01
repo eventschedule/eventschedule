@@ -835,6 +835,12 @@ input[type="search"], textarea, select {
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
+/* A password stays clear of its eye (x-password-input), which stands at the PAGE's end: the field
+   is dir="auto", so its dots begin at the left on a right-to-left page too. Said over the padding
+   the layouts give every field, or the eye covered the dots. */
+html[dir="ltr"] input[data-password-field] { padding-right: 3rem !important; }
+html[dir="rtl"] input[data-password-field] { padding-left: 3rem !important; }
+
 /* Toggle track depth */
 .peer ~ div:first-of-type {
     box-shadow: var(--ap-inset-track);

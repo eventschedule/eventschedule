@@ -831,6 +831,7 @@
                     <span v-else-if="saving">{{ t.saving }}</span>
                     <span v-else-if="dirty" class="event-save-strong">{{ t.unsaved_changes }}</span>
                     <span v-else-if="justSaved">{{ t.saved }}</span>
+                    <span v-else-if="!mailSends && !isTemplateMode">{{ t.no_mail_draft }}</span>
                     <span v-else-if="canSend && !isTemplateMode && !(subject || '').trim()">{{ t.add_subject_to_send }}</span>
                 </div>
                 <div class="event-save-actions">
@@ -1008,6 +1009,8 @@ const props = defineProps({
     scheduledAt: { type: String, default: '' },
     // How a repeating newsletter repeats ('week' or 'month'), '' when it does not.
     repeat: { type: String, default: '' },
+    // False on an install that sends no mail: a newsletter is kept as a draft and not offered for sending.
+    mailSends: { type: Boolean, default: true },
     // Whether this newsletter may repeat: a schedule's, not a template or an A/B variant.
     canRepeat: { type: Boolean, default: false },
     // The schedule's timezone: a repeat runs on it, and an Events block's date range is read in it.
@@ -1065,7 +1068,7 @@ const newsletterState = reactive({
 });
 const routes = reactive({ ...props.routes });
 
-const canSend = computed(() => !props.isTemplateMode && newsletterState.canSend);
+const canSend = computed(() => !props.isTemplateMode && props.mailSends && newsletterState.canSend);
 const abPending = computed(() => !!(props.abTest && props.abTest.pending));
 
 // ── Saving ────────────────────────────────────────────────────────────

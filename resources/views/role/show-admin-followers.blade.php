@@ -26,14 +26,18 @@
     <h3>{{ __('messages.no_followers') }}</h3>
     <p>{{ __('messages.share_your_event_schedule_link') }}</p>
     <div class="page-actions">
+        @if (\App\Services\Mail\InstallMail::sends())
         <x-secondary-link href="{{ route('role.view_guest', ['subdomain' => $role->subdomain, 'embed' => 'true', 'form' => 'subscribe']) }}"
             class="js-open-subscribe-embed">
             {{ __('messages.embed_subscribe_form') }}
         </x-secondary-link>
+        @endif
         <x-secondary-link href="{{ route('role.qr_code', ['subdomain' => $role->subdomain]) }}">
             {{ __('messages.qr_code') }}
         </x-secondary-link>
     </div>
+    {{-- The form it opens is closed while no mail leaves the install. --}}
+    @if (\App\Services\Mail\InstallMail::sends())
     <div class="page-empty-link">
         <label for="subscribe-share-url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             {{ __('messages.audience_share_link') }}
@@ -41,6 +45,7 @@
         <x-copy-link id="subscribe-share-url" :value="$subscribeShareUrl" />
         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.audience_share_link_help') }}</p>
     </div>
+    @endif
 </div>
 
 <div class="mt-4">
@@ -80,12 +85,14 @@
         </div>
     </div>
     <div class="page-actions">
+        @if (\App\Services\Mail\InstallMail::sends())
         {{-- Opens the Embed dialog (included by role/show-admin) on its signup-form widget. A real
              href for no-JS and middle-click: the guest form itself. --}}
         <x-secondary-link href="{{ route('role.view_guest', ['subdomain' => $role->subdomain, 'embed' => 'true', 'form' => 'subscribe']) }}"
             class="js-open-subscribe-embed">
             {{ __('messages.embed_subscribe_form') }}
         </x-secondary-link>
+        @endif
         <x-secondary-link href="{{ route('role.qr_code', ['subdomain' => $role->subdomain]) }}">
             {{ __('messages.qr_code') }}
         </x-secondary-link>

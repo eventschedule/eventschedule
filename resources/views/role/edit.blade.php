@@ -3577,7 +3577,7 @@
                                 <x-toggle name="show_event_interest"
                                     label="{{ __('messages.show_event_interest') }}"
                                     checked="{{ old('show_event_interest', $role->show_event_interest) }}"
-                                    help="{{ __('messages.show_event_interest_help') }}" />
+                                    help="{{ __('messages.show_event_interest_help').(\App\Services\Mail\InstallMail::sends() ? '' : ' '.__('messages.no_mail_interest')) }}" />
                                 <x-input-error class="mt-2" :messages="$errors->get('show_event_interest')" />
                             </div>
                         <p class="event-hint" id="mailing-list-note" data-on="{{ __('messages.mailing_list_note_on') }}" data-off="{{ __('messages.mailing_list_note_off') }}">

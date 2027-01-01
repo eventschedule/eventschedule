@@ -111,6 +111,23 @@ class SelfhostSignupPageTest extends TestCase
     }
 
     /** Google and Facebook cannot be reached before the install has a database: the wizard is all there is. */
+    public function test_somebody_who_has_an_account_is_shown_the_way_to_log_in(): void
+    {
+        $page = $this->get('/sign_up')->assertOk();
+
+        $page->assertSee('id="setup-log-in"', false)->assertSee(__('messages.setup_email_help'));
+        $page->assertSee('"taken":'.json_encode(__('messages.email_already_registered')), false);
+    }
+
+    public function test_a_refused_account_is_answered_in_the_language_of_the_page(): void
+    {
+        User::factory()->create(['email' => 'sam@example.test']);
+
+        $this->postJson('/sign_up?lang=he', ['name' => 'Sam', 'email' => 'sam@example.test', 'password' => 'a-long-pass-9', 'terms' => 'on'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.email.0', trans('messages.email_already_registered', [], 'he'));
+    }
+
     public function test_social_sign_up_is_offered_once_there_is_a_database(): void
     {
         config(['services.google.client_id' => 'id', 'app.allow_registration' => true]);
