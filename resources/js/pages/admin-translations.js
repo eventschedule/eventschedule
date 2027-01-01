@@ -234,7 +234,8 @@ const AdminTranslationsConfig = window.AdminTranslationsConfig;
                     },
                     rowsFor(row) {
                         var value = this.draftValue(row) || row.shipped || row.en || '';
-                        return value.length > 90 || value.indexOf('\n') !== -1 ? 3 : 1;
+                        // One line holds about 40 letters; the shipped text in an empty box is read too.
+                        return value.length > 90 || value.indexOf('\n') !== -1 ? 3 : (value.length > 40 ? 2 : 1);
                     },
                     warningText(key) {
                         var warning = this.warnings[key];

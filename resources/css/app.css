@@ -326,7 +326,7 @@ html[data-theme="midnight"] {
     --ap-border-strong: 52 57 74;
     --ap-ink: 236 238 242;
     --ap-ink-2: 183 188 200;
-    --ap-ink-3: 122 126 136;
+    --ap-ink-3: 134 138 148; /* 4.5:1 on a card, its lightest ground */
     --ap-ink-4: 79 83 92;
     --ap-rail: 6 8 16;
     --ap-rail-ink: 230 232 237;
@@ -342,7 +342,7 @@ html[data-theme="midnight"] {
     --ap-card-to: 24 27 33;
     --ap-gray-50: 243 244 247;
     --ap-gray-200: 212 216 223;
-    --ap-gray-500: 96 100 110;
+    --ap-gray-500: 121 125 135; /* placeholders: 4.5:1 in a field */
 }
 
 /* Dark · Carbon - OLED-friendly true black (design_tokens.dart:324) */
