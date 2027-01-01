@@ -44,7 +44,7 @@ class NotifyPollOptionChanges extends Command
             $query->whereHas('polls', function ($pollQuery) {
                 $pollQuery->whereNotNull('pending_options');
             });
-        })->get();
+        })->with('user')->get();
 
         $notifiedCount = 0;
 

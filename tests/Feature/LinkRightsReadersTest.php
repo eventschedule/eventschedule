@@ -3,13 +3,16 @@
 namespace Tests\Feature;
 
 use App\Actions\Schedules\MergeSchedule;
+use App\Console\Commands\SendActivationNudges;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\BackupJob;
 use App\Models\Event;
+use App\Models\EventPoll;
 use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Notifications\NewPollOptionsNotification;
 use App\Services\Accounts\AccountDeletionService;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\AnalyticsService;
@@ -27,6 +30,7 @@ use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
@@ -256,6 +260,24 @@ class LinkRightsReadersTest extends TestCase
         config(['app.hosted' => true]);
         Role::whereKey($this->hall->id)->update(['email_settings' => encrypt(json_encode(['host' => 'smtp.hall.test', 'port' => 587, 'username' => 'u', 'password' => 'p', 'from_address' => 'hall@gmail.com']))]);
         $this->assertSame($has ? $this->hall->id : $this->act->id, Event::find($this->event->id)->getRoleWithEmailSettings()?->id);
+    }
+
+    #[DataProvider('times')]
+    public function test_the_two_mails_about_running_an_event(string $when, bool $has): void
+    {
+        $this->at($when);
+        EventPoll::create(['event_id' => $this->event->id, 'question' => 'Encore?', 'options' => ['Yes', 'No'], 'pending_options' => [['label' => 'Maybe', 'user_id' => $this->organizer->id]], 'allow_user_options' => true, 'is_active' => true]);
+        DB::table('role_user')->where('level', 'owner')->update(['notification_settings' => json_encode(['new_poll_option' => true])]);
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
+        Notification::fake();
+
+        $this->artisan('app:notify-poll-option-changes')->assertSuccessful();
+
+        Notification::assertSentTo($this->organizer, NewPollOptionsNotification::class);
+        $has ? Notification::assertSentTo($this->person, NewPollOptionsNotification::class) : Notification::assertNotSentTo($this->person, NewPollOptionsNotification::class);
+
+        $owned = new ReflectionMethod(SendActivationNudges::class, 'ownedEvents');
+        $this->assertSame($has, Role::whereKey($this->hall->id)->whereHas('events', fn ($q) => $owned->invoke(app(SendActivationNudges::class), $q))->exists());
     }
 
     public function test_a_venue_nobody_runs_still_gives_its_name_to_the_mail(): void

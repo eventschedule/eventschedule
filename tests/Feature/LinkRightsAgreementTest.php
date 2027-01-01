@@ -103,6 +103,8 @@ class LinkRightsAgreementTest extends TestCase
     {
         $other = $this->eventAt($this->act);
         $other->roles()->attach($this->hall->id, ['is_accepted' => true]);
+        $another = $this->nobodys('The Other Act', 'talent');
+        $this->event->roles()->attach($another->id, ['is_accepted' => true]);
         $this->claimed();
         $this->assertFalse((new EventRights($this->person))->canEditEvent($this->event->fresh()));
 
@@ -110,13 +112,14 @@ class LinkRightsAgreementTest extends TestCase
             ->assertSessionHas('message', __('messages.event_access_given', ['name' => $this->hall->name]));
 
         $this->assertSame(LinkRights::AGREED, $this->mark());
+        $this->assertSame(0, $this->mark($another), 'nor was the other schedule');
         $this->assertTrue((new EventRights($this->person))->canEditEvent($this->event->fresh()));
         $this->assertTrue((new EventRights($this->person))->canViewEventData($this->event->fresh()));
         $this->assertFalse((new EventRights($this->person))->runsEvent($this->event->fresh()), 'the event is still its own people\'s to cancel and delete');
         $this->assertFalse((new EventRights($this->person))->canEditEvent($other->fresh()), 'the other event was not asked about');
         $this->assertDatabaseHas('audit_logs', ['action' => 'event.give_rights', 'model_id' => $this->event->id, 'user_id' => $this->organizer->id]);
 
-        $this->form($this->organizer)->assertOk()->assertDontSee(__('messages.event_access_give'));
+        $this->form($this->organizer)->assertOk()->assertSee('The Other Act')->assertDontSee(e(__('messages.event_access_notice', ['name' => $this->hall->getDisplayName(false)])), false);
         $this->form($this->person, $this->hall)->assertOk();
     }
 
