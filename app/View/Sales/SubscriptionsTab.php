@@ -57,7 +57,7 @@ final class SubscriptionsTab
                 'email' => $st->sale->email,
                 'ticket_type' => $st->ticket->type,
                 'limit_label' => $limitLabel,
-                'expires_at' => $st->pass_expires_at ? $st->pass_expires_at->format('M j, Y') : null,
+                'expires_at' => $st->pass_expires_at?->localDate(withWeekday: false, shortMonth: true),
                 'status' => $status,
                 'ticket_url' => route('ticket.view', [
                     'event_id' => UrlUtils::encodeId($st->sale->event_id),

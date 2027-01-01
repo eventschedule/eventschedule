@@ -740,7 +740,7 @@
   }
   // The form's script is a Vite module that must run ahead of resources/js/app.js; layouts/app
   // lists it before that entry (resources/js/pages/event-edit.js).
-  request()->attributes->set('page_vite_entries', ['resources/js/pages/event-edit.js']);
+  request()->attributes->add(['page_vite_entries' => ['resources/js/pages/event-edit.js'], 'ap_page_title' => $event->exists ? $event->name : $title]);
 @endphp
 
 <x-slot name="head">

@@ -12,7 +12,7 @@
 
         // The form's script is a Vite module that must run ahead of resources/js/app.js; layouts/app
         // lists it before that entry (resources/js/pages/role-edit.js).
-        request()->attributes->set('page_vite_entries', ['resources/js/pages/role-edit.js']);
+        request()->attributes->add(['page_vite_entries' => ['resources/js/pages/role-edit.js'], 'ap_page_title' => $role->exists ? $role->name.' > '.__('messages.edit_schedule') : __('messages.new_schedule')]);
     @endphp
 
     @vite([

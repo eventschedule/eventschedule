@@ -145,6 +145,7 @@
             'promoters' => $mayOpen('promoters') && ($role->isPro() || $tab == 'promoters' || \App\Models\PromoterLink::where('role_id', $role->id)->exists()) ? ['label' => __('messages.promoters')] : null,
             'plan' => $mayOpen('plan') && config('app.hosted') ? ['label' => __('messages.plan')] : null,
         ]);
+        request()->attributes->set('ap_page_title', $role->name.' > '.($adminTabs[$tab]['label'] ?? __('messages.schedule')));
     @endphp
 
     <div>

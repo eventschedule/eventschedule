@@ -22,7 +22,7 @@
         @foreach ($eventTemplates as $template)
             <div class="ap-card rounded-xl p-5 flex flex-col">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100 break-words" v-pre><bdi>{{ $template->name }}</bdi></h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $template->created_at->format('M j, Y') }}</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $template->created_at->localDate(withWeekday: false, shortMonth: true) }}</p>
 
                 <div class="mt-auto pt-5 flex items-center gap-2">
                     <x-brand-link href="{{ route('event_template.apply', ['subdomain' => $role->subdomain, 'hash' => $template->encodeId()]) }}" class="flex-1 justify-center">

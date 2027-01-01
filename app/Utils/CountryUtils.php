@@ -17,6 +17,25 @@ class CountryUtils
     }
 
     /**
+     * The country in the language of the page: "Deutschland", "גרמניה". English where this server's
+     * ICU does not hold the language (App\Support\LocalDate says which builds those are).
+     */
+    public static function getLocalName(string $code, ?string $locale = null): string
+    {
+        $code = strtoupper($code);
+        $locale = str_replace('-', '_', $locale ?: app()->getLocale());
+
+        if ($locale !== 'en' && class_exists(\Locale::class) && preg_match('/^[A-Z]{2}$/', $code)) {
+            $name = \Locale::getDisplayRegion('und_'.$code, $locale);
+            if (is_string($name) && $name !== '' && $name !== $code) {
+                return $name;
+            }
+        }
+
+        return static::getName($code);
+    }
+
+    /**
      * Get all country code to name mappings
      */
     public static function getCountries(): array

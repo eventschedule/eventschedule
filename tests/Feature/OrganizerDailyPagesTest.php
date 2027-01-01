@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Analytics\AnalyticsService;
+use App\Utils\CountryUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -105,5 +107,42 @@ class OrganizerDailyPagesTest extends TestCase
 
         app()->setLocale('he');
         $this->assertStringNotContainsString('Oct', $one->getShortDateRangeDisplay('M j, Y'));
+    }
+
+    public function test_the_browser_tab_names_the_page_in_the_readers_language_and_shows_no_id(): void
+    {
+        $this->owner->update(['language_code' => 'he']);
+        $event = $this->eventOn('Lantern & Friends', now('UTC')->addDays(3));
+
+        $title = function (string $url): string {
+            $html = $this->actingAs($this->owner->fresh())->get($url)->assertOk()->getContent();
+            $this->assertSame(1, preg_match('/<title>(.*?)<\/title>/s', $html, $m));
+
+            return html_entity_decode($m[1], ENT_QUOTES);
+        };
+        $he = fn (string $key) => __('messages.'.$key, [], 'he');
+
+        $this->assertSame($he('dashboard').' | Event Schedule', $title(route('home')));
+        $this->assertSame($he('sales').' | Event Schedule', $title(route('sales')));
+        $this->assertSame($he('settings').' | Event Schedule', $title(route('profile.edit')));
+        $this->assertSame($this->role->name.' > '.$he('followers').' | Event Schedule',
+            $title(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'followers'])));
+        $this->assertSame('Lantern & Friends | Event Schedule',
+            $title(route('event.edit', ['subdomain' => $this->role->subdomain, 'hash' => UrlUtils::encodeId($event->id)])));
+    }
+
+    public function test_countries_and_gift_card_dates_are_in_the_readers_language(): void
+    {
+        $this->assertSame('United States', CountryUtils::getLocalName('US', 'en'));
+        $this->assertSame('Deutschland', CountryUtils::getLocalName('de', 'de'));
+        $this->assertSame('ארצות הברית', CountryUtils::getLocalName('US', 'he'));
+        $this->assertSame('QQ', CountryUtils::getLocalName('QQ', 'en'));
+
+        DB::table('analytics_locations_daily')->insert([
+            'role_id' => $this->role->id, 'date' => now()->toDateString(), 'country_code' => 'US', 'views' => 4,
+        ]);
+        app()->setLocale('he');
+        $rows = app(AnalyticsService::class)->getLocationBreakdown($this->owner, 10, now()->subDay(), now()->addDay());
+        $this->assertSame('ארצות הברית', $rows[0]['country_name']);
     }
 }

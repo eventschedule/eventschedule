@@ -54,7 +54,7 @@ final class InstallmentsTab
                 'progress' => $plan->paidCount().' / '.$plan->installment_count,
                 'collected' => (float) $plan->amount_paid,
                 'outstanding' => $plan->amountRemaining(),
-                'next_due' => $next?->due_at?->format('M j, Y'),
+                'next_due' => $next?->due_at?->localDate(withWeekday: false, shortMonth: true),
                 'next_amount' => $next ? (float) $next->amount : null,
                 // 'delinquent' is a schema value; the organizer reads "overdue".
                 'status' => $plan->status === 'delinquent' ? 'overdue' : $plan->status,
@@ -82,7 +82,7 @@ final class InstallmentsTab
                 'payments' => $plan->installments->map(fn ($i) => [
                     'sequence' => $i->sequence,
                     'amount' => (float) $i->amount,
-                    'due_at' => $i->due_at?->format('M j, Y'),
+                    'due_at' => $i->due_at?->localDate(withWeekday: false, shortMonth: true),
                     'status' => $i->status,
                     'reference' => $i->transaction_reference,
                 ])->values(),

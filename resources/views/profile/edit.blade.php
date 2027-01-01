@@ -715,6 +715,7 @@
          at the top until it has loaded (the module lets go). --}}
     @php
         request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/settings-page.js']));
+        request()->attributes->set('ap_page_title', __('messages.settings'));
     @endphp
     <script {!! nonce_attr() !!}>
     var _scrollGuard = function() { window.scrollTo(0, 0); };

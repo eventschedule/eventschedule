@@ -1253,7 +1253,7 @@ class AnalyticsService
             ->get()
             ->map(fn ($item) => [
                 'country_code' => $item->country_code,
-                'country_name' => CountryUtils::getName($item->country_code),
+                'country_name' => CountryUtils::getLocalName($item->country_code),
                 'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }

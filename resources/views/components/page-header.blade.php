@@ -20,7 +20,12 @@
 
      The title, the way back and the lead carry v-pre and <bdi>: they are often somebody's own text
      (a schedule's name, an event's), a page may be one Vue mount, and Vue compiles a text node it
-     finds there. A title that must be live is not one for this component. --}}
+     finds there. A title that must be live is not one for this component.
+
+     The same name is the browser tab's (layouts/app-admin), in the page's language. --}}
+@php
+    request()->attributes->set('ap_page_title', trim($title instanceof \Illuminate\Contracts\Support\Htmlable ? strip_tags($title->toHtml()) : (string) $title));
+@endphp
 <header {{ $attributes->merge(['class' => 'page-top']) }}>
     <div class="page-top-text{{ $image ? ' has-figure' : '' }}">
         @if ($image)

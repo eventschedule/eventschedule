@@ -7,9 +7,15 @@
      <x-app-admin-layout wide>. Read here, ahead of the shell: inside its slots the attribute bag
      in scope is no longer this layout's own. --}}
 @php $frameWide = $attributes->has('wide') && $attributes->get('wide') !== false; @endphp
-{{-- The tab title is the address's first two parts ("New > Venue"). /new/talent is the one
-     whose part is a type name nobody reads, so it says the type's own label instead. --}}
-<x-app-layout :theme-variants="true" realtime-surface="ap" :title="(request()->path() != '/' ? implode(' > ', array_map(fn ($part) => $part === 'talent' ? \App\Services\Schedules\ScheduleTypeLabel::for('talent') : ucwords($part), array_slice(explode('/', str_replace(['-', '_'], ' ', request()->path())), 0, 2))) : '') . ' | Event Schedule'">
+{{-- The browser tab carries the page's own name, which the page's header leaves on the request
+     (components/page-header, role/show-admin, the forms). It was the address's first two parts for
+     every page ("Newsletters > JcstiU"), English and with an id in it whatever the language; that is
+     what a page that names nothing still gets. /new/talent is the one whose part is a type name
+     nobody reads, so it says the type's own label instead. --}}
+@php
+    $tabTitle = (request()->attributes->get('ap_page_title') ?: (request()->path() != '/' ? implode(' > ', array_map(fn ($part) => $part === 'talent' ? \App\Services\Schedules\ScheduleTypeLabel::for('talent') : ucwords($part), array_slice(explode('/', str_replace(['-', '_'], ' ', request()->path())), 0, 2))) : '')).' | Event Schedule';
+@endphp
+<x-app-layout :theme-variants="true" realtime-surface="ap" :title="$tabTitle">
 
     <x-slot name="head">
         {{-- The admin portal is the one surface that genuinely is the Event Schedule app, so it
