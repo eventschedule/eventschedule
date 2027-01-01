@@ -118,7 +118,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
 
         $this->webDelete($event)
             ->assertRedirect(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'appointments']))
-            ->assertSessionHas('message', __('messages.appointments_cancelled_message'));
+            ->assertSessionHas('message', __('messages.appointments_cancelled_by_schedule'));
 
         $this->assertNotNull(Event::find($event->id));
         $this->assertSame('cancelled', $sale->fresh()->status);

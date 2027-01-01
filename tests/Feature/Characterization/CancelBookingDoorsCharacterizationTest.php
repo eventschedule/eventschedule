@@ -301,13 +301,13 @@ class CancelBookingDoorsCharacterizationTest extends TestCase
         $list = route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'appointments']).'?view=bookings';
 
         [$event, $sale] = $this->booking();
-        $this->cancel('the bookings list', $event, $sale)->assertRedirect($list)->assertSessionHas('message', __('messages.appointments_cancelled_message'));
+        $this->cancel('the bookings list', $event, $sale)->assertRedirect($list)->assertSessionHas('message', __('messages.appointments_cancelled_by_schedule'));
 
         // One already over, and one already cancelled.
         [$past, $gone] = $this->booking([], ['starts_at' => now()->subDays(3)->format('Y-m-d H:i:s')]);
         $this->cancel('the bookings list', $past, $gone)->assertRedirect($list)->assertSessionHas('error', __('messages.appointments_cannot_cancel_past'));
         $this->assertSame('paid', $gone->fresh()->status);
-        $this->cancel('the bookings list', $event, $sale)->assertRedirect($list)->assertSessionHas('message', __('messages.appointments_cancelled_message'));
+        $this->cancel('the bookings list', $event, $sale)->assertRedirect($list)->assertSessionHas('message', __('messages.appointments_cancelled_by_schedule'));
         $this->assertCount(2, $this->mails(), 'the first cancel alone');
     }
 }

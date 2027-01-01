@@ -40,9 +40,9 @@
             // Nothing else bumps ical_sequence on a live appointment, so > 0 means "this was moved".
             'moved' => ! $cancelled && (int) $e->ical_sequence > 0,
             'shown' => \App\Services\Appointments\AppointmentTimeUtils::render($e, null, $use24),
-            'label' => $cancelled ? __('messages.appointments_cancelled')
-                : ($pending ? __('messages.appointments_request_sent')
-                : ($confirmed ? __('messages.appointments_confirmed_label') : __('messages.appointments_awaiting_payment'))),
+            'label' => $cancelled ? __('messages.appointments_status_cancelled')
+                : ($pending ? __('messages.appointments_status_pending')
+                : ($confirmed ? __('messages.appointments_confirmed_label') : __('messages.unpaid'))),
             // The kit's status mark (form-kit-styles): green when settled, amber while it waits on
             // somebody, plain grey once it is off.
             'status' => $cancelled ? '' : ($confirmed ? 'is-on' : 'is-warn'),
@@ -114,7 +114,7 @@
             <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">{{ __('messages.date') }}</th>
-                    <th scope="col" role="columnheader">{{ __('messages.appointment_types') }}</th>
+                    <th scope="col" role="columnheader">{{ __('messages.type') }}</th>
                     @if ($showHosts)
                         <th scope="col" role="columnheader">{{ __('messages.appointments_host') }}</th>
                     @endif
@@ -137,7 +137,7 @@
                             {{ $row['shown']['date'] }}
                             <span class="c-sub"><bdi dir="ltr">{{ $row['shown']['time'] }}</bdi></span>
                         </td>
-                        <td role="cell" data-label="{{ __('messages.appointment_types') }}"><bdi v-pre>{{ $e->appointmentType?->name }}</bdi></td>
+                        <td role="cell" data-label="{{ __('messages.type') }}"><bdi v-pre>{{ $e->appointmentType?->name }}</bdi></td>
                         @if ($showHosts)
                             <td role="cell" data-label="{{ __('messages.appointments_host') }}">@if ($rowHostId)<bdi v-pre>{{ $rowHost ?: __('messages.appointments_host_former') }}</bdi>@endif</td>
                         @endif

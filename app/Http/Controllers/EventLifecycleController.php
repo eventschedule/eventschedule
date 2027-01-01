@@ -39,7 +39,7 @@ class EventLifecycleController extends Controller
 
         if ($result instanceof DeleteEventOutcome && $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {
             return redirect(route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'appointments']))
-                ->with('message', __('messages.appointments_cancelled_message'));
+                ->with('message', __('messages.appointments_cancelled_by_schedule'));
         }
 
         if ($result instanceof DeleteEventRefused) {

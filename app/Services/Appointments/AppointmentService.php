@@ -524,9 +524,9 @@ class AppointmentService
         }
 
         if ($lockedEvent->getStartDateTime()->isPast()) {
-            throw new BusinessException(__('messages.appointments_reschedule_unavailable', [
-                'schedule' => $role->name,
-            ]));
+            throw new BusinessException($ownerMode
+                ? __('messages.appointments_cannot_move')
+                : __('messages.appointments_reschedule_unavailable', ['schedule' => $role->name]));
         }
 
         // A floor on the NEW start. Belt-and-braces with the $earliest clamp in availableSlots():

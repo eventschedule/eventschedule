@@ -43,9 +43,10 @@ class AppointmentRescheduleGate
         $role = $role ?: $event->creatorRole;
         $type = $event->appointmentType;
 
-        $unavailable = fn () => __('messages.appointments_reschedule_unavailable', [
-            'schedule' => $role->name ?? '',
-        ]);
+        // The guest is told whom to ask. The schedule's own people are who that is, so they are not.
+        $unavailable = fn () => $ownerMode
+            ? __('messages.appointments_cannot_move')
+            : __('messages.appointments_reschedule_unavailable', ['schedule' => $role->name ?? '']);
 
         if ($sale->is_deleted || $event->is_cancelled
             || in_array($sale->status, ['cancelled', 'refunded', 'expired'], true)) {

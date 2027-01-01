@@ -305,7 +305,7 @@ class AppointmentTypeController extends Controller
         $cancelBooking->handle($sale, BookingCancelledBy::Owner);
 
         return redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'appointments']).'?view=bookings')
-            ->with('message', __('messages.appointments_cancelled_message'));
+            ->with('message', __('messages.appointments_cancelled_by_schedule'));
     }
 
     /**
