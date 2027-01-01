@@ -41,7 +41,7 @@
 
         {{-- Nobody's schedule, nobody's ticket, nobody followed: the invitation to start. --}}
         @if ($state === 'empty' && ! is_demo_mode())
-        <div class="w-full max-w-[57.5rem]">
+        <div class="w-full">
             <div class="mb-8">
                 <h2 class="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
                     {{ __('messages.getting_started_welcome', ['name' => auth()->user()->firstName()]) }}

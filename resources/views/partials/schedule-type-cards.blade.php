@@ -24,7 +24,7 @@
 {{-- The standard schedule ("Event schedule", `talent` in the code) is the one most people want,
      so it is the wide option on top and is chosen to begin with; Venue and Curator are the two
      alternatives under it. The word "talent" is never shown: ScheduleTypeLabel names the type. --}}
-<form method="GET" action="{{ route('getting-started') }}" class="st-chooser w-full max-w-[57.5rem]">
+<form method="GET" action="{{ route('getting-started') }}" class="st-chooser w-full">
     <fieldset>
         <legend class="sr-only">{{ __('messages.schedule_type_question_for') }}</legend>
 
