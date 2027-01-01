@@ -30,15 +30,18 @@ final class AudienceSummary
         // so a selfhoster could collect an audience into a tab they could only reach by hand-typing
         // ?tab=followers. The tab CONTENT was never gated; only the way in was.
         //
+        // What the label SAYS is who the schedule reaches: a sign-up nobody confirmed is not in it, as
+        // it is not in the page's own figure nor in the dashboard's (59 there, 55 here).
+        //
         // In the same query: the sign-ups waiting for the owner to approve (issue #144), which is
         // what the tab's count says while there are any, as a count that waits on an answer.
         $counts = RoleSubscriber::where('role_id', $role->id)
-            ->selectRaw('COUNT(*) AS total, COALESCE(SUM(held_at IS NOT NULL), 0) AS held')
+            ->selectRaw('COUNT(*) AS total, COALESCE(SUM(held_at IS NOT NULL), 0) AS held, COALESCE(SUM(confirmed_at IS NOT NULL), 0) AS confirmed')
             ->toBase()
             ->first();
         $subscribersCount = (int) $counts->total;
         $heldSubscribersCount = (int) $counts->held;
 
-        return ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => null, 'reviewSignups' => false];
+        return ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'confirmedSubscribersCount' => (int) $counts->confirmed, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => null, 'reviewSignups' => false];
     }
 }

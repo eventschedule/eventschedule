@@ -139,7 +139,7 @@
             'followers' => $mayOpen('followers') && (config('app.hosted') || config('app.is_testing') || $subscribersCount) ? (($heldSubscribersCount ?? 0) > 0
                 // Sign-ups waiting for the owner's review (issue #144) are what the count says then.
                 ? ['label' => __('messages.followers'), 'count' => $heldSubscribersCount, 'waiting' => true]
-                : ['label' => __('messages.followers'), 'count' => count($followers) + $subscribersCount]) : null,
+                : ['label' => __('messages.followers'), 'count' => count($followers) + $confirmedSubscribersCount]) : null,
             'team' => $mayOpen('team') ? ['label' => __('messages.team'), 'count' => count($members) > 1 ? count($members) : 0] : null,
             // Pro. Kept for a schedule that has links from when it was, so what they earned stays readable.
             'promoters' => $mayOpen('promoters') && ($role->isPro() || $tab == 'promoters' || \App\Models\PromoterLink::where('role_id', $role->id)->exists()) ? ['label' => __('messages.promoters')] : null,

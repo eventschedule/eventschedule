@@ -283,7 +283,7 @@ class RoleAdminController extends Controller
         }
 
         ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members] = (new TeamTab)->load($role, $tab, $request->get('sort_by', ''), $request->get('sort_dir', 'asc'));
-        ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => $heldSubscribers, 'reviewSignups' => $reviewSignups] = (new AudienceSummary)->load($role);
+        ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'confirmedSubscribersCount' => $confirmedSubscribersCount, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => $heldSubscribers, 'reviewSignups' => $reviewSignups] = (new AudienceSummary)->load($role);
 
         ['openTransfer' => $openTransfer] = (new TransferPanel)->load($role, $tab, auth()->user());
 
@@ -388,7 +388,7 @@ class RoleAdminController extends Controller
             'followers',
             'followersWithRoles',
             'subscribers',
-            'subscribersCount',
+            'subscribersCount', 'confirmedSubscribersCount',
             'subscriberStats',
             'subscriberAccountEmails',
             'heldSubscribers',

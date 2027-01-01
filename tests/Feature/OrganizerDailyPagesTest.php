@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
@@ -10,7 +11,9 @@ use App\Utils\CountryUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -171,5 +174,41 @@ class OrganizerDailyPagesTest extends TestCase
         $this->actingAs($this->owner)
             ->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'requests']))->assertOk()
             ->assertSee('<p class="request-kind">Event request</p>', false);
+    }
+
+    public function test_the_followers_tab_counts_who_the_schedule_reaches(): void
+    {
+        $this->followRole($this->createOwner(), $this->role);
+        foreach (['in@guests.test' => now(), 'waiting@guests.test' => null] as $email => $confirmed) {
+            DB::table('role_subscribers')->insert([
+                'role_id' => $this->role->id, 'email' => $email, 'confirmed_at' => $confirmed,
+                'token' => Str::random(40), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $html = $this->actingAs($this->owner)
+            ->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'followers']))->assertOk()->getContent();
+
+        preg_match('/Followers\s*(?:<\/span>)?\s*<span class="ap-tab-count ?">(\d+)/', $html, $count);
+        $this->assertSame('2', $count[1] ?? null, 'The sign-up nobody confirmed is not somebody the schedule reaches.');
+    }
+
+    public function test_an_amount_that_does_not_match_asks_to_be_looked_at(): void
+    {
+        $this->assertSame(
+            '<span class="event-status is-warn">Amount mismatch</span>',
+            trim(Blade::render('<x-sale-status status="amount_mismatch" />'))
+        );
+    }
+
+    public function test_a_draft_with_no_subject_can_be_opened_from_the_list(): void
+    {
+        Newsletter::create([
+            'role_id' => $this->role->id, 'user_id' => $this->owner->id, 'subject' => '', 'status' => 'draft',
+        ]);
+
+        $this->actingAs($this->owner)
+            ->get(route('newsletter.index', ['role_id' => UrlUtils::encodeId($this->role->id)]))->assertOk()
+            ->assertSee('<bdi>No subject yet</bdi></a>', false);
     }
 }
