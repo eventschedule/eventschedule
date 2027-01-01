@@ -5,9 +5,11 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
+use App\Models\EventRole;
 use App\Models\Role;
 use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Events\EventProvenance;
+use App\Services\Events\LinkRights;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Schedules\ScheduleCategories;
 use App\View\Events\EventCategory;
@@ -192,21 +194,34 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         return $event;
     }
 
-    public function test_mail_goes_through_a_venue_then_the_first_then_any_schedule_with_settings(): void
+    /** The same schedule on the event, with what its link says. */
+    private function linked(int $id, Role $role, mixed $accepted = true, int $rights = LinkRights::RUN_THEN): Role
     {
-        $talent = $this->schedule('talent', true);
-        $venue = $this->schedule('venue', true);
-        $this->assertSame($venue, $this->on($talent, $venue)->getRoleWithEmailSettings(), 'the venue first');
+        $role->id = $id;
 
-        $plainVenue = $this->schedule('venue', false);
-        $this->assertSame($talent, $this->on($talent, $plainVenue)->getRoleWithEmailSettings(), 'then the first schedule');
+        return $role->setRelation('pivot', (new EventRole)->forceFill(['is_accepted' => $accepted, 'gives_rights' => $rights]));
+    }
 
-        $plain = $this->schedule('talent', false);
-        $curator = $this->schedule('curator', true);
-        $this->assertSame($curator, $this->on($plain, $plainVenue, $curator)->getRoleWithEmailSettings(), 'then any schedule');
+    public function test_mail_goes_through_a_venue_then_its_own_then_any_that_answers_with_settings(): void
+    {
+        $ownBy = fn (int $id, Role ...$roles) => tap($this->on(...$roles), fn (Event $event) => $event->creator_role_id = $id);
 
-        $this->assertSame($plainVenue, $this->on($plain, $plainVenue)->getRoleWithEmailSettings(), 'none has settings: the venue');
-        $this->assertSame($plain, $this->on($plain)->getRoleWithEmailSettings(), 'no venue: the first schedule');
+        $talent = $this->linked(1, $this->schedule('talent', true));
+        $venue = $this->linked(2, $this->schedule('venue', true));
+        $this->assertSame($venue, $ownBy(1, $talent, $venue)->getRoleWithEmailSettings(), 'the venue first');
+
+        $plainVenue = $this->linked(3, $this->schedule('venue', false));
+        $this->assertSame($talent, $ownBy(1, $talent, $plainVenue)->getRoleWithEmailSettings(), 'then its own schedule');
+
+        $plain = $this->linked(4, $this->schedule('talent', false));
+        $this->assertSame($talent, $ownBy(4, $plain, $plainVenue, $talent)->getRoleWithEmailSettings(), 'then any that answers for it');
+
+        $curator = $this->linked(5, $this->schedule('curator', true));
+        $this->assertSame($plain, $ownBy(4, $curator, $plain)->getRoleWithEmailSettings(), 'never a curator that lists it');
+        $this->assertSame($curator, $ownBy(5, $plain, $curator)->getRoleWithEmailSettings(), 'a curator\'s own event is its own');
+
+        $this->assertSame($plainVenue, $ownBy(4, $plain, $plainVenue)->getRoleWithEmailSettings(), 'none has settings: the venue');
+        $this->assertSame($plain, $ownBy(4, $plain)->getRoleWithEmailSettings(), 'no venue: its own schedule');
         $this->assertNull($this->on()->getRoleWithEmailSettings());
     }
 

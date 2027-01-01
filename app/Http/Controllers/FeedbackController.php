@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\EventFeedback;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Mail\NotificationEmailService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Outbound\WebhookService;
@@ -51,11 +52,7 @@ class FeedbackController extends Controller
         $event = Event::findOrFail(UrlUtils::decodeId($eventId));
         $sale = Sale::where('event_id', $event->id)->where('secret', $secret)->where('status', 'paid')->where('is_deleted', false)->firstOrFail();
 
-        $role = Role::where('subdomain', $sale->subdomain)->where('is_deleted', false)->first();
-        if (! $role) {
-            $event->loadMissing('roles');
-            $role = $event->role() ?? $event->roles->first();
-        }
+        $role = (new ScheduleForEvent($event))->thatSold($sale->subdomain);
 
         if (! $role || ! $role->isPro()) {
             abort(404);

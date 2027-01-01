@@ -2,10 +2,14 @@
 
 namespace App\Services\Ticketing;
 
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Events\LinkRights;
+use App\Services\Events\ScheduleForEvent;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
@@ -14,8 +18,9 @@ use Illuminate\Support\Collection;
  * SendFeedbackRequests, CancelFeedbackRequests) and the count beside them (App\View\Sales\FeedbackTab).
  *
  * A paid sale nobody has asked about yet, once for a group and never for a pass, which is sold on no
- * single night. The schedule it was sold on must be Pro and able to mail; the event's own switch wins
- * over the schedule's; and the event has ended, no more than thirty days ago.
+ * single night. The schedule it was sold on asks, or the event's own where that one does not answer
+ * for the event (a curator that lists it is not told who came). It must be Pro and able to mail; the
+ * event's own switch wins over the schedule's; and the event has ended, no more than thirty days ago.
  */
 final class FeedbackRequests
 {
@@ -27,20 +32,34 @@ final class FeedbackRequests
      */
     public function waiting(?User $user = null): Collection
     {
-        $schedules = $this->schedulesThatAsk($this->sales($user)->distinct()->pluck('subdomain'));
+        // Which pages the tickets were sold on, and whose events they are for.
+        $sold = $this->sales($user)->select('subdomain')
+            ->selectSub(Event::select('creator_role_id')->whereColumn('events.id', 'sales.event_id'), 'owner_id')
+            ->distinct()->toBase()->get();
+        $there = $this->schedulesOf($sold->pluck('subdomain')->unique(), $sold->pluck('owner_id')->filter()->unique());
+        $schedules = $there->filter(fn (Role $role) => $role->isPro() && ! is_demo_role($role) && $this->canMail($role));
 
         if ($schedules->isEmpty()) {
             return collect();
         }
 
-        return $this->sales($user)
-            ->whereIn('subdomain', $schedules->keys())
+        $sales = $this->sales($user)
+            // A page that is no longer there asks nobody.
+            ->whereIn('subdomain', $there->pluck('subdomain'))
+            ->where(fn ($q) => $q->whereIn('subdomain', $schedules->pluck('subdomain'))
+                ->orWhereHas('event', fn ($event) => $event->whereIn('creator_role_id', $schedules->keys())))
             // The end of the event is worked out in its schedule's timezone.
             ->with(['event.creatorRole'])
-            ->get()
-            ->map(function (Sale $sale) use ($schedules) {
+            ->get();
+
+        $asks = $this->whoAsks($sales);
+
+        return $sales
+            ->map(function (Sale $sale) use ($schedules, $asks) {
                 try {
-                    return $this->due($sale, $schedules->get($sale->subdomain));
+                    $role = $schedules->get($asks[$sale->event_id.':'.$sale->subdomain] ?? 0);
+
+                    return $role ? $this->due($sale, $role) : null;
                 } catch (\Throwable $e) {
                     // A sale whose date cannot be read holds up nobody else's.
                     report($e);
@@ -50,6 +69,34 @@ final class FeedbackRequests
             })
             ->filter()
             ->values();
+    }
+
+    /**
+     * The schedule that asks the buyers of each event, for each page its tickets were sold on
+     * (ScheduleForEvent::thatSold()). Most were sold on the event's own page, and need no look at
+     * the other schedules it is on.
+     *
+     * @param  Collection<int, Sale>  $sales
+     * @return array<string, int|null>
+     */
+    private function whoAsks(Collection $sales): array
+    {
+        $pages = $sales->filter(fn (Sale $sale) => $sale->event !== null)->unique(fn (Sale $sale) => $sale->event_id.':'.$sale->subdomain);
+        [$own, $elsewhere] = $pages->partition(fn (Sale $sale) => $sale->event->creatorRole && ! $sale->event->creatorRole->is_deleted
+            && $sale->event->creatorRole->subdomain === $sale->subdomain);
+
+        $events = (new EloquentCollection($elsewhere->pluck('event')->all()))->unique()->load('roles');
+        LinkRights::load($events);
+
+        $asks = [];
+        foreach ($own as $sale) {
+            $asks[$sale->event_id.':'.$sale->subdomain] = (int) $sale->event->creator_role_id;
+        }
+        foreach ($elsewhere as $sale) {
+            $asks[$sale->event_id.':'.$sale->subdomain] = (new ScheduleForEvent($sale->event))->thatSold($sale->subdomain)?->id;
+        }
+
+        return $asks;
     }
 
     /** @return Builder<Sale> */
@@ -66,17 +113,17 @@ final class FeedbackRequests
     }
 
     /**
-     * @param  Collection<int, string>  $subdomains
-     * @return Collection<string, Role>
+     * @param  Collection<int, string>  $subdomains  the pages the tickets were sold on
+     * @param  Collection<int, int>  $owners  the schedules the events are of
+     * @return Collection<int, Role>
      */
-    private function schedulesThatAsk(Collection $subdomains): Collection
+    private function schedulesOf(Collection $subdomains, Collection $owners): Collection
     {
         return Role::where('is_deleted', false)
-            ->whereIn('subdomain', $subdomains)
+            ->where(fn ($q) => $q->whereIn('subdomain', $subdomains)->orWhereIn('id', $owners))
             ->with(['subscriptions', 'user'])
             ->get()
-            ->filter(fn (Role $role) => $role->isPro() && ! is_demo_role($role) && $this->canMail($role))
-            ->keyBy('subdomain');
+            ->keyBy('id');
     }
 
     private function canMail(Role $role): bool

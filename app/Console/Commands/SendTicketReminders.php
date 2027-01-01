@@ -8,6 +8,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\TicketReminderSetting;
+use App\Services\Events\LinkRights;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Mail\EmailService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -119,6 +121,7 @@ class SendTicketReminders extends Command
             ->whereIn('id', $occurrences->pluck('event_id')->unique()->all())
             ->get()
             ->keyBy('id');
+        LinkRights::load($events);
 
         foreach ($occurrences as $occurrence) {
             if ($this->queued >= $budget) {
@@ -169,10 +172,10 @@ class SendTicketReminders extends Command
                 ->where('tickets.is_pass', true));
     }
 
-    /** The schedule whose reminder setting counts: the event's own, or, for an event older than that column, the one it was first put on. */
+    /** The schedule whose reminder setting counts: the event's own, or the name an older event stands under (ScheduleForEvent). */
     public static function owningSchedule(Event $event): ?Role
     {
-        return $event->creatorRole ?? $event->roles->sortBy(fn ($role) => $role->pivot->id)->first();
+        return $event->creatorRole ?? (new ScheduleForEvent($event))->own() ?? $event->getRoleWithEmailSettings();
     }
 
     /**

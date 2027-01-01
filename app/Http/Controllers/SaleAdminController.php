@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use App\Services\Admin\UsageTrackingService;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Mail\EmailService;
 use App\Services\Mail\RoleMailerService;
 use App\Services\Ticketing\SaleRefundResult;
@@ -331,10 +332,9 @@ class SaleAdminController extends Controller
         try {
             $event = $sale->event;
 
-            // Resolve the role the same way the feedback pipeline does (by subdomain) so the
+            // Resolve the role the same way the feedback pipeline does (FeedbackRequests) so the
             // from-address, branding, and List-Unsubscribe header match the original send.
-            // (getRoleWithEmailSettings() is venue-first and picks the wrong schedule for curator events.)
-            $role = Role::where('subdomain', $sale->subdomain)->where('is_deleted', false)->first();
+            $role = (new ScheduleForEvent($event))->thatSold($sale->subdomain);
 
             // Feedback is Pro-gated; mirror the bulk-send eligibility (SendFeedbackRequests / sendFeedbackNow).
             // isPro() is always true on selfhosted, so this does not block selfhosted resends.

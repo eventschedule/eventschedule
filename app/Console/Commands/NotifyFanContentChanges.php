@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Notifications\NewFanContentNotification;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
@@ -59,7 +60,8 @@ class NotifyFanContentChanges extends Command
                     continue;
                 }
 
-                $role = $event->roles->first();
+                // Its own schedule, where its maker can open it: never the list of a curator first.
+                $role = (new ScheduleForEvent($event))->own() ?? $event->roles->first();
                 $subdomain = $role->subdomain;
 
                 // Check if event creator has opted in to fan content notifications

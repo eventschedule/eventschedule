@@ -35,7 +35,7 @@ class NotifyEventChange implements ShouldQueue
         }
 
         // getRoleWithEmailSettings() prefers a schedule with its own SMTP and otherwise falls back
-        // to $venue ?: $firstRole, so this is non-null whenever the event is on any schedule.
+        // to the venue or the event's own schedule, so this is non-null for any event with one.
         $role = $event->getRoleWithEmailSettings() ?: $event->creatorRole;
 
         if (! $role) {

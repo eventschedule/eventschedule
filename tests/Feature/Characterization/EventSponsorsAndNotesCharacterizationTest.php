@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Role;
 use App\View\Events\EventSponsors;
 use App\View\Events\TicketNotes;
@@ -105,6 +106,9 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
         $act->type = 'talent';
         $venue = new Role(['timezone' => 'Asia/Tokyo']);
         $venue->type = 'venue';
+        $act->id = $event->creator_role_id = 1;
+        $venue->id = 2;
+        $venue->setRelation('pivot', (new EventRole)->forceFill(['is_accepted' => true, 'gives_rights' => 1]));
         $event->setRelation('roles', collect([$act, $venue]));
         $this->assertSame((new TicketNotes($event))->parsedTicketNotesHtml(null, $venue), (new TicketNotes($event))->parsedTicketNotesHtml());
         $this->assertNotSame((new TicketNotes($event))->parsedTicketNotesHtml(null, $act), (new TicketNotes($event))->parsedTicketNotesHtml());

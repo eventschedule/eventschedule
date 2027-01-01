@@ -282,12 +282,12 @@ class LinkRightsReadersTest extends TestCase
         $this->assertSame($has, Role::whereKey($this->hall->id)->whereHas('events', fn ($q) => $owned->invoke(app(SendActivationNudges::class), $q))->exists());
     }
 
-    public function test_a_venue_nobody_runs_still_gives_its_name_to_the_mail(): void
+    public function test_a_venue_nobody_runs_is_not_the_one_the_mail_comes_from(): void
     {
         $this->at('since');
         $this->empty($this->hall);
 
-        $this->assertSame($this->hall->id, Event::find($this->event->id)->getRoleWithEmailSettings()?->id);
+        $this->assertSame($this->act->id, Event::find($this->event->id)->getRoleWithEmailSettings()?->id);
     }
 
     public function test_an_old_event_belongs_to_a_schedule_somebody_ran(): void

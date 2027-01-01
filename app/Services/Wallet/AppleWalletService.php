@@ -98,7 +98,7 @@ class AppleWalletService
             return null;
         }
 
-        $role ??= $event->getRoleWithEmailSettings() ?? $event->roles->first();
+        $role ??= $event->getRoleWithEmailSettings();
         $files = ['pass.json' => json_encode($this->passJson($sale, $event, $role), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)];
         $files += $this->images($role);
 
