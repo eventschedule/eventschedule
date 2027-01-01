@@ -357,6 +357,11 @@
             .sales-shell .page-filters > .is-end {
               align-self: center;
             }
+            .sales-shell .page-filters > .is-end > .event-head-link {
+              display: inline-flex;
+              align-items: center;
+              padding-inline: 0;
+            }
             .sales-shell .page-table .event-status {
               white-space: nowrap;
             }

@@ -1,20 +1,7 @@
 <x-app-admin-layout>
     <x-slot name="head">
-        {{-- Two things the page kit does not have yet. A filter's box and selects at the size of
-             the list under them: the layout gives every input and select 0.75rem by 1rem of
-             padding and a 1.15rem type with !important, and six of them took two rows of a laptop.
-             And a figure in a strip that is a link. --}}
+        {{-- A figure in a strip that is a link: the page kit does not have one yet. --}}
         <style {!! nonce_attr() !!}>
-            .page-filters input[type="text"],
-            .page-filters select {
-              padding-block: 0.5rem !important;
-              padding-inline: 0.625rem !important;
-              font-size: 0.875rem !important;
-              line-height: 1.25rem !important;
-            }
-            .page-filters select {
-              padding-inline-end: 2rem !important;
-            }
             a.page-stat {
               transition: background-color 0.2s;
             }

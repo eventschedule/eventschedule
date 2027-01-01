@@ -1112,6 +1112,10 @@
       border-bottom: 1px solid rgb(var(--ap-border));
       padding: 1rem 1.25rem;
     }
+    @media (min-width: 640px) { /* The list's outer cells line up with the card's name above them. */
+      .page-card.is-flush .page-table :is(th, td):first-child { padding-inline-start: 1.25rem; }
+      .page-card.is-flush .page-table :is(th, td):last-child { padding-inline-end: 1.25rem; }
+    }
     .page-card.is-flush > .page-card-foot {
       border-top: 1px solid rgb(var(--ap-border));
       padding: 0.75rem 1.25rem;
@@ -1120,15 +1124,11 @@
       font-size: 0.8125rem;
       color: rgb(var(--ap-ink-3));
     }
-    .page-card:not(.is-flush) > .page-card-foot {
-      margin-top: 1rem;
-    }
+    .page-card:not(.is-flush) > .page-card-foot { margin-top: 1rem; }
     /* A short strip of tabs that a phone keeps as a strip (x-page-tabs with `strip`): three tabs
        fit across one, and under the platform admin's own dropdown a second dropdown reading the
        same word says nothing. */
-    .ap-tabs-wrap.is-always {
-      display: block;
-    }
+    .ap-tabs-wrap.is-always { display: block; }
 
     /* The row above a list: what narrows it, then what acts on all of it at the end. */
     .page-filters {
