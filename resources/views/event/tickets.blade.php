@@ -159,7 +159,9 @@
     .gk-tx-pass { margin-top: .375rem; }
     .gk-tx-state { font-size: 1rem; font-weight: 600; color: var(--gk-ink-3); text-align: end; }
     .gk-tx-state-sm { font-size: .875rem; font-weight: 500; }
-    .gk-tx-off { opacity: .55; }
+    {{-- Not on sale now: quieter by its ink, never by opacity, which left "Coming soon" at 2.3:1. --}}
+    .gk-tx-off :is(.gk-tx-name, .gk-tx-price, .gk-tx-desc) { color: var(--gk-ink-3); font-weight: 500; }
+    .gk-tx-off .gk-tx-state { color: var(--gk-ink-2); }
     .gk-tx-qty { width: 6.5rem; }
     .gk-tx-addon { display: flex; align-items: center; gap: .875rem; }
     .gk-tx-addon-img { flex: none; width: 3.5rem; height: 3.5rem; border-radius: .75rem; object-fit: cover; }
