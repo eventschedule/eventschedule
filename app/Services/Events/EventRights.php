@@ -23,7 +23,7 @@ final class EventRights
 
     public function canEditEvent($event)
     {
-        $owning = $this->owningScheduleId($event);
+        $owning = self::owningScheduleId($event);
 
         if ($this->madeAndStillRuns($event, $owning)) {
             return true;
@@ -67,7 +67,7 @@ final class EventRights
      */
     public function runsEvent($event): bool
     {
-        $owning = $this->owningScheduleId($event);
+        $owning = self::owningScheduleId($event);
 
         if ($this->madeAndStillRuns($event, $owning)) {
             return true;
@@ -134,7 +134,7 @@ final class EventRights
      * record, and the schedule it was first put on stands in for it, where somebody ran that
      * schedule then: a name nobody answered to owned nothing, and the event is its maker's.
      */
-    private function owningScheduleId($event): ?int
+    public static function owningScheduleId($event): ?int
     {
         if ($event->creator_role_id) {
             return (int) $event->creator_role_id;
@@ -176,7 +176,7 @@ final class EventRights
 
         if (! $currentRole) {
             $runs = $this->user->manageableRoles()->pluck('id')->map(fn ($id) => (int) $id)->all();
-            $owning = (int) $this->owningScheduleId($event);
+            $owning = (int) self::owningScheduleId($event);
 
             foreach ($event->roles as $role) {
                 if (! in_array((int) $role->id, $runs, true)) {
@@ -205,7 +205,7 @@ final class EventRights
             return true;
         }
 
-        $owning = $this->owningScheduleId($event);
+        $owning = self::owningScheduleId($event);
 
         // Viewers can also scan tickets, on the schedules whose admins edit the event: never a
         // curator that only lists it, nor a schedule that said no to it (scanning shows a buyer's
@@ -263,7 +263,7 @@ final class EventRights
 
     private function hasEventRoleAccess(Event $event, bool $skipUnownedCurators): bool
     {
-        if ($this->madeAndStillRuns($event, $this->owningScheduleId($event))) {
+        if ($this->madeAndStillRuns($event, self::owningScheduleId($event))) {
             return true;
         }
 

@@ -519,11 +519,9 @@ class EmailService
             }
 
             // Push is an independent channel: send buyer confirmation push(es)
-            // even when no email transport is configured. Resolve any associated
-            // role for the Pro-gate and notification branding.
-            $pushRole = $role ?: $event->roles->first();
+            // even when no email transport is configured, under the same schedule.
             foreach ($tickets as $ticketSale) {
-                $this->pushTicketConfirmation($ticketSale, $event, $pushRole);
+                $this->pushTicketConfirmation($ticketSale, $event, $role);
             }
 
             if (! $role) {

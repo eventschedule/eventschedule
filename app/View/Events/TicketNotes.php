@@ -29,7 +29,7 @@ final class TicketNotes
             return null;
         }
 
-        $role = $role ?? $this->event->getRoleWithEmailSettings() ?? $this->event->roles->first();
+        $role = $role ?? $this->event->getRoleWithEmailSettings();
         if (! $role) {
             return $this->event->ticket_notes_html;
         }
@@ -55,7 +55,7 @@ final class TicketNotes
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
 
-        $role = $role ?? $this->event->getRoleWithEmailSettings() ?? $this->event->roles->first();
+        $role = $role ?? $this->event->getRoleWithEmailSettings();
         if (! $role) {
             return $text;
         }

@@ -243,7 +243,7 @@ class TicketHolderController extends Controller
         // event - the order page would then lose the schedule name from its title. Same fallback
         // chain TicketNotes::parsedTicketNotesHtml() uses for exactly this reason.
         $event = $primary->event;
-        $role = $event ? ($event->getRoleWithEmailSettings() ?? $event->roles->first()) : null;
+        $role = $event?->getRoleWithEmailSettings();
 
         return view('ticket.order', compact('primary', 'sales', 'role', 'ticketLanguage'));
     }

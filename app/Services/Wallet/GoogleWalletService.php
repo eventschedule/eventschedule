@@ -121,7 +121,7 @@ class GoogleWalletService
         }
 
         try {
-            $role = $role ?: ($event->getRoleWithEmailSettings() ?? $event->roles->first());
+            $role = $role ?: $event->getRoleWithEmailSettings();
 
             $classId = $this->ensureClass($sale, $event, $role);
 
