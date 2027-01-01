@@ -193,6 +193,9 @@ class ApSalesPagesTest extends TestCase
         $this->assertStringNotContainsString('page-title', $fetched);
         $this->assertSame(1, substr_count($fetched, 'Slartibartfast'));
         $this->assertSame(1, substr_count($fetched, 'js-waitlist-remove'), 'one Remove per person, for every width');
+        // A long address breaks. Kept whole in a box that scrolls, it pushed Remove out of the card.
+        $this->assertStringContainsString('page-table is-hover is-snug', $fetched);
+        $this->assertStringNotContainsString('page-scroll', $fetched);
         $this->assertSame(1, substr_count($fetched, 'data-id="'.UrlUtils::encodeId($entry->id).'"'));
 
         // Nobody waiting for something still to come: the list says so, and where the rest are.

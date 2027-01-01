@@ -64,10 +64,10 @@
 </x-app-admin-layout>
 @elseif ($entries->count() > 0)
 <div class="ap-card rounded-xl overflow-hidden">
-    <div class="page-scroll">
         {{-- Six columns where there were seven: the address sits under the name, as it does in
-             every other list of the Sales page, so the list fits a laptop without scrolling. --}}
-        <table class="page-table is-hover">
+             every other list of the Sales page, and breaks where it must: kept whole, one long
+             address pushed Remove out of the card. --}}
+        <table class="page-table is-hover is-snug">
             <thead>
                 <tr>
                     <x-page-sort column="name" :sortBy="$sortBy ?? ''" :sortDir="$sortDir ?? 'desc'">{{ __('messages.name') }}</x-page-sort>
@@ -92,8 +92,10 @@
                 @endphp
                 <tr>
                     <td class="c-main">
-                        <span class="c-strong"><bdi>{{ $entry->name }}</bdi></span>
-                        <span class="c-sub"><a href="mailto:{{ $entry->email }}" class="event-link sm:whitespace-nowrap" dir="ltr">{{ $entry->email }}</a></span>
+                        <div class="page-person-text">
+                            <span class="c-strong"><bdi>{{ $entry->name }}</bdi></span>
+                            <span class="c-sub"><a href="mailto:{{ $entry->email }}" class="event-link" dir="ltr">{{ $entry->email }}</a></span>
+                        </div>
                     </td>
                     <td class="c-wrap"><bdi>{{ $entry->event?->name }}</bdi></td>
                     <td class="c-date">{{ $waitlistDay }}</td>
@@ -106,7 +108,6 @@
                 @endforeach
             </tbody>
         </table>
-    </div>
 </div>
 
 @if ($entries instanceof \Illuminate\Pagination\LengthAwarePaginator && $entries->hasPages())

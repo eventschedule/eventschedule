@@ -133,7 +133,7 @@
                         $rowHost = $rowHostId ? ($hostNames[$rowHostId] ?? null) : null;
                     @endphp
                     <tr role="row">
-                        <td role="cell" class="c-date">
+                        <td role="cell" class="c-date is-full">
                             {{ $row['shown']['date'] }}
                             <span class="c-sub"><bdi dir="ltr">{{ $row['shown']['time'] }}</bdi></span>
                         </td>
@@ -165,7 +165,7 @@
                                 <span class="event-chip">{{ __('messages.appointments_moved_badge') }}</span>
                             @endif
                         </td>
-                        <td role="cell" class="c-actions">
+                        <td role="cell" class="c-actions is-several">
                             @include('role.partials.appointment-booking-actions', ['row' => $row])
                         </td>
                     </tr>

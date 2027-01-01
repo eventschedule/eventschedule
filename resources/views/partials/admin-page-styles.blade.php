@@ -352,10 +352,10 @@
       .page-table.is-snug :is(th, td) {
         padding-inline: 0.75rem;
       }
-      .page-table.is-snug .c-date {
+      .page-table.is-snug .c-date.is-full {
         min-width: 9.75rem;
       }
-      .page-table.is-snug .c-actions {
+      .page-table.is-snug .c-actions.is-several {
         min-width: 12.75rem;
       }
       .page-table.is-snug .page-person-text {
