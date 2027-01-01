@@ -1234,6 +1234,7 @@ html[data-theme="mist"] .section-content::before {
 }
 .section-content {
     padding: 1rem;
+    border-radius: 1rem;
     background: linear-gradient(135deg, rgb(var(--ap-card-from)) 0%,
                 rgb(var(--ap-card-mid)) 30%, rgb(var(--ap-card-to)) 100%);
     position: relative;
@@ -1551,11 +1552,9 @@ div.EasyMDEContainer.es-editor .editor-toolbar .es-editor-modes > button[aria-pr
     justify-content: space-between;
     padding: 0.75rem 1rem;
     border: 1px solid rgb(var(--ap-border));
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     margin-bottom: 0.5rem;
-    background: linear-gradient(135deg, rgb(var(--ap-card-from)) 0%,
-                rgb(var(--ap-card-mid)) 30%, rgb(var(--ap-card-to)) 100%);
-    box-shadow: var(--ap-shadow-btn);
+    background: rgb(var(--ap-surface));
 }
 @media (min-width: 1024px) {
     .mobile-section-header {
@@ -1563,13 +1562,20 @@ div.EasyMDEContainer.es-editor .editor-toolbar .es-editor-modes > button[aria-pr
     }
 }
 .mobile-section-header:hover {
-    background: linear-gradient(135deg, rgb(var(--ap-surface-hover)) 0%,
-                rgb(var(--ap-surface-hover)) 30%, rgb(var(--ap-surface-active)) 100%);
+    background: rgb(var(--ap-surface-hover));
 }
+/* Open: the same surface, the blue border the forms give it, its name at 600, and its panel close
+   under it. A grey gradient here read as switched off. */
 .mobile-section-header.active {
-    background: linear-gradient(135deg, rgb(var(--ap-surface-active)) 0%,
-                color-mix(in srgb, rgb(var(--ap-surface-active)) 94%, #000) 100%);
-    box-shadow: var(--ap-inset-pressed);
+    background: rgb(var(--ap-surface));
+}
+.mobile-section-header.active > span:first-child {
+    font-weight: 600;
+}
+@media (max-width: 1023.98px) {
+    .mobile-section-header.active + .section-content {
+        margin-top: 0.5rem;
+    }
 }
 
 /* Table refinement inside cards.
