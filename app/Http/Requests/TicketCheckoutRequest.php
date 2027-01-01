@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Rules\PhoneHasDigits;
 use App\Rules\ValidTurnstile;
 use App\Services\Ticketing\PromoterLinks;
 use App\Utils\UrlUtils;
@@ -116,9 +117,7 @@ class TicketCheckoutRequest extends FormRequest
         $event = $events->first();
 
         if ($events->contains(fn ($candidate) => $candidate->ask_phone)) {
-            $rules['phone'] = $events->contains(fn ($candidate) => $candidate->require_phone)
-                ? ['required', 'string', 'max:50']
-                : ['nullable', 'string', 'max:50'];
+            $rules['phone'] = PhoneHasDigits::field($events->contains(fn ($candidate) => $candidate->require_phone));
         }
 
         if ($this->isMultiLeg()) {
@@ -170,9 +169,7 @@ class TicketCheckoutRequest extends FormRequest
             $rules['guests.*.name'] = ['required', 'string', 'max:255'];
             $rules['guests.*.email'] = ['required', 'string', 'email', 'max:255'];
             if ($event->ask_phone) {
-                $rules['guests.*.phone'] = $event->require_phone
-                    ? ['required', 'string', 'max:50']
-                    : ['nullable', 'string', 'max:50'];
+                $rules['guests.*.phone'] = PhoneHasDigits::field((bool) $event->require_phone);
             }
         }
 

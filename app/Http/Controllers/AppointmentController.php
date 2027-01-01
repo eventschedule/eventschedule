@@ -13,6 +13,7 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Rules\PhoneHasDigits;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
@@ -157,7 +158,7 @@ class AppointmentController extends Controller
             'notes' => 'nullable|string|max:5000',
         ];
         if ($type->ask_phone) {
-            $rules['phone'] = $type->require_phone ? 'required|string|max:50' : 'nullable|string|max:50';
+            $rules['phone'] = PhoneHasDigits::field((bool) $type->require_phone);
         }
         $validated = $request->validate($rules);
 

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -283,6 +284,44 @@ class BuyersPhoneTest extends TestCase
         DB::table('events')->where('id', $event->id)->update(['creator_role_id' => null]);
         $this->rsvp($event, ['email' => 'bo@gmail.com', 'phone' => '054-123-4567'], $curator)->assertSessionHasNoErrors();
         $this->assertSame('+972541234567', Sale::where('email', 'bo@gmail.com')->sole()->phone);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function forms(): array
+    {
+        return ['checkout' => ['checkout'], 'cart' => ['cart'], 'checkout guests' => ['checkout guests'], 'registration' => ['registration'],
+            'registration guests' => ['registration guests'], 'booking' => ['booking'], 'booking api' => ['booking api']];
+    }
+
+    #[DataProvider('forms')]
+    public function test_a_required_number_with_no_digit_in_it_is_refused_with_a_message(string $door): void
+    {
+        $said = __('messages.phone_number_required');
+        $guests = [['name' => 'First', 'email' => 'ann@gmail.com', 'phone' => '054-123-4567'], ['name' => 'Second', 'email' => 'bo@gmail.com', 'phone' => '---']];
+        $buyer = ['email' => 'ann@gmail.com', 'phone' => 'n/a'];
+
+        match ($door) {
+            'checkout' => $this->checkOut($this->event(['tickets_enabled' => true]), $buyer)->assertSessionHasErrors(['phone' => $said]),
+            'cart' => $this->cart($buyer)->assertSessionHasErrors(['phone' => $said]),
+            'checkout guests' => $this->checkOut($this->event(['tickets_enabled' => true, 'individual_tickets' => true]),
+                ['phone' => '054-123-4567', 'guests' => $guests] + $buyer)->assertSessionHasErrors(['guests.1.phone' => $said]),
+            'registration' => $this->rsvp($this->event(['rsvp_enabled' => true]), $buyer)->assertSessionHasErrors(['phone' => $said]),
+            'registration guests' => $this->rsvp($this->event(['rsvp_enabled' => true, 'individual_tickets' => true]),
+                ['phone' => '054-123-4567', 'guests' => $guests] + $buyer)->assertSessionHasErrors(['guests.1.phone' => $said]),
+            'booking' => $this->book($this->type(), $buyer)->assertUnprocessable()->assertJsonPath('errors.phone.0', $said),
+            'booking api' => $this->bookByApi($this->type(), $buyer)->assertUnprocessable()->assertJsonPath('errors.phone.0', $said),
+        };
+
+        $this->assertSame(0, Sale::count());
+    }
+
+    private function cart(array $buyer)
+    {
+        $event = $this->event(['tickets_enabled' => true]);
+
+        return $this->post(route('event.checkout', ['subdomain' => $this->role->subdomain]), $buyer + ['name' => 'Ann', 'legs' => [[
+            'event_id' => UrlUtils::encodeId($event->id), 'event_date' => $this->date($event), 'tickets' => [UrlUtils::encodeId($this->createTicket($event)->id) => 1],
+        ]]]);
     }
 
     /** A form that does not ask for a number does not check one that is posted anyway. */

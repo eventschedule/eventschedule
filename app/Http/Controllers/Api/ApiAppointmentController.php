@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppointmentType;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Rules\PhoneHasDigits;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
@@ -198,7 +199,7 @@ class ApiAppointmentController extends Controller
             'answers.*' => ['nullable', $this->answerRule()],
         ];
         if ($type->ask_phone) {
-            $rules['phone'] = $type->require_phone ? 'required|string|max:50' : 'nullable|string|max:50';
+            $rules['phone'] = PhoneHasDigits::field((bool) $type->require_phone);
         }
 
         // A question's own rule replaces the wildcard's for its key (that is how Laravel merges

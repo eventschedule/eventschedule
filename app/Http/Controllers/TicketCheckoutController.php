@@ -17,6 +17,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Rules\PhoneHasDigits;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SignupArrival;
 use App\Services\Admin\AuditService;
@@ -229,18 +230,14 @@ class TicketCheckoutController extends Controller
 
         $event = Event::find(UrlUtils::decodeId($request->event_id));
         if ($event && $event->ask_phone) {
-            $rules['phone'] = $event->require_phone
-                ? 'required|string|max:50'
-                : 'nullable|string|max:50';
+            $rules['phone'] = PhoneHasDigits::field((bool) $event->require_phone);
         }
 
         if ($event && $event->individual_tickets && $request->has('guests') && is_array($request->input('guests')) && count($request->input('guests')) > 1) {
             $rules['guests.*.name'] = ['required', 'string', 'max:255'];
             $rules['guests.*.email'] = ['required', 'string', 'email', 'max:255'];
             if ($event->ask_phone) {
-                $rules['guests.*.phone'] = $event->require_phone
-                    ? ['required', 'string', 'max:50']
-                    : ['nullable', 'string', 'max:50'];
+                $rules['guests.*.phone'] = PhoneHasDigits::field((bool) $event->require_phone);
             }
         }
 
