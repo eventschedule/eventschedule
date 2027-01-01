@@ -348,6 +348,8 @@ jobs:
           sed -i 's/DB_USERNAME=.*/DB_USERNAME=root/' .env
           sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=password/' .env
           sed -i 's/APP_URL=.*/APP_URL=http:\/\/127.0.0.1:8000\nAPP_TESTING=true/' .env
+          # The site the journeys walk sends mail (InstallMail::sends()); `log` is a site that cannot.
+          sed -i 's/^MAIL_MAILER=.*/MAIL_MAILER=array/' .env
           sed -i 's/APP_DEBUG=.*/APP_DEBUG=true/' .env
           sed -i 's/SESSION_SECURE_COOKIE=.*/SESSION_SECURE_COOKIE=false/' .env
           # Dusk reuses one browser across every test method in a class, so a session that

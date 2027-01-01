@@ -40,7 +40,7 @@ final class ServerCommands
     /** PHP's command-line program: never php-fpm's or the web server's own, which cannot run artisan. */
     private static function php(): string
     {
-        if (in_array(PHP_SAPI, ['cli', 'cli-server'], true) && PHP_BINARY !== '') {
+        if (in_array(PHP_SAPI, ['cli', 'cli-server'], true)) {
             return PHP_BINARY;
         }
 
