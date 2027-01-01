@@ -518,7 +518,7 @@
                                 </div>
                             </template>
                         </div>
-                        <p v-else class="gk-p-small" style="font-size: 1rem">@{{ t.pickDate }}</p>
+                        <p v-else-if="loading || monthHasSlots || nextAvailable || anySlots" class="gk-p-small" style="font-size: 1rem">@{{ t.pickDate }}</p>
                     </div>
                 </div>
             </div>
