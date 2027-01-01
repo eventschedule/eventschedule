@@ -67,7 +67,7 @@
             <x-copy-link id="your-site-then" quiet wrap :value="$row['then']" :label="__('messages.your_site_then_run')" :copy="__('messages.copy')" />
             @endif
             @elseif ($row['key'] === 'email')
-            <p>{{ __('messages.your_site_email_body') }}</p>
+            <p>{{ ltr_runs(__('messages.your_site_email_body')) }}</p>
             <div class="your-site-actions">
                 <x-secondary-link :href="\App\Services\Mail\InstallMail::setupUrl()" target="_blank" rel="noopener">
                     {{ __('messages.how_to_set_up_email') }}

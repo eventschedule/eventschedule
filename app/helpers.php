@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 if (! function_exists('set_time_limit')) {
@@ -662,6 +663,30 @@ if (! function_exists('is_rtl')) {
         $locale = app()->getLocale();
 
         return in_array($locale, ['ar', 'he']);
+    }
+}
+
+if (! function_exists('ltr_runs')) {
+    /**
+     * A plain sentence with its addresses, paths, file names and settings (127.0.0.1:8000/login,
+     * /public, .env, GEMINI_API_KEY=) each in an element of its own, left to right. In a
+     * right-to-left page such a run is otherwise drawn inside out: "login/127.0.0.1:8000", "env.".
+     * The sentence is escaped here, so Blade prints what comes back as it is.
+     */
+    function ltr_runs(string $text): HtmlString
+    {
+        if (! is_rtl()) {
+            return new HtmlString(e($text));
+        }
+
+        $host = '(?:https?://)?[A-Za-z0-9][\w-]*(?:\.[\w-]+)*';
+        $path = '(?:/[\w.%~-]*[\w%~])+';
+
+        return new HtmlString((string) preg_replace_callback(
+            "#(?<![\w/.:@])(?:{$host}(?::\d+)?{$path}|{$host}:\d+|{$path}|\.env\b|[A-Z][A-Z0-9_]{3,}=)#",
+            fn (array $run) => '<bdi dir="ltr">'.$run[0].'</bdi>',
+            e($text)
+        ));
     }
 }
 

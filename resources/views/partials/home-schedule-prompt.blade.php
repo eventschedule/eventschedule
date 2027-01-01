@@ -20,10 +20,10 @@
                     {{ __('messages.home_schedule_prompt_title', ['name' => $role->name]) }}
                 </p>
                 <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">
-                    {{ __('messages.home_schedule_prompt_body', ['url' => $homeRoot]) }}
+                    {{ ltr_runs(__('messages.home_schedule_prompt_body', ['url' => $homeRoot])) }}
                 </p>
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ __('messages.home_schedule_login_note', ['url' => route('login')]) }}
+                    {{ ltr_runs(__('messages.home_schedule_login_note', ['url' => route('login')])) }}
                 </p>
 
                 {{-- Wraps on mobile. Forward action last. --}}

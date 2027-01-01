@@ -145,6 +145,8 @@ final class SiteDefaults
                 'name' => $role->name,
                 'root' => self::bare($root),
                 'login' => self::bare($root.route('login', [], false)),
+                // Chosen as soon as the schedule was made: a new site, whose address never opened anything else.
+                'new' => $role->created_at !== null && $role->created_at->diffInHours(CarbonImmutable::parse($auto['at']), true) < 24,
             ];
             $changes[] = $auto['at'];
         }

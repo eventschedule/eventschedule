@@ -12,7 +12,7 @@
             <x-link :href="$notes_available_url" target="_blank">{!! __('messages.app_update_whats_new', ['version' => $ltrVersion($version_available)]) !!}</x-link>
         </p>
         @endunless
-        <x-page-notice tone="warn">{{ __('messages.app_update_backup_warning') }}</x-page-notice>
+        <x-page-notice tone="warn">{{ ltr_runs(__('messages.app_update_backup_warning')) }}</x-page-notice>
         <p>
             {{ __('messages.app_update_note') }}
             <x-link :href="$docsUrl" target="_blank">{{ __('messages.app_update_how_it_works') }}</x-link>

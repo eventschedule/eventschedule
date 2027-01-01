@@ -40,7 +40,7 @@
             <p class="event-hint">{{ __('messages.stripe_configured_help') }}</p>
         @else
             <p><span class="event-status">{{ __('messages.stripe_not_configured') }}</span></p>
-            <p class="event-hint">{{ __(\App\Services\Install\ServerCommands::inContainer() ? 'messages.stripe_copy_keys_docker' : 'messages.stripe_copy_keys') }}</p>
+            <p class="event-hint">{{ ltr_runs(__(\App\Services\Install\ServerCommands::inContainer() ? 'messages.stripe_copy_keys_docker' : 'messages.stripe_copy_keys')) }}</p>
             <div class="mt-2 max-w-xl space-y-2">
                 <x-copy-link id="stripe-platform-key" quiet wrap value="STRIPE_PLATFORM_KEY=pk_live_..." label="STRIPE_PLATFORM_KEY" :copy="__('messages.copy')" />
                 <x-copy-link id="stripe-platform-secret" quiet wrap value="STRIPE_PLATFORM_SECRET=sk_live_..." label="STRIPE_PLATFORM_SECRET" :copy="__('messages.copy')" />

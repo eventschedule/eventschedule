@@ -151,13 +151,13 @@
             $homeRoot = rtrim(url('/'), '/');
             $homeSelected = old('home_schedule', $homeScheduleId ? \App\Utils\UrlUtils::encodeId($homeScheduleId) : '');
         @endphp
-        <x-page-card id="home-schedule" class="scroll-mt-24" :title="__('messages.home_schedule_title')" :lead="__('messages.home_schedule_description', ['url' => $homeRoot])">
+        <x-page-card id="home-schedule" class="scroll-mt-24" :title="__('messages.home_schedule_title')" :lead="ltr_runs(__('messages.home_schedule_description', ['url' => $homeRoot]))">
             <form method="POST" action="{{ route('admin.settings.update_home_schedule') }}" class="{{ $formClass }}">
                 @csrf
 
                 <div class="page-form-fields">
                     <div>
-                        <x-input-label for="home_schedule" :value="__('messages.home_schedule_label', ['url' => $homeRoot])" />
+                        <x-input-label for="home_schedule" :value="ltr_runs(__('messages.home_schedule_label', ['url' => $homeRoot]))" />
                         {{-- v-pre: schedule names are somebody's text, and this page sits in a Vue mount. --}}
                         <select id="home_schedule" name="home_schedule" v-pre {{ $demo ? 'disabled' : '' }}
                             class="mt-1 block w-full sm:max-w-sm border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
@@ -169,7 +169,7 @@
                         </select>
                         <p class="sys-help">{{ __('messages.home_schedule_help') }}</p>
                         {{-- What the option takes away, said where it is switched on. --}}
-                        <p class="sys-help">{{ __('messages.home_schedule_login_note', ['url' => route('login')]) }}</p>
+                        <p class="sys-help">{{ ltr_runs(__('messages.home_schedule_login_note', ['url' => route('login')])) }}</p>
                         @if (! empty($homeScheduleAdopted) && (int) $homeScheduleAdopted['id'] === (int) $homeScheduleId)
                         {{-- Chosen by an update, not by anyone here (HomeSchedule::adoptIfAlone()). --}}
                         <p class="sys-help">{{ __('messages.home_schedule_adopted_note', ['date' => \Carbon\Carbon::parse($homeScheduleAdopted['at'])->localDate()]) }}</p>
@@ -617,7 +617,7 @@
                                 <x-input-error class="mt-2" :messages="$errors->get('plan_price_enterprise_yearly')" />
                             </div>
                         </div>
-                        <p class="sys-help">{{ __('messages.plan_pricing_help') }}</p>
+                        <p class="sys-help">{{ ltr_runs(__('messages.plan_pricing_help')) }}</p>
                     </div>
 
                     <x-page-notice tone="warn">{{ __('messages.plan_pricing_display_only') }}</x-page-notice>

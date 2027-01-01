@@ -21,9 +21,9 @@
         <x-copy-command id="reset-command" class="mt-3" :value="$commands::setPassword()" :label="__('messages.no_mail_reset_mine')" />
 
         @if ($linkIsLogged)
-        <p class="mt-6">{{ __('messages.no_mail_reset_log') }}</p>
+        <p class="mt-6">{{ ltr_runs(__('messages.no_mail_reset_log')) }}</p>
         @if (session('status'))
-        <p role="status" class="mt-3 font-medium text-gray-900 dark:text-gray-100">{{ __('messages.no_mail_reset_logged') }}</p>
+        <p role="status" class="mt-3 font-medium text-gray-900 dark:text-gray-100">{{ ltr_runs(__('messages.no_mail_reset_logged')) }}</p>
         @endif
         <form method="POST" action="{{ route('password.email') }}" class="mt-4">
             @csrf

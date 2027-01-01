@@ -252,10 +252,27 @@ class HomeScheduleTest extends TestCase
         $role = $this->createRole($admin, 'venue', ['name' => 'Example Hall']);
         $this->actingAs($admin);
 
+        // A new site's schedule is its home page from its first minute: nothing was otherwise before.
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee(e(__('messages.site_defaults_title_home')), false)
+            ->assertSee(e(__('messages.site_defaults_new_title')), false)
+            ->assertSee(__('messages.site_defaults_new_login'))
+            ->assertDontSee(__('messages.site_defaults_prefer'))
+            ->assertDontSee(e(__('messages.site_defaults_title_home')), false)
             ->assertDontSee(e(__('messages.home_schedule_prompt_title', ['name' => 'Example Hall'])), false);
+
+        // One that updated had the sign-in page there, and is told what changed.
+        $role->forceFill(['created_at' => now()->subMonth()])->saveQuietly();
+        $this->get(route('home'))->assertOk()
+            ->assertSee(e(__('messages.site_defaults_title_home')), false)
+            ->assertSee(__('messages.site_defaults_prefer'))
+            ->assertDontSee(__('messages.site_defaults_new_login'));
+
+        // In Hebrew both addresses stand left to right: "login/127.0.0.1:8000" got nobody anywhere.
+        $admin->forceFill(['language_code' => 'he'])->save();
+        $this->get(route('home'))->assertOk()->assertSee('<bdi dir="ltr">'.preg_replace('#^https?://#', '', route('login')).'</bdi>', false);
+        $admin->forceFill(['language_code' => 'en'])->save();
+        app()->setLocale('en');
 
         $this->assertTrue(HomeSchedule::is($role));
         $this->assertSame($role->id, HomeSchedule::adopted()['id']);

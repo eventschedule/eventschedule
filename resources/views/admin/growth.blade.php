@@ -131,7 +131,7 @@
             <x-page-card flush :title="__('messages.growth_nudges')" :lead="__('messages.growth_nudges_help')">
                 @if (empty($data['nudges']))
                     <div class="insight-pad">
-                        <x-page-notice tone="warn">{{ __('messages.growth_nudges_never_run') }}</x-page-notice>
+                        <x-page-notice tone="warn">{{ ltr_runs(__('messages.growth_nudges_never_run')) }}</x-page-notice>
                     </div>
                 @else
                     <table class="page-table">

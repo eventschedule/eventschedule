@@ -20,7 +20,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
         </svg>
         <div class="min-w-0 text-sm text-amber-800 dark:text-amber-200">
-            <p>{{ $noticeText }}</p>
+            <p>{{ ltr_runs($noticeText) }}</p>
             <p class="my-2"><code class="font-mono font-semibold break-all" dir="ltr">{{ $noticeLine }}</code></p>
             {{-- Not x-link: behind such a proxy the page has no styles, and its icon fills the window. --}}
             <a href="https://eventschedule.com/docs/selfhost/installation#{{ $noticeAnchor }}" target="_blank" rel="noopener noreferrer" class="font-medium underline">{{ __('messages.learn_more') }}</a>

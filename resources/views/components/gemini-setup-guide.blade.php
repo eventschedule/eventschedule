@@ -35,7 +35,7 @@
         </li>
         <li>
             <span class="font-medium text-gray-900 dark:text-gray-100">{{ __('messages.add_to_environment') }}</span>
-            <span class="block text-gray-500 dark:text-gray-400">{{ __('messages.add_to_environment_description', ['file' => '.env']) }}</span>
+            <span class="block text-gray-500 dark:text-gray-400">{{ ltr_runs(__('messages.add_to_environment_description', ['file' => '.env'])) }}</span>
             <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1" dir="ltr">
                 <code class="rounded-md bg-gray-100 dark:bg-gray-700 px-2 py-1 font-mono text-xs text-gray-800 dark:text-gray-200">GEMINI_API_KEY=your_api_key_here</code>
                 <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('messages.or') }}</span>

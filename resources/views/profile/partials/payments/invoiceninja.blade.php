@@ -51,7 +51,7 @@
                 <x-input-label for="invoiceninja_change_api_url" :value="__('messages.api_url')" />
                 <x-text-input id="invoiceninja_change_api_url" name="invoiceninja_api_url" type="url" class="mt-1 block w-full"
                     :value="old('invoiceninja_api_url', $user->invoiceninja_api_url)" placeholder="https://invoices.example.com" :disabled="is_demo_mode()" />
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.invoiceninja_api_url_help') }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ ltr_runs(__('messages.invoiceninja_api_url_help')) }}</p>
                 <x-input-error class="mt-2" :messages="$errors->get('invoiceninja_api_url')" />
             </div>
 
@@ -112,7 +112,7 @@
                 <x-input-label for="invoiceninja_api_url" :value="__('messages.api_url')" />
                 <x-text-input id="invoiceninja_api_url" name="invoiceninja_api_url" type="url" class="mt-1 block w-full"
                     :value="old('invoiceninja_api_url', $user->invoiceninja_api_url)" placeholder="https://invoices.example.com" :disabled="is_demo_mode()" />
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('messages.invoiceninja_api_url_help') }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ ltr_runs(__('messages.invoiceninja_api_url_help')) }}</p>
                 <x-input-error class="mt-2" :messages="$errors->get('invoiceninja_api_url')" />
             </div>
 

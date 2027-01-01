@@ -12,7 +12,7 @@
         default => __('messages.site_address_state_failed', ['short' => $sa['short']]),
     };
 @endphp
-<x-page-card id="site-address" class="scroll-mt-24" :title="__('messages.site_address_title')" :lead="__('messages.site_address_lead')">
+<x-page-card id="site-address" class="scroll-mt-24" :title="__('messages.site_address_title')" :lead="ltr_runs(__('messages.site_address_lead'))">
     <form method="POST" action="{{ route('admin.settings.update_site_address') }}" class="{{ $formClass }}">
         @csrf
 
@@ -23,10 +23,10 @@
                 :checked="$sa['in_use']"
                 :disabled="$demo || (! $sa['in_use'] && ! $saProved)"
                 :label="e(__('messages.site_address_switch'))"
-                :help="e(__('messages.site_address_help', ['short' => $sa['short'], 'long' => $sa['long']]))"
+                :help="ltr_runs(__('messages.site_address_help', ['short' => $sa['short'], 'long' => $sa['long']]))"
             />
 
-            <p class="sys-help" id="site-address-state">{{ $saStateLine }}
+            <p class="sys-help" id="site-address-state">{{ ltr_runs($saStateLine) }}
                 @if (isset($sa['state']['result']) && ! $saProved && ! $sa['in_use'])
                     <x-link href="{{ rtrim(config('app.nexus_url'), '/') }}/docs/selfhost/installation#troubleshooting-public" target="_blank">{{ __('messages.site_address_how_to_fix') }}</x-link>
                 @endif
