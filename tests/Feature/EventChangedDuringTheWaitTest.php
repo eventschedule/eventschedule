@@ -209,6 +209,56 @@ class EventChangedDuringTheWaitTest extends TestCase
         $this->assertSame([3, 5, 7], $taken);
     }
 
+    private function import()
+    {
+        return $this->actingAs($this->owner)->post(route('sales.import_store'), [
+            'event_id' => UrlUtils::encodeId($this->event->id), 'event_date' => $this->date, 'ticket_id' => UrlUtils::encodeId($this->ticket->id), 'default_status' => 'paid',
+            'entries' => [['name' => 'One', 'email' => 'one@gmail.com', 'quantity' => 2], ['name' => 'Two', 'email' => 'two@gmail.com', 'quantity' => 1]],
+        ]);
+    }
+
+    /** A list of five thousand takes its event's tickets for many seconds; nobody else's event may wait for it. */
+    public function test_an_import_holds_up_nobody_who_makes_tickets_for_a_newer_event(): void
+    {
+        config(['database.connections.neighbour' => config('database.connections.'.DB::getDefaultConnection())]);
+        $neighbour = DB::connection('neighbour');
+        $neighbour->statement('SET SESSION innodb_lock_wait_timeout = 1, SESSION foreign_key_checks = 0');
+        $neighbour->beginTransaction();
+        $made = null;
+        DB::listen(function ($query) use (&$made, $neighbour) {
+            if ($made === null && $query->connectionName !== 'neighbour' && str_starts_with($query->sql, 'insert into `sales`')) {
+                $made = false;
+                $made = $neighbour->table('tickets')->insert(['event_id' => $this->event->id + 1, 'type' => 'First', 'quantity' => 5, 'price' => 1]);
+            }
+        });
+
+        try {
+            $this->import()->assertRedirect()->assertSessionMissing('error');
+        } finally {
+            $neighbour->rollBack();
+            DB::purge('neighbour');
+        }
+
+        $this->assertTrue($made, 'the ticket of a newer event did not wait');
+        $this->assertSame(2, Sale::where('event_id', $this->event->id)->count());
+    }
+
+    public function test_an_import_that_waited_while_a_ticket_type_was_added_begins_again_with_all_of_them(): void
+    {
+        $this->whileWaitingFor('tickets', fn () => $this->createTicket($this->event, ['type' => 'Late', 'quantity' => 5, 'price' => 1]));
+        $locked = [];
+        DB::listen(function ($query) use (&$locked) {
+            if (str_contains($query->sql, 'force index (PRIMARY)') && str_ends_with($query->sql, 'for update')) {
+                $locked[] = preg_match('/in \((.*?)\)/', $query->sql, $ids) ? count(explode(',', $ids[1])) : 0;
+            }
+        });
+
+        $this->import()->assertRedirect()->assertSessionMissing('error');
+
+        $this->assertSame([1, 2], $locked);
+        $this->assertSame(2, Sale::where('event_id', $this->event->id)->count());
+    }
+
     /** @return array<string, array{0: array<string, mixed>, 1: string}> */
     public static function registrations(): array
     {

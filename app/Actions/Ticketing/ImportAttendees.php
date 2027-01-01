@@ -29,7 +29,8 @@ use Illuminate\Support\Str;
  * second, and 5,000 are allowed). In parts, a request that is stopped between two of them would answer
  * nothing and leave some of the list imported, and a second run would record those people twice: no
  * sale says which import it came from, and an address that already has a ticket may be given another.
- * A list in parts needs that stored first.
+ * A list in parts needs that stored first. So that only this event's buyers wait, its tickets are locked
+ * by their own ids (EventTickets::lockIds()).
  */
 final class ImportAttendees
 {
@@ -59,63 +60,70 @@ final class ImportAttendees
         $seenEmails = [];
 
         try {
-            LostTransaction::again(function () use (
-                $input, $event, $subdomain, $eventCustomFieldIndices, $ticketCustomFieldIndices,
-                &$imported, &$skipped, &$sentEmails, &$seenEmails
-            ) {
-                [$imported, $skipped, $sentEmails, $seenEmails] = [0, [], [], []];
+            do {
+                $ticketIds = EventTickets::idsOf($event->id);
+                $unchanged = LostTransaction::again(function () use (
+                    $input, $event, $ticketIds, $subdomain, $eventCustomFieldIndices, $ticketCustomFieldIndices,
+                    &$imported, &$skipped, &$sentEmails, &$seenEmails
+                ) {
+                    [$imported, $skipped, $sentEmails, $seenEmails] = [0, [], [], []];
 
-                // The door checked the date and the ticket type of the event it read; this one is as
-                // it is once nobody else is changing it.
-                EventTickets::lock($event->id);
-                $event = Event::with(['tickets', 'roles', 'creatorRole'])->sharedLock()->find($event->id);
-                $fallbackTicket = $event?->tickets->firstWhere('id', $input->ticket->id)
-                    ?? throw new BusinessException(__('messages.ticket_not_found'));
-                if ($input->eventDate && ! $event->matchesDate(Carbon::parse($input->eventDate), $event->scheduleTimezone())) {
-                    throw new BusinessException(__('messages.invalid_event_date'));
-                }
-
-                foreach ($input->entries as $i => $entry) {
-                    $rowNum = $i + 1;
-
-                    $email = strtolower(trim($entry['email'] ?? ''));
-                    if ($email === '') {
-                        continue;
+                    // The door checked the date and the ticket type of the event it read; this one is as
+                    // it is once nobody else is changing it.
+                    if (! EventTickets::lockIds($event->id, $ticketIds)) {
+                        return false;
                     }
-                    if (isset($seenEmails[$email])) {
-                        $skipped[] = __('messages.row_error', [
-                            'row' => $rowNum,
-                            'error' => __('messages.duplicate_email'),
-                        ]);
-
-                        continue;
+                    $event = Event::with(['tickets', 'roles', 'creatorRole'])->sharedLock()->find($event->id);
+                    $fallbackTicket = $event?->tickets->firstWhere('id', $input->ticket->id)
+                        ?? throw new BusinessException(__('messages.ticket_not_found'));
+                    if ($input->eventDate && ! $event->matchesDate(Carbon::parse($input->eventDate), $event->scheduleTimezone())) {
+                        throw new BusinessException(__('messages.invalid_event_date'));
                     }
 
-                    $ticket = $this->ticketFor($event, $fallbackTicket, $entry);
+                    foreach ($input->entries as $i => $entry) {
+                        $rowNum = $i + 1;
 
-                    $quantity = (int) ($entry['quantity'] ?? 1);
-                    if ($quantity < 1) {
-                        $quantity = 1;
+                        $email = strtolower(trim($entry['email'] ?? ''));
+                        if ($email === '') {
+                            continue;
+                        }
+                        if (isset($seenEmails[$email])) {
+                            $skipped[] = __('messages.row_error', [
+                                'row' => $rowNum,
+                                'error' => __('messages.duplicate_email'),
+                            ]);
+
+                            continue;
+                        }
+
+                        $ticket = $this->ticketFor($event, $fallbackTicket, $entry);
+
+                        $quantity = (int) ($entry['quantity'] ?? 1);
+                        if ($quantity < 1) {
+                            $quantity = 1;
+                        }
+
+                        if (! $this->inStock($event, $ticket, $input->eventDate, $quantity)) {
+                            $skipped[] = __('messages.row_error', [
+                                'row' => $rowNum,
+                                'error' => __('messages.tickets_not_available'),
+                            ]);
+
+                            continue;
+                        }
+
+                        $sale = $this->record($input, $event, $subdomain, $entry, $email, $ticket, $quantity, $eventCustomFieldIndices, $ticketCustomFieldIndices[$ticket->id] ?? []);
+
+                        $seenEmails[$email] = true;
+                        $imported++;
+                        if ($sale->status === 'paid') {
+                            $sentEmails[] = $sale->id;
+                        }
                     }
 
-                    if (! $this->inStock($event, $ticket, $input->eventDate, $quantity)) {
-                        $skipped[] = __('messages.row_error', [
-                            'row' => $rowNum,
-                            'error' => __('messages.tickets_not_available'),
-                        ]);
-
-                        continue;
-                    }
-
-                    $sale = $this->record($input, $event, $subdomain, $entry, $email, $ticket, $quantity, $eventCustomFieldIndices, $ticketCustomFieldIndices[$ticket->id] ?? []);
-
-                    $seenEmails[$email] = true;
-                    $imported++;
-                    if ($sale->status === 'paid') {
-                        $sentEmails[] = $sale->id;
-                    }
-                }
-            });
+                    return true;
+                });
+            } while (! $unchanged);
         } catch (BusinessException $e) {
             // Intentional and actionable - the seating band ran out of seats part way through the
             // import. The transaction rolled back, so the message names the real problem rather

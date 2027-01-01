@@ -27,4 +27,26 @@ final class EventTickets
             Ticket::where('event_id', $eventId)->lockForUpdate()->pluck('id');
         }
     }
+
+    /** @return array<int, int> the event's tickets, read ahead of the transaction that hands them to lockIds() */
+    public static function idsOf(int $eventId): array
+    {
+        return Ticket::where('event_id', $eventId)->orderBy('id')->pluck('id')->all();
+    }
+
+    /**
+     * lock(), for a transaction that holds it for long. Found by their event, the rows are locked
+     * with the gaps beside them in the index, and where the event is the newest one with tickets that
+     * gap is where the first ticket of every newer event goes: whoever makes one waits. By their own
+     * ids the rows are locked and nothing else. False when the event's tickets are no longer these,
+     * and the transaction is then to be begun again with the new ones.
+     *
+     * @param  array<int, int>  $ids
+     */
+    public static function lockIds(int $eventId, array $ids): bool
+    {
+        Ticket::whereIntegerInRaw('id', $ids)->forceIndex('PRIMARY')->orderBy('id')->lockForUpdate()->pluck('id');
+
+        return self::idsOf($eventId) === $ids;
+    }
 }
