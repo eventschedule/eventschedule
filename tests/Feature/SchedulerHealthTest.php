@@ -273,7 +273,7 @@ class SchedulerHealthTest extends TestCase
         $howLong = __('messages.scheduler_stalled_detail', ['minutes' => 20]);
 
         Cache::forget('scheduler.last_run_at');
-        $page()->assertDontSee($howLong)->assertSee('<li>'.trans_choice('messages.admin_alert_scheduler_stalled', 1).'</li>', false);
+        $page()->assertDontSee($howLong)->assertSee('<li>'.__('messages.scheduler_add_line').'</li>', false);
 
         Cache::put('scheduler.last_run_at', now()->subMinutes(30)->timestamp, now()->addDay());
         $page()->assertSee($howLong);
