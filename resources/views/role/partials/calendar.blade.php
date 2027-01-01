@@ -1012,11 +1012,7 @@
                 </div>
             </div>
             <div v-else-if="!isLoadingEvents && !loadFailed && {{ $tab != 'availability' ? 'true' : 'false' }}" class="pb-4 text-center">
-                <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
-                    <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $nothingListed }}
-                    </div>
-                </div>
+                @include('role.partials.calendar-empty')
             </div>
         </div>
         @endif
@@ -1914,11 +1910,7 @@
                 </div>
             </div>
             <div v-else-if="!isLoadingEvents && !loadFailed && flatUpcomingEvents.length === 0 && pastEvents.length === 0" class="pb-4 text-center">
-                <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
-                    <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $nothingListed }}
-                    </div>
-                </div>
+                @include('role.partials.calendar-empty')
             </div>
         </div>
         @endunless
@@ -2112,11 +2104,7 @@
                 </div>
             </div>
             <div v-else-if="!isLoadingEvents && !loadFailed && flatUpcomingEvents.length === 0 && pastEvents.length === 0 && {{ ($tab ?? '') != 'availability' ? 'true' : 'false' }}" class="pb-4 text-center">
-                <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
-                    <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $nothingListed }}
-                    </div>
-                </div>
+                @include('role.partials.calendar-empty')
             </div>
         </div>
     </div>
