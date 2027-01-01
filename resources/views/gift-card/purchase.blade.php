@@ -1,5 +1,5 @@
 {{-- noindex: a form, not content. Every schedule has one, and none is worth a search result. --}}
-<x-app-guest-layout :role="$role" :page-title="__('messages.gift_card')" :no-index="true">
+<x-app-guest-layout :role="$role" :fonts="[$role->font_family]" :page-title="__('messages.gift_card')" :no-index="true">
 
 @php
     $currency = strtoupper($role->gift_card_currency_code ?: 'USD');
@@ -104,7 +104,9 @@
                     </div>
                     <div class="gk-gf-field">
                         <label for="message" class="gk-gf-lab">{{ __('messages.gift_card_personal_message') }} <span class="gk-gf-optional">({{ __('messages.optional') }})</span></label>
-                        <textarea id="message" name="message" rows="3" maxlength="500" dir="auto"
+                        {{-- Each line in its own direction. Not dir="auto": an empty box is then left to
+                             right, its Hebrew placeholder with it. --}}
+                        <textarea id="message" name="message" rows="3" maxlength="500" style="unicode-bidi: plaintext"
                             class="block w-full gk-gf-input"
                             placeholder="{{ __('messages.gift_card_message_placeholder') }}">{{ old('message') }}</textarea>
                         <x-input-error :messages="$errors->get('message')" class="mt-2" />

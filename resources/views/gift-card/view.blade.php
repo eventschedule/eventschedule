@@ -1,9 +1,11 @@
 {{-- noindex: the URL carries the gift card's secret. --}}
-<x-app-guest-layout :role="$role" :page-title="__('messages.view_gift_card')" :no-index="true">
+<x-app-guest-layout :role="$role" :fonts="[$role->font_family]" :page-title="__('messages.view_gift_card')" :no-index="true">
 
 @php
     $displayStatus = $giftCard->displayStatus();
     $isPending = $giftCard->status === 'unpaid';
+    // Only a card that can be spent is offered as one: the code to copy, its date, how to use it.
+    $usable = $displayStatus === 'active';
 @endphp
 
 {{-- The page on the stage: a narrow sheet, the card itself raised on it as the one object, then
@@ -30,7 +32,9 @@
     .gk-gv-quote { margin: 0; font-size: 1.1875rem; font-style: italic; line-height: 1.55; color: var(--gk-ink); overflow-wrap: anywhere; }
     .gk-gv-from { margin-top: .5rem; font-size: .9375rem; color: var(--gk-ink-3); }
     .gk-gv-steps { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.25rem; list-style: decimal; font-size: 1rem; line-height: 1.55; color: var(--gk-ink-2); }
-    .gk-gv-actions .gk-cta-main { max-width: none; }
+    /* A long schedule name wraps inside the button: on one line it ran off a phone's edge. */
+    .gk-gv-actions .gk-cta-main { min-width: 0; max-width: 100%; padding-block: .75rem; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+    .gk-gv-card.is-spent .gk-gv-amount, .gk-gv-card.is-spent .gk-gv-code { color: var(--gk-ink-3); }
     .gk-gv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 2.25rem; padding-top: 2rem; border-top: 1px solid var(--gk-line); }
 </style>
 
@@ -57,7 +61,7 @@
                 'cancelled' => __('messages.gift_card_status_cancelled'),
                 'refunded' => __('messages.gift_card_status_refunded'),
                 'amount_mismatch' => __('messages.gift_card_pending_payment'),
-                'expired' => __('messages.gift_card_expired', ['date' => $giftCard->expires_at?->format('M j, Y')]),
+                'expired' => __('messages.gift_card_expired', ['date' => $giftCard->expires_at?->localDate(true, false, true)]),
                 'depleted' => __('messages.gift_card_depleted'),
                 default => '',
             };
@@ -66,7 +70,9 @@
         <div class="gk-note gk-gv-status {{ $isWarning ? 'gk-note-warn' : 'gk-note-bad' }}">
             <div class="gk-note-body">
             <p class="gk-gv-status-name">{{ __('messages.gift_card_status_'.$displayStatus) }}</p>
+            @if ($statusCopy !== __('messages.gift_card_status_'.$displayStatus))
             <p>{{ $statusCopy }}</p>
+            @endif
             @if ($isPending && $giftCard->payment_method === 'cash' && $role->user)
             <p class="mt-1">{{ __('messages.event_support_contact') }}: <a href="mailto:{{ $role->user->email }}">{{ $role->user->email }}</a></p>
             @endif
@@ -75,7 +81,7 @@
         @endif
 
         {{-- Card --}}
-        <div class="gk-card gk-band gk-gv-card">
+        <div class="gk-card gk-band gk-gv-card {{ $usable ? '' : 'is-spent' }}">
             <div class="gk-gv-amount">
                 {{ \App\Utils\MoneyUtils::format($giftCard->remaining_amount, $giftCard->currency_code) }}
             </div>
@@ -89,16 +95,18 @@
             <div dir="ltr" class="gk-gv-code" id="gift-card-code" data-code="{{ $giftCard->code }}">
                 {{ $giftCard->formattedCode() }}
             </div>
+            @if ($usable)
             <button type="button" id="copy-code-button" class="gk-btn gk-btn-secondary gk-gv-copy">
                 <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
                 </svg>
                 <span id="copy-code-label">{{ __('messages.copy') }}</span>
             </button>
+            @endif
 
-            @if ($giftCard->expires_at)
+            @if ($usable && $giftCard->expires_at)
             <div class="gk-gv-sub mt-4">
-                {{ __('messages.gift_card_valid_until', ['date' => $giftCard->expires_at->format('M j, Y')]) }}
+                {{ __('messages.gift_card_valid_until', ['date' => $giftCard->expires_at->localDate(true, false, true)]) }}
             </div>
             @endif
         </div>
@@ -111,6 +119,7 @@
         </figure>
         @endif
 
+        @if ($usable)
         {{-- How to redeem --}}
         <section class="gk-sec gk-sec-rule gk-gv-sec">
             <h2 class="gk-label">{{ __('messages.gift_card_how_to_redeem') }}</h2>
@@ -120,6 +129,7 @@
                 <li>{{ __('messages.gift_card_redeem_step_3') }}</li>
             </ol>
         </section>
+        @endif
 
         {{-- The way on: buying another is the quiet one, the schedule's events the large one, last. --}}
         <div class="gk-gv-actions">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\StripeController;
 use App\Mail\GiftCardReceipt;
 use App\Mail\GiftCardRecipient;
 use App\Models\GiftCard;
@@ -313,6 +314,28 @@ class GiftCardTest extends TestCase
             ->assertStatus(403);
     }
 
+    /** A refunded, used or expired card still offered its code, "Copy" and how to spend it. */
+    public function test_a_card_that_cannot_be_spent_is_not_offered_as_one(): void
+    {
+        $role = $this->enableGiftCards($this->createRole($this->createOwner(), 'venue', ['language_code' => 'de']));
+        $card = $this->activeGiftCard($role);
+        $card->forceFill(['expires_at' => '2030-03-08 12:00:00'])->save();
+        $url = route('gift_card.view', ['gift_card_id' => UrlUtils::encodeId($card->id), 'secret' => $card->secret]);
+        $redeem = __('messages.gift_card_how_to_redeem', [], 'de');
+
+        $this->get($url)->assertOk()->assertSee('id="copy-code-button"', false)->assertSee($redeem)->assertSee('8. März 2030');
+
+        foreach ([['status' => 'refunded'], ['status' => 'unpaid'], ['status' => 'active', 'remaining_amount' => 0], ['status' => 'active', 'remaining_amount' => 50, 'expires_at' => '2020-03-08 12:00:00']] as $state) {
+            $card->forceFill($state)->save();
+            $page = $this->get($url)->assertOk()->assertDontSee('id="copy-code-button"', false)->assertDontSee($redeem)->getContent();
+            $this->assertSame(1, substr_count($page, 'class="gk-gv-status-name"'));
+        }
+
+        // The refund says so once: its name and its sentence are the same word.
+        $card->forceFill(['status' => 'refunded'])->save();
+        $this->assertSame(1, substr_count(strip_tags(explode('gk-note gk-gv-status ', $this->get($url)->getContent())[1]), __('messages.gift_card_status_refunded', [], 'de')));
+    }
+
     public function test_stripe_webhook_activates_card(): void
     {
         $owner = $this->createOwner();
@@ -367,7 +390,7 @@ class GiftCardTest extends TestCase
 
     private function invokeStripeGiftCardHandler(GiftCard $card, int $rawAmount, string $currency, string $reference, bool $verifiedViaConnect, ?string $eventAccount): void
     {
-        $controller = app(\App\Http\Controllers\StripeController::class);
+        $controller = app(StripeController::class);
         $method = new \ReflectionMethod($controller, 'handleGiftCardPayment');
         $method->setAccessible(true);
         $method->invoke($controller, $card->fresh(), $rawAmount, $currency, $reference, $verifiedViaConnect, $eventAccount);
