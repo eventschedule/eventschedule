@@ -8,7 +8,7 @@
             default => null,
         };
         $config = $page->forScript($language);
-        $guide = 'https://eventschedule.com/docs/selfhost/installation#environment';
+        $guide = 'https://eventschedule.com/docs/selfhost/installation';
         $social = ! $page->connectsDatabase && public_registration_enabled() && (config('services.google.client_id') || facebook_login_enabled());
     @endphp
     <x-slot name="head">
@@ -22,7 +22,7 @@
     <x-slot name="topBar">
         <p class="auth-split-switch">
             @if ($page->connectsDatabase)
-            <a href="{{ $guide }}" target="_blank" rel="noopener noreferrer">{{ __('messages.setup_guide_link') }}</a>
+            <a href="{{ $guide }}#database" id="setup-guide-link" target="_blank" rel="noopener noreferrer">{{ __('messages.setup_guide_link') }}</a>
             @elseif (! $page->isFirst)
             <span class="is-question">{{ __('messages.already_registered') }}</span>
             <a href="{{ route('login') }}">{{ __('messages.log_in') }}</a>
@@ -47,6 +47,10 @@
                 <p><b>{{ __('messages.setup_step_of', ['current' => 2, 'total' => 2]) }}</b></p>
                 <span class="setup-bars" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i></span>
             </div>
+            @endif
+            @if ($page->isFirst && ! $page->connectsDatabase)
+            {{-- The Docker image connects its own database, so this is the first page they see. --}}
+            <p class="setup-welcome mb-5">{{ __('messages.setup_welcome_title') }}</p>
             @endif
             <h1 class="auth-split-title is-setup" tabindex="-1">{{ __('messages.setup_guide_step_account') }}</h1>
             @if ($page->isFirst)
@@ -132,7 +136,7 @@
             <h1 class="auth-split-title is-setup" tabindex="-1">{{ __('messages.setup_building_title') }}</h1>
             <p class="auth-split-lead">{{ __('messages.setup_building_text') }}</p>
             <div class="setup-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="{{ __('messages.setup_building_title') }}"><i></i></div>
-            <p class="setup-progress-line"><span>{{ __('messages.setting_up_database') }}</span><bdi dir="ltr" id="setup-percent"></bdi></p>
+            <p class="setup-progress-line"><span id="setup-doing" aria-live="polite">{{ __('messages.setting_up_database') }}</span><bdi dir="ltr" id="setup-percent"></bdi></p>
         </div>
         @endif
     </form>

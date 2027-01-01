@@ -334,9 +334,9 @@ class NewsletterSendController extends Controller
     {
         // Read-only: a GET never records a pause (AudienceMailGuard::mailPausedForDisplay()).
         if (! InstallMail::sends()) {
-            return ['message' => __('messages.no_mail_newsletter'), 'links' => [
-                ['label' => __('messages.set_up_email'), 'url' => InstallMail::setupUrl()],
-            ]];
+            return auth()->user()->isAdmin()
+                ? ['message' => __('messages.no_mail_newsletter'), 'links' => [['label' => __('messages.how_to_set_up_email'), 'url' => InstallMail::setupUrl()]]]
+                : ['message' => __('messages.no_mail_newsletter').' '.__('messages.no_mail_ask_admin'), 'links' => []];
         }
 
         if (AudienceMailGuard::mailPausedForDisplay($role, auth()->user())) {

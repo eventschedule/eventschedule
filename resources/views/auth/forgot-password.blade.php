@@ -4,27 +4,10 @@
     </x-slot>
     <h1 class="auth-split-title mb-8">{{ __('messages.reset_password') }}</h1>
 
+@if (\App\Services\Mail\InstallMail::sends())
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    @php
-        $mailSends = \App\Services\Mail\InstallMail::sends();
-        $linkIsLogged = \App\Services\Mail\InstallMail::keepsALog();
-    @endphp
-    @if (! $mailSends)
-    {{-- The same words for everybody, whatever address is typed: who may have an account here is not said. --}}
-    <div class="mb-6 rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-gray-700 dark:text-gray-300">
-        <p class="font-semibold text-gray-900 dark:text-gray-100">{{ __('messages.no_mail_title') }}</p>
-        <p class="mt-1">{{ __('messages.no_mail_reset_ask') }}</p>
-        <p class="mt-3">{{ __('messages.no_mail_reset_admin') }}</p>
-        <code dir="ltr" class="mt-1 block break-words text-start font-mono text-gray-900 dark:text-gray-100">{{ \App\Services\Install\ServerCommands::setPassword() }}</code>
-        @if ($linkIsLogged)
-        <p class="mt-3">{{ __('messages.no_mail_reset_log') }}</p>
-        @endif
-    </div>
-    @endif
-
-    @if ($mailSends || $linkIsLogged)
     <form method="POST" action="{{ route('password.email') }}">
         @csrf
         <x-honeypot />
@@ -43,9 +26,11 @@
                 {{ __('messages.cancel') }}
             </a>
             <x-primary-button>
-                {{ __($mailSends ? 'messages.email_password_reset_link' : 'messages.reset_password') }}
+                {{ __('messages.email_password_reset_link') }}
             </x-primary-button>
         </div>
     </form>
-    @endif
+@else
+@include('auth.partials.forgot-password-no-mail')
+@endif
 </x-auth-layout>

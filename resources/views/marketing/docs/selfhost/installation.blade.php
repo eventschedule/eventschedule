@@ -329,7 +329,7 @@
                 <span>crontab</span>
                 <button class="doc-copy-btn">Copy</button>
             </div>
-            <pre><code>* * * * * php /path/to/eventschedule/artisan schedule:run</code></pre>
+            <pre><code>* * * * * php /path/to/eventschedule/artisan schedule:run &gt; /dev/null 2&gt;&amp;1</code></pre>
         </div>
 
         <h3 id="cron-add" class="doc-subheading">Adding the Cron Job</h3>
@@ -346,8 +346,8 @@
         <p class="text-gray-600 dark:text-gray-300 mb-4">Add the cron line at the end of the file, making sure to replace <code class="doc-inline-code">/path/to/eventschedule</code> with your actual installation path.</p>
 
         <div class="doc-callout doc-callout-tip">
-            <div class="doc-callout-title">cPanel Users</div>
-            <p>If using cPanel, you can add cron jobs via the "Cron Jobs" section in your control panel without using the command line.</p>
+            <div class="doc-callout-title">cPanel and other hosting panels</div>
+            <p>You can add the job in your control panel without using the command line, in cPanel under "Cron Jobs". A panel asks for the time and the command apart: choose every minute, and paste the line without its five stars. The admin's dashboard has both, with your own paths filled in, until the tasks run.</p>
         </div>
 
         <h3 id="cron-url" class="doc-subheading">No crontab? Request a URL instead</h3>
@@ -409,7 +409,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Confirming it works</div>
-            <p>Run <code class="doc-inline-code">php /path/to/eventschedule/artisan schedule:run</code> by hand first. It prints the tasks it ran, or "No scheduled commands are ready to run", and any error it prints is what cron would have hit silently. To then prove cron itself is firing, append your own redirect to the crontab line (<code class="doc-inline-code">&gt;&gt; /path/to/cron.log 2&gt;&amp;1</code>) and check that file a couple of minutes later. If it stays empty, cron is not running the command: make sure the <code class="doc-inline-code">php</code> in your crontab is the same binary the site uses, and that the path to <code class="doc-inline-code">artisan</code> is absolute.</p>
+            <p>Run <code class="doc-inline-code">php /path/to/eventschedule/artisan schedule:run</code> by hand first. It prints the tasks it ran, or "No scheduled commands are ready to run", and any error it prints is what cron would have hit silently. To then prove cron itself is firing, change the end of the crontab line (<code class="doc-inline-code">&gt;&gt; /path/to/cron.log 2&gt;&amp;1</code>) and check that file a couple of minutes later. If it stays empty, cron is not running the command: make sure the <code class="doc-inline-code">php</code> in your crontab is the same binary the site uses, and that the path to <code class="doc-inline-code">artisan</code> is absolute.</p>
         </div>
     </section>
 

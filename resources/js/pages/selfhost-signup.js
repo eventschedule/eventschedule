@@ -71,7 +71,29 @@ function goTo(next, focus) {
     step = next;
     accountStep.disabled = next !== 2;
     show(next === 1 ? databaseStep : accountStep);
+    if (byId('setup-guide-link')) byId('setup-guide-link').hash = next === 1 ? 'database' : 'environment';
     if (focus) byId(focus).focus();
+}
+
+/** What is wrong with a field is said in the step's own message, which the field then points at. */
+function markWrong(input, messageId) {
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', [...describedBy(input), messageId].join(' '));
+}
+
+function markRight(input) {
+    input.removeAttribute('aria-invalid');
+    const rest = describedBy(input);
+    if (rest.length) {
+        input.setAttribute('aria-describedby', rest.join(' '));
+    } else {
+        input.removeAttribute('aria-describedby');
+    }
+}
+
+/** What describes the field of itself, its help, without either message. */
+function describedBy(input) {
+    return (input.getAttribute('aria-describedby') || '').split(' ').filter((id) => id && ! ['database-error', 'setup-error'].includes(id));
 }
 
 function say(box, text, title) {
@@ -134,7 +156,8 @@ function connect() {
 }
 
 function refuseDatabase(answer) {
-    const asks = { login: ['database_password'], server: ['database_host', 'database_port'] }[answer.reason] || ['database_name'];
+    // The first of them gets the cursor.
+    const asks = { login: ['database_password', 'database_username'], server: ['database_host', 'database_port'] }[answer.reason] || ['database_name'];
 
     say(byId('database-error'), answer.error, answer.title);
     byId('use-anyway').hidden = ! answer.can_continue;
@@ -148,9 +171,9 @@ function refuseDatabase(answer) {
 function markDatabaseFields(ids) {
     Object.values(DATABASE_FIELDS).forEach((id) => {
         if (ids.includes(id)) {
-            byId(id).setAttribute('aria-invalid', 'true');
+            markWrong(byId(id), 'database-error');
         } else {
-            byId(id).removeAttribute('aria-invalid');
+            markRight(byId(id));
         }
     });
 }
@@ -168,8 +191,9 @@ function createAccount() {
     say(byId('setup-error'), '');
     clearFieldErrors();
     if (building) {
-        showProgress(0, 0);
+        showProgress(migrated ? 1 : 0, 1);
         show(building);
+        focusTitle(building);
     }
     accountStep.querySelector('button[type="submit"]').disabled = true;
 
@@ -216,9 +240,17 @@ function migrate(lastCount) {
 function showProgress(done, total) {
     const percent = total ? Math.floor((done / total) * 100) : 0;
     const bar = building.querySelector('[role="progressbar"]');
+    const doing = percent === 100 ? config.t.creating : config.t.building;
     bar.setAttribute('aria-valuenow', percent);
-    bar.firstElementChild.style.width = percent + '%';
+    // An empty bar looks stuck, and the first slice can take a while.
+    bar.firstElementChild.style.width = Math.max(4, percent) + '%';
     byId('setup-percent').textContent = percent + '%';
+    if (byId('setup-doing').textContent !== doing) byId('setup-doing').textContent = doing;
+}
+
+/** What was pressed is gone with its part of the page: the title of what took its place is read out. */
+function focusTitle(part) {
+    part.querySelector('h1').focus({ preventScroll: true });
 }
 
 /** The widget's token arrives on its own a moment after load; past eight seconds the server answers. */
@@ -262,6 +294,7 @@ function failAccount(reason) {
 
     if (typeof reason !== 'object' || reason instanceof Error) {
         goTo(2);
+        focusTitle(accountStep);
         say(byId('setup-error'), typeof reason === 'string' ? reason : config.t.wrong);
         return;
     }
@@ -270,6 +303,9 @@ function failAccount(reason) {
     if (config.connectsDatabase && Object.values(DATABASE_FIELDS).includes(field)) {
         goTo(1);
         say(byId('database-error'), reason[field][0]);
+        markDatabaseFields([field]);
+        if (byId(field).closest('details')) byId('database-elsewhere').open = true;
+        byId(field).focus({ preventScroll: true });
         return;
     }
 
@@ -277,9 +313,14 @@ function failAccount(reason) {
     say(byId('setup-error'), firstOf(reason));
     Object.keys(reason).forEach((name) => {
         const input = accountStep.querySelector('[name="' + CSS.escape(name) + '"]:not([type="hidden"])');
-        if (input) input.setAttribute('aria-invalid', 'true');
+        if (input) markWrong(input, 'setup-error');
     });
-    accountStep.querySelector('[aria-invalid="true"]')?.focus({ preventScroll: true });
+    const wrong = accountStep.querySelector('[aria-invalid="true"]');
+    if (wrong) {
+        wrong.focus({ preventScroll: true });
+    } else {
+        focusTitle(accountStep);
+    }
 }
 
 function firstOf(errors) {
@@ -287,7 +328,7 @@ function firstOf(errors) {
 }
 
 function clearFieldErrors() {
-    accountStep.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
+    accountStep.querySelectorAll('[aria-invalid="true"]').forEach(markRight);
 }
 
 form.addEventListener('submit', (e) => {
@@ -308,7 +349,7 @@ form.addEventListener('invalid', (e) => {
 }, true);
 
 form.addEventListener('input', (e) => {
-    e.target.removeAttribute('aria-invalid');
+    markRight(e.target);
     keep();
 });
 

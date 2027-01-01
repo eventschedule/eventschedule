@@ -257,11 +257,12 @@ class RoleTeamController extends Controller
         $link = TeamInvites::linkToPassOn($member, $role, $inviter);
 
         return $to->with('team_invite', [
+            'title' => __($link !== null ? 'messages.no_mail_member_link_title' : 'messages.no_mail_member_added_title', ['name' => $member->name ?: $member->email]),
             'message' => __('messages.'.match (true) {
                 $link !== null => 'no_mail_member_link',
                 $member->isStub() => 'no_mail_member_needs_password',
                 default => 'no_mail_member_has_account',
-            }, ['name' => $member->name ?: $member->email]),
+            }),
             'link' => $link,
             'command' => $link === null && $member->isStub() ? ServerCommands::setPassword($member->email) : null,
         ]);

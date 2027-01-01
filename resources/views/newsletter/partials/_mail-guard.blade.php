@@ -12,14 +12,7 @@
     $mailGuardTrial = (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit() !== null && (new \App\Services\Schedules\SchedulePlan($role))->onSubscriptionTrial();
 @endphp
 
-@if (! \App\Services\Mail\InstallMail::sends())
-<x-page-notice tone="warn" class="news-notice" :title="__('messages.no_mail_title')">
-    <p class="news-notice-body">{{ __('messages.no_mail_newsletter') }}</p>
-    <x-slot name="action">
-        <a href="{{ \App\Services\Mail\InstallMail::setupUrl() }}" target="_blank" rel="noopener" class="event-link">{{ __('messages.set_up_email') }}</a>
-    </x-slot>
-</x-page-notice>
-@endif
+<x-no-mail-notice class="news-notice">{{ __('messages.no_mail_newsletter') }}</x-no-mail-notice>
 
 @if ($mailGuardPaused)
 <x-page-notice tone="warn" class="news-notice" :title="__('messages.mail_paused_owner_title')">

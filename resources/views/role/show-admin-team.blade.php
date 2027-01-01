@@ -39,15 +39,20 @@
 
 @if ($passOn = session('team_invite'))
 {{-- No mail leaves this install: what to tell the member just added, and the link or the command
-     that gives them a password. Shown once; Get invite link on their row makes another. --}}
-<x-page-notice tone="info" class="mb-4" role="status">
-    <p v-pre>{{ $passOn['message'] }}</p>
+     that gives them a password. Shown once; Get invite link on their row makes another. A plain card
+     and no tint: the link is a key, which the words say. Its title takes the focus, because a live
+     region that is there when the page loads is not read out. --}}
+<section class="ap-card rounded-xl mb-4 p-5" aria-labelledby="team-invite-title">
+    <h2 id="team-invite-title" tabindex="-1" class="text-[0.9375rem] font-semibold text-gray-900 dark:text-gray-100 focus:outline-none" v-pre>{{ $passOn['title'] }}</h2>
+    <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">{{ $passOn['message'] }}</p>
     @if ($passOn['link'])
     <x-copy-link id="team-invite-link" class="mt-3" quiet :value="$passOn['link']" :label="__('messages.copy_link')" />
+    <p class="mt-3 text-[0.8125rem] text-gray-600 dark:text-gray-400">{{ __('messages.no_mail_member_link_once', ['button' => __('messages.no_mail_get_invite_link')]) }}</p>
     @elseif ($passOn['command'])
     <x-copy-link id="team-invite-command" class="mt-3" quiet :value="$passOn['command']" :copy="__('messages.copy')" />
     @endif
-</x-page-notice>
+    <script {!! nonce_attr() !!}>document.getElementById('team-invite-title').focus({ preventScroll: true });</script>
+</section>
 @endif
 
 @if ($isOwner && $openTransfer)

@@ -26,15 +26,24 @@ final class ServerCommands
     }
 
     /**
-     * The line that runs this install's scheduled tasks every minute, ready to paste into crontab: this
-     * app's own folder, and the PHP that serves it where its command-line program can be found.
+     * What runs this install's scheduled tasks once, for a hosting panel, which asks for the time apart:
+     * this app's own folder, and the PHP that serves it where its command-line program can be found. Its
+     * output goes nowhere, because cron mails what a job prints, every minute.
      */
+    public static function cronCommand(?string $php = null, ?string $artisan = null): string
+    {
+        // A backslash and never quotes. Cron reads a bare % as the end of the command and takes the
+        // backslash of \% away; a shell that is handed the command as it stands does the same, which
+        // inside quotes it would not. So one spelling is right in crontab and in any panel.
+        $path = fn (string $path) => preg_replace('#[^\w./:@+\x80-\xff-]#', '\\\\$0', $path);
+
+        return $path($php ?? self::php()).' '.$path($artisan ?? base_path('artisan')).' schedule:run > /dev/null 2>&1';
+    }
+
+    /** The same as one line of crontab, every minute. */
     public static function cronLine(?string $php = null, ?string $artisan = null): string
     {
-        // Cron reads a bare % as the end of the command.
-        $path = fn (string $path) => str_replace('%', '\\%', preg_match('#^[\w./%:@+-]+$#', $path) ? $path : escapeshellarg($path));
-
-        return '* * * * * '.$path($php ?? self::php()).' '.$path($artisan ?? base_path('artisan')).' schedule:run';
+        return '* * * * * '.self::cronCommand($php, $artisan);
     }
 
     /** PHP's command-line program: never php-fpm's or the web server's own, which cannot run artisan. */

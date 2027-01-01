@@ -9,7 +9,7 @@ namespace App\View\Marketing;
 final class SelfhostPage
 {
     /** The one line every install needs, as the installation guide gives it. */
-    public const CRON = '* * * * * php /path/to/eventschedule/artisan schedule:run';
+    public const CRON = '* * * * * php /path/to/eventschedule/artisan schedule:run > /dev/null 2>&1';
 
     /**
      * Every feature of docs/FEATURES.md an install has: name, page (a route), drawn large, and whether

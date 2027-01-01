@@ -49,7 +49,22 @@ class YourSiteCardTest extends TestCase
             ->assertSee('id="your-site"', false)
             ->assertSee(__('messages.setup_guide_n_of_m_done', ['done' => 1, 'total' => 3]))
             ->assertSee(ServerCommands::cronLine())
-            ->assertSee('docs/selfhost/email', false);
+            ->assertSee('docs/selfhost/email#smtp', false);
+    }
+
+    public function test_the_rows_wait_for_the_first_event_unless_every_link_is_wrong(): void
+    {
+        $open = fn (string $seen = 'https://events.example.org') => app(YourSite::class)->card($this->admin, $seen)['open'];
+
+        $this->assertNull($open());
+        $this->assertSame('address', $open('https://tickets.example.org'));
+        $page = fn () => $this->actingAs($this->admin)->get(route('home'))->assertOk()->getContent();
+        $this->assertDoesNotMatchRegularExpression('/name="your-site"\s+open/', $page());
+
+        $role = $this->admin->roles()->firstOrFail();
+        $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $this->assertSame('email', $open());
+        $this->assertMatchesRegularExpression('/name="your-site"\s+open/', $page());
     }
 
     public function test_nobody_else_sees_it_or_answers_it(): void
@@ -126,7 +141,15 @@ class YourSiteCardTest extends TestCase
         $second = $this->createOwner(true)->fresh();
         $this->actingAs($this->admin)->post(route('home.your_site'), ['do' => 'hide'])->assertRedirect(route('home'));
         $this->assertSame([], $this->rows());
-        $this->get(route('home'))->assertOk()->assertDontSee('id="your-site"', false);
+        // Once, in its place: what is still undone, and the way back.
+        $this->get(route('home'))->assertOk()->assertDontSee('id="your-site"', false)
+            ->assertSee(__('messages.your_site_still_email'))->assertSee(__('messages.your_site_still_tasks'))
+            ->assertDontSee(__('messages.your_site_still_address'))->assertSee('value="show"', false);
+        $this->get(route('home'))->assertOk()->assertDontSee(__('messages.your_site_hidden'));
+
+        $this->post(route('home.your_site'), ['do' => 'show'])->assertRedirect(route('home'));
+        $this->get(route('home'))->assertOk()->assertSee('id="your-site"', false);
+        $this->post(route('home.your_site'), ['do' => 'hide']);
         // Another admin has not answered yet.
         $this->assertNotNull(app(YourSite::class)->card($second, 'https://events.example.org'));
 
@@ -135,20 +158,45 @@ class YourSiteCardTest extends TestCase
         $this->assertNull(app(YourSite::class)->card($second, 'https://events.example.org'));
     }
 
-    public function test_the_cron_line_can_be_pasted_as_it_is(): void
+    public function test_the_cron_line_is_the_panels_command_with_its_time(): void
     {
-        $this->assertSame('* * * * * /usr/bin/php8.3 /var/www/events/artisan schedule:run', ServerCommands::cronLine('/usr/bin/php8.3', '/var/www/events/artisan'));
-        $this->assertSame("* * * * * php '/srv/my site/100\\%/artisan' schedule:run", ServerCommands::cronLine('php', '/srv/my site/100%/artisan'));
+        $this->assertSame('/usr/bin/php8.3 /var/www/events/artisan schedule:run > /dev/null 2>&1', ServerCommands::cronCommand('/usr/bin/php8.3', '/var/www/events/artisan'));
+        $this->assertSame('* * * * * '.ServerCommands::cronCommand(), ServerCommands::cronLine());
         $this->assertStringContainsString(base_path('artisan'), ServerCommands::cronLine());
         $this->assertStringNotContainsString('fpm', ServerCommands::cronLine());
     }
 
+    /** Both are run for real, from a folder whose name a shell and cron each read their own way. */
+    public function test_both_run_from_a_folder_with_a_space_and_a_percent_sign(): void
+    {
+        $folder = sys_get_temp_dir()."/es cron 100% & it's ".uniqid();
+        mkdir($folder);
+        file_put_contents($folder.'/artisan', '<?php file_put_contents(__DIR__."/ran", implode(" ", array_slice($argv, 1))."\n", FILE_APPEND); echo "out"; fwrite(STDERR, "err");');
+
+        try {
+            // A panel that keeps its own clock hands the command to a shell as it stands.
+            $panel = ServerCommands::cronCommand(PHP_BINARY, $folder.'/artisan');
+            // Cron takes the five fields off, stops at a bare % and takes the backslash of \% away.
+            $this->assertStringStartsWith('* * * * * ', $line = ServerCommands::cronLine(PHP_BINARY, $folder.'/artisan'));
+            $cron = str_replace('\\%', '%', preg_split('/(?<!\\\\)%/', substr($line, 10))[0]);
+
+            foreach ([$panel, $cron] as $command) {
+                exec('/bin/sh -c '.escapeshellarg($command).' 2>&1', $said, $code);
+                $this->assertSame([0, []], [$code, $said], $command);
+            }
+            $this->assertSame("schedule:run\nschedule:run\n", file_get_contents($folder.'/ran'));
+        } finally {
+            array_map('unlink', glob(str_replace(['[', ']'], ['\\[', '\\]'], $folder).'/*') ?: []);
+            rmdir($folder);
+        }
+    }
+
     public function test_the_docker_image_is_given_no_cron_line(): void
     {
-        $html = view('home._your-site', ['yourSite' => ['done' => 2, 'rows' => [
+        $html = view('home._your-site', ['yourSite' => ['done' => 2, 'open' => 'tasks', 'rows' => [
             ['key' => 'address', 'done' => true, 'address' => 'events.example.org'],
             ['key' => 'email', 'done' => true],
-            ['key' => 'tasks', 'done' => false, 'last' => null, 'container' => true, 'line' => ServerCommands::containerLog(), 'runs_as' => 'www-data'],
+            ['key' => 'tasks', 'done' => false, 'last' => null, 'container' => true, 'line' => ServerCommands::containerLog(), 'command' => ServerCommands::cronCommand(), 'runs_as' => 'www-data'],
         ]]])->render();
 
         $this->assertStringContainsString(ServerCommands::containerLog(), $html);

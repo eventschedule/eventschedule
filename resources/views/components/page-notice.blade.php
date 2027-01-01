@@ -30,7 +30,8 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $path }}" />
     </svg>
     @endif
-    <div class="min-w-0 flex-1 text-[0.9375rem] {{ $ink }}"><div class="page-notice-text">
+    {{-- On a phone the message has the row, and the action wraps below it. --}}
+    <div class="min-w-0 flex-1 {{ $tone === 'error' ? 'basis-[calc(100%-2.25rem)]' : 'basis-full' }} sm:basis-0 text-[0.9375rem] {{ $ink }}"><div class="page-notice-text">
         @if ($title)
         <p class="font-semibold" v-pre>{{ $title }}</p>
         @endif

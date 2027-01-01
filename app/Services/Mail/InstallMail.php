@@ -26,7 +26,7 @@ final class InstallMail
     /** Where somebody is sent to set mail up. The one place to change when the app has a page for it. */
     public static function setupUrl(): string
     {
-        return marketing_url('/docs/selfhost/email');
+        return marketing_url('/docs/selfhost/email#smtp');
     }
 
     /** Whether a message that could not leave is in the log, where whoever runs the server can read it. */

@@ -63,6 +63,9 @@ class SelfhostSignupPageTest extends TestCase
         $this->assertStringContainsString(__('messages.setup_step_of', ['current' => 2, 'total' => 2]), $html);
         $this->assertStringContainsString(e(__('messages.setup_account_text')), $html);
         $this->assertStringContainsString('name="website"', $html);
+        // Where a database is made, for whoever has none: not the page they are on already.
+        $this->assertSame(2, substr_count($html, 'docs/selfhost/installation#database"'));
+        $this->assertStringContainsString(json_encode(__('messages.setup_migration_interrupted', ['button' => __('messages.setup_create_site')]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), $html);
     }
 
     /** What the database says is read on a page in the visitor's language, and was answered in English. */
@@ -89,6 +92,8 @@ class SelfhostSignupPageTest extends TestCase
         $this->assertFalse($this->step($html, 'account-step')['disabled']);
         $this->assertStringContainsString(e(__('messages.setup_account_text')), $html);
         $this->assertStringNotContainsString('database-step', $html);
+        // Their first page, so it says where they are.
+        $this->assertStringContainsString('class="setup-welcome', $html);
         $this->assertStringNotContainsString(__('messages.setup_step_of', ['current' => 2, 'total' => 2]), $html);
     }
 
@@ -102,6 +107,7 @@ class SelfhostSignupPageTest extends TestCase
         $this->assertSame([__('messages.create_account')], $this->step($html, 'account-step')['submits']);
         $this->assertStringNotContainsString(e(__('messages.setup_account_text')), $html);
         $this->assertStringContainsString(route('login'), $html);
+        $this->assertStringNotContainsString('class="setup-welcome', $html);
     }
 
     /** Google and Facebook cannot be reached before the install has a database: the wizard is all there is. */

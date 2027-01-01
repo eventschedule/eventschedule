@@ -44,9 +44,11 @@ final class SelfhostSignup
                 'migrate' => route('sign_up.migrate', $lang),
             ],
             't' => [
+                'building' => __('messages.setting_up_database'),
+                'creating' => __('messages.setup_creating_account'),
                 'expired' => __('messages.signup_page_expired'),
                 'failed' => __('messages.setup_migration_failed'),
-                'interrupted' => __('messages.setup_migration_interrupted'),
+                'interrupted' => __('messages.setup_migration_interrupted', ['button' => __('messages.setup_create_site')]),
                 'notTested' => __('messages.setup_db_no_answer'),
                 'tooMany' => __('messages.too_many_attempts'),
                 'wrong' => __('messages.something_went_wrong'),

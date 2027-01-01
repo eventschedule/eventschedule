@@ -132,7 +132,7 @@ class HomeController extends Controller
         $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems'], CurrentSetupGuide::of($request));
 
         return view('home', array_merge($page, $asks, [
-            'yourSite' => app(YourSite::class)->card($user, $request->getSchemeAndHttpHost(), [
+            'yourSite' => app(YourSite::class)->{session('your_site_hidden') ? 'justHidden' : 'card'}($user, $request->getSchemeAndHttpHost(), [
                 (string) $request->headers->get('X-Forwarded-Host'), (string) $request->headers->get('X-Forwarded-Proto'),
             ]),
         ]));

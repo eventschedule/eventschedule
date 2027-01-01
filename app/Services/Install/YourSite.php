@@ -2,6 +2,7 @@
 
 namespace App\Services\Install;
 
+use App\Models\Event;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AppUpdateService;
@@ -13,8 +14,8 @@ use App\Services\Scheduler\SchedulerHealth;
  * install itself that nobody else tells them, each ticked from what is so and never by hand. Its
  * address is the one the browser shows, over https; it can send email; its scheduled tasks run.
  *
- * It is gone once all three are done, or for an admin who hides it. "I do not need email" is an answer
- * for the whole site. Both are kept in one Setting, as the other dashboard cards' are.
+ * It is gone once all three are done, or for an admin who hides it (and can take that back from the
+ * line that stands in its place once). "I do not need email" is an answer for the whole site. Both are kept in one Setting, as the other dashboard cards' are.
  */
 final class YourSite
 {
@@ -31,7 +32,7 @@ final class YourSite
     /**
      * @param  string  $seen  the address this page was asked at, scheme and host
      * @param  list<string>  $forwarded  the host and the scheme a proxy in front says the browser used
-     * @return array{rows: list<array<string, mixed>>, done: int}|null null when there is nothing to show
+     * @return array{rows: list<array<string, mixed>>, done: int, open: ?string}|null null when there is nothing to show
      */
     public function card(User $user, string $seen, array $forwarded = ['', '']): ?array
     {
@@ -39,17 +40,43 @@ final class YourSite
             return null;
         }
 
-        $rows = [$this->address($seen, ...$forwarded), $this->email(), $this->tasks()];
-        $done = count(array_filter($rows, fn (array $row) => $row['done']));
+        $rows = $this->rows($seen, $forwarded);
+        $left = array_filter($rows, fn (array $row) => ! $row['done']);
 
-        return $done === count($rows) ? null : ['rows' => $rows, 'done' => $done];
+        return $left === [] ? null : ['rows' => $rows, 'done' => count($rows) - count($left), 'open' => $this->openRow($left)];
     }
 
-    public function hide(User $user): void
+    /** @return array{hidden: list<string>}|null the rows somebody who just hid the card leaves undone */
+    public function justHidden(User $user, string $seen, array $forwarded = ['', '']): ?array
+    {
+        return self::isFor($user) ? ['hidden' => array_values(array_column(
+            array_filter($this->rows($seen, $forwarded), fn (array $row) => ! $row['done']), 'key'
+        ))] : null;
+    }
+
+    public function hide(User $user, bool $hide = true): void
     {
         $stored = $this->stored();
-        $stored['hidden'] = array_values(array_unique([...$stored['hidden'], $user->id]));
+        $others = array_diff($stored['hidden'], [$user->id]);
+        $stored['hidden'] = array_values($hide ? [...$others, $user->id] : $others);
         $this->store($stored);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rows(string $seen, array $forwarded): array
+    {
+        return [$this->address($seen, ...$forwarded), $this->email(), $this->tasks()];
+    }
+
+    /**
+     * The row that stands open. Until there is an event the first event is what this page is about, so
+     * all of them wait to be pressed, but for an address that makes every link given out a wrong one.
+     */
+    private function openRow(array $left): ?string
+    {
+        $first = reset($left);
+
+        return in_array($first['problem'] ?? null, ['other', 'scheme'], true) || Event::exists() ? $first['key'] : null;
     }
 
     public function needsEmail(bool $needs): void
@@ -126,6 +153,7 @@ final class YourSite
             // The Docker image runs the scheduler itself: what is wrong there is in its log.
             'container' => ServerCommands::inContainer(),
             'line' => ServerCommands::inContainer() ? ServerCommands::containerLog() : ServerCommands::cronLine(),
+            'command' => ServerCommands::cronCommand(),
             'runs_as' => $this->updates->processOwner()[0],
         ];
     }

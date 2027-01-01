@@ -13,13 +13,17 @@ class YourSiteController extends Controller
     {
         abort_unless(YourSite::isFor($request->user()), 403);
 
-        match ($request->input('do')) {
+        $do = $request->input('do');
+
+        match ($do) {
             'hide' => $site->hide($request->user()),
+            'show' => $site->hide($request->user(), false),
             'no_email' => $site->needsEmail(false),
             'want_email' => $site->needsEmail(true),
             default => null,
         };
 
-        return redirect()->route('home');
+        // The line that takes the card's place once, with the way to have it back.
+        return redirect()->route('home')->with('your_site_hidden', $do === 'hide');
     }
 }

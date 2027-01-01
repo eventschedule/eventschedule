@@ -13,7 +13,8 @@
         <span class="setup-bars" aria-hidden="true"><i class="is-on"></i><i></i></span>
     </div>
     <h2 class="auth-split-title is-setup" tabindex="-1">{{ __('messages.setup_database_title') }}</h2>
-    <p class="auth-split-lead">{{ __('messages.setup_database_text') }}</p>
+    <p class="auth-split-lead">{{ __('messages.setup_database_text') }}
+        <a href="{{ $guide }}#database" target="_blank" rel="noopener noreferrer" class="setup-how">{{ __('messages.setup_database_how') }}</a></p>
 
     <div class="mt-6">
         @include('auth.partials.setup-address-notice')
@@ -36,7 +37,8 @@
     <div class="mt-5">
         <x-input-label for="database_name" :value="__('messages.setup_database_name')" />
         <x-text-input id="database_name" class="block w-full" type="text" name="database_name" :value="old('database_name', $database['database'])" required
-            dir="ltr" autocapitalize="off" spellcheck="false" maxlength="255" />
+            dir="ltr" autocapitalize="off" spellcheck="false" maxlength="255" aria-describedby="database-name-help" />
+        <p id="database-name-help" class="setup-help">{!! str_replace('sam_events', '<bdi dir="ltr">sam_events</bdi>', e(__('messages.setup_database_prefix'))) !!}</p>
         <x-input-error :messages="$errors->get('database_name')" class="mt-2" />
     </div>
     <div class="mt-5">
@@ -47,7 +49,8 @@
     </div>
     <div class="mt-5">
         <x-input-label for="database_password" :value="__('messages.setup_database_password')" />
-        <x-password-input id="database_password" class="block w-full" name="database_password" required dir="ltr" autocomplete="new-password" maxlength="255" />
+        <x-password-input id="database_password" class="block w-full" name="database_password" required dir="ltr" autocomplete="new-password" maxlength="255" aria-describedby="database-password-help" />
+        <p id="database-password-help" class="setup-help">{{ __('messages.setup_database_stays') }}</p>
         <x-input-error :messages="$errors->get('database_password')" class="mt-2" />
     </div>
 

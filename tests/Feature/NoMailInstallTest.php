@@ -65,12 +65,20 @@ class NoMailInstallTest extends TestCase
 
     public function test_the_forgot_password_page_says_no_mail_comes_and_what_to_do(): void
     {
-        $this->get(route('password.request'))->assertOk()
+        $closed = $this->get(route('password.request'))->assertOk()
             ->assertSee(__('messages.no_mail_title'))
             ->assertSee(__('messages.no_mail_reset_ask'))
             ->assertSee('php artisan app:set-password')
             ->assertSee('storage/logs/laravel.log')
+            ->assertSee(__('messages.back_to_log_in'))
+            ->assertSee(__('messages.no_mail_reset_write'))
+            ->assertDontSee('autofocus', false)
             ->assertDontSee(__('messages.email_password_reset_link'));
+        // The answer is inside the row, which stays open.
+        $asked = $this->withSession(['status' => __('messages.no_mail_reset_logged')])->get(route('password.request'))->assertOk()
+            ->assertSee(__('messages.no_mail_reset_logged'));
+        $this->assertDoesNotMatchRegularExpression('/<details class="setup-more"\s+open/', $closed->getContent());
+        $this->assertMatchesRegularExpression('/<details class="setup-more"\s+open/', $asked->getContent());
 
         config(['mail.default' => 'array', 'app.is_testing' => false]);
         $this->get(route('password.request'))->assertOk()
@@ -81,6 +89,8 @@ class NoMailInstallTest extends TestCase
         config(['mail.default' => 'smtp']);
         $this->get(route('password.request'))->assertOk()
             ->assertSee(__('messages.email_password_reset_link'))
+            ->assertSee('autofocus', false)
+            ->assertDontSee('setup-more', false)
             ->assertDontSee(__('messages.no_mail_title'));
     }
 
@@ -116,7 +126,7 @@ class NoMailInstallTest extends TestCase
 
         $passOn = $this->invite($owner, $role, 'Dana', 'dana@example.test');
 
-        $this->assertStringContainsString('Dana', $passOn['message']);
+        $this->assertSame([__('messages.no_mail_member_link_title', ['name' => 'Dana']), __('messages.no_mail_member_link')], [$passOn['title'], $passOn['message']]);
         $this->assertNull($passOn['command']);
         Notification::assertNothingSent();
         $member = User::whereEmail('dana@example.test')->firstOrFail();
@@ -124,7 +134,8 @@ class NoMailInstallTest extends TestCase
 
         // The Team tab shows it, once.
         $page = $this->withSession(['team_invite' => $passOn])->get($this->teamTab($role))->assertOk();
-        $page->assertSee($passOn['link'])->assertSee(__('messages.no_mail_get_invite_link'));
+        $page->assertSee($passOn['link'])->assertSee($passOn['title'])
+            ->assertSee(__('messages.no_mail_member_link_once', ['button' => __('messages.no_mail_get_invite_link')]));
 
         $this->post(route('logout'));
         $token = basename(parse_url($passOn['link'], PHP_URL_PATH));
@@ -145,7 +156,7 @@ class NoMailInstallTest extends TestCase
 
         $this->assertNull($passOn['link']);
         $this->assertNull($passOn['command']);
-        $this->assertSame(__('messages.no_mail_member_has_account', ['name' => $existing->name]), $passOn['message']);
+        $this->assertSame([__('messages.no_mail_member_added_title', ['name' => $existing->name]), __('messages.no_mail_member_has_account')], [$passOn['title'], $passOn['message']]);
         $this->assertDatabaseEmpty('password_reset_tokens');
     }
 
@@ -233,9 +244,17 @@ class NoMailInstallTest extends TestCase
         $this->assertDatabaseEmpty('newsletter_recipients');
         // Said before Send, where it is written.
         $this->getJson(route('newsletter.audience', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()
-            ->assertJsonPath('refusal.message', __('messages.no_mail_newsletter'));
-        $this->get($at('newsletter.edit'))->assertOk()->assertSee(__('messages.no_mail_newsletter'));
+            ->assertJsonPath('refusal.message', __('messages.no_mail_newsletter').' '.__('messages.no_mail_ask_admin'))
+            ->assertJsonPath('refusal.links', []);
+        // Setting mail up is for whoever runs the server: anybody else is told whom to ask.
+        $this->get($at('newsletter.edit'))->assertOk()->assertSee(__('messages.no_mail_newsletter'))
+            ->assertSee(__('messages.no_mail_ask_admin'))->assertDontSee('docs/selfhost/email#smtp', false);
         $this->get(route('newsletter.index', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()->assertSee(__('messages.no_mail_newsletter'));
+
+        $owner->forceFill(['is_admin' => true])->save();
+        $this->actingAs($owner->fresh())->get($at('newsletter.edit'))->assertOk()
+            ->assertSee('docs/selfhost/email#smtp', false)->assertDontSee(__('messages.no_mail_ask_admin'));
+        $this->getJson(route('newsletter.audience', ['role_id' => UrlUtils::encodeId($role->id)]))->assertJsonPath('refusal.links.0.label', __('messages.how_to_set_up_email'));
     }
 
     public function test_one_that_was_scheduled_goes_back_to_a_draft(): void
@@ -320,7 +339,7 @@ class NoMailInstallTest extends TestCase
         ]);
     }
 
-    /** @return array{message: string, link: ?string, command: ?string} */
+    /** @return array{title: string, message: string, link: ?string, command: ?string} */
     private function invite(User $owner, Role $role, string $name, string $email): array
     {
         return $this->actingAs($owner)
@@ -329,7 +348,7 @@ class NoMailInstallTest extends TestCase
             ->getSession()->get('team_invite');
     }
 
-    /** @return array{message: string, link: ?string, command: ?string} */
+    /** @return array{title: string, message: string, link: ?string, command: ?string} */
     private function askAgain(User $owner, Role $role, User $member): array
     {
         return $this->actingAs($owner)

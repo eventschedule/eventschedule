@@ -146,7 +146,7 @@ The app is then at http://localhost:8080. See the [dockerfiles repo](https://git
 5. Add the cron entry that runs scheduled tasks and the queue:
 
 ```
-* * * * * php /path/to/eventschedule/artisan schedule:run
+* * * * * php /path/to/eventschedule/artisan schedule:run > /dev/null 2>&1
 ```
 
 A selfhosted install is single-user by default: the first account is the admin and further sign-ups are closed. Set `ALLOW_REGISTRATION=true` to open them.
