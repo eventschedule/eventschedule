@@ -28,7 +28,9 @@
         @endif
 
         <div class="page-head">
+            @if ($newsletters->count() > 0 || $repeating->isNotEmpty())
             <p class="page-lead">{{ __('messages.newsletters_list_lead') }}</p>
+            @endif
             @include('newsletter.partials._usage-meter')
         </div>
 
@@ -40,7 +42,7 @@
             $statusTones = ['scheduled' => 'is-warn', 'sending' => 'is-info', 'sent' => 'is-on', 'review' => 'is-warn'];
         @endphp
         <div class="ap-card rounded-xl overflow-hidden">
-            <table class="page-table is-hover">
+            <table class="page-table is-hover is-snug">
                 <thead>
                     <tr>
                         <x-page-sort column="subject" :sortBy="$sortBy" :sortDir="$sortDir">{{ __('messages.subject') }}</x-page-sort>
@@ -75,7 +77,7 @@
                         </td>
                         <td class="c-num" data-label="{{ __('messages.open_rate') }}"></td>
                         <td class="c-num" data-label="{{ __('messages.click_rate') }}"></td>
-                        <td class="c-date">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
+                        <td class="c-date" data-label="{{ __('messages.created') }}">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
                         <td class="c-actions">
                             <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link">{{ __('messages.edit') }}</a>
                             <form method="POST" action="{{ route('newsletter.clone', ['hash' => $hash, 'role_id' => $roleParam]) }}">
@@ -128,7 +130,7 @@
                         <td class="c-num" data-label="{{ __('messages.recipients') }}">{{ $wasSent ? number_format($newsletter->sent_count) : '' }}</td>
                         <td class="c-num" data-label="{{ __('messages.open_rate') }}">{{ $opens }}</td>
                         <td class="c-num" data-label="{{ __('messages.click_rate') }}">{{ $clicks }}</td>
-                        <td class="c-date">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
+                        <td class="c-date" data-label="{{ __('messages.created') }}">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
                         <td class="c-actions">
                             @if (in_array($newsletter->status, ['draft', 'scheduled', 'review'], true))
                             <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link">{{ __('messages.edit') }}</a>
