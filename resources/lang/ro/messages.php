@@ -9672,4 +9672,5 @@ return [
     'new_here' => 'Ești nou aici?',
     'form_cut_off_title' => 'Acest formular este prea mare',
     'form_cut_off' => 'Nu s-a salvat nimic: acest formular este mai mare decât acceptă serverul o dată. Întoarce-te la pagină, unde ar trebui să fie încă ce ai scris, elimină câteva rânduri sau fișiere și salvează din nou.',
+    'form_too_many_fields' => 'Nu s-a trimis nimic: acest formular are :count câmpuri, iar serverul acceptă :limit o dată. Ce ai scris este încă pe această pagină. Elimină câteva rânduri și salvează din nou sau cere-i celui care administrează serverul să mărească max_input_vars din PHP.',
 ];

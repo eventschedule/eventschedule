@@ -3240,4 +3240,5 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'new_here' => 'É novo por aqui?',
     'form_cut_off_title' => 'Este formulário é demasiado grande',
     'form_cut_off' => 'Nada foi guardado: este formulário é maior do que o servidor aceita de uma só vez. Volte à página, onde o que escreveu ainda deve estar, remova algumas linhas ou ficheiros e guarde novamente.',
+    'form_too_many_fields' => 'Nada foi enviado: este formulário tem :count campos e o servidor aceita :limit de uma só vez. O que escreveu continua nesta página. Remova algumas linhas e guarde novamente, ou peça a quem gere o servidor que aumente o max_input_vars do PHP.',
 ]);

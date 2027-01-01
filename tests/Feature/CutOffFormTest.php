@@ -122,6 +122,13 @@ class CutOffFormTest extends TestCase
         $this->patch(route('profile.update'), ['name' => 'Another'])->assertRedirect();
     }
 
+    /** resources/js/big-form.js counts a form's fields before it is sent; tests/Browser/BigFormJourneyTest presses Save. */
+    public function test_every_page_of_the_portal_says_how_many_fields_the_server_reads(): void
+    {
+        $this->actingAs($this->createOwner())->get(route('profile.edit'))->assertOk()
+            ->assertSee('<meta name="form-field-limit" content="'.(int) ini_get('max_input_vars').'" data-message="'.e(__('messages.form_too_many_fields')).'">', false);
+    }
+
     /** A sender that is not a page of ours cannot take rows out and try again: it would send it for ever. */
     public function test_an_address_other_servers_post_to_is_never_refused(): void
     {

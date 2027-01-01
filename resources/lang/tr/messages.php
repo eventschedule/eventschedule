@@ -9725,4 +9725,5 @@ return [
     'new_here' => 'Yeni misiniz?',
     'form_cut_off_title' => 'Bu form çok büyük',
     'form_cut_off' => 'Hiçbir şey kaydedilmedi: bu form, sunucunun tek seferde kabul ettiğinden daha büyük. Yazdıklarınızın hâlâ durması gereken sayfaya geri dönün, birkaç satırı veya dosyayı kaldırın ve yeniden kaydedin.',
+    'form_too_many_fields' => 'Hiçbir şey gönderilmedi: bu formda :count alan var ve sunucu tek seferde :limit alan kabul ediyor. Yazdıklarınız hâlâ bu sayfada. Birkaç satırı kaldırıp yeniden kaydedin veya sunucuyu yöneten kişiden PHP\'nin max_input_vars değerini artırmasını isteyin.',
 ];

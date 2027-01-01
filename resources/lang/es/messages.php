@@ -9652,4 +9652,5 @@ return [
     'new_here' => '¿Eres nuevo?',
     'form_cut_off_title' => 'Este formulario es demasiado grande',
     'form_cut_off' => 'No se ha guardado nada: este formulario es más grande de lo que el servidor acepta de una vez. Vuelve a la página, donde debería seguir lo que escribiste, quita algunas filas o archivos y guarda de nuevo.',
+    'form_too_many_fields' => 'No se ha enviado nada: este formulario tiene :count campos y el servidor acepta :limit de una vez. Lo que escribiste sigue en esta página. Quita algunas filas y guarda de nuevo, o pide a quien administra el servidor que aumente max_input_vars de PHP.',
 ];

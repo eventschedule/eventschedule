@@ -16,6 +16,8 @@
              is the one that carries the platform manifest and brand colour. The guest portal
              renders through the same shell and supplies its schedule's own. --}}
         @include('partials.web-app-manifest', ['platformApp' => true])
+        {{-- What resources/js/big-form.js asks before a form is sent. --}}
+        <meta name="form-field-limit" content="{{ (int) ini_get('max_input_vars') }}" data-message="{{ __('messages.form_too_many_fields') }}">
 
         <script {!! nonce_attr() !!}>
             esReady(function() {

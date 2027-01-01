@@ -3,6 +3,7 @@
 // so a guest page that has no editor can leave EasyMDE out (guest.js); see app.js for the order.
 import './bootstrap';
 import './cookie-consent';
+import './big-form';
 
 import Alpine from 'alpinejs';
 window.Alpine = Alpine;

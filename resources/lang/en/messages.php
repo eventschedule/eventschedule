@@ -9725,4 +9725,5 @@ return [
     'new_here' => 'New here?',
     'form_cut_off_title' => 'This form is too big',
     'form_cut_off' => 'Nothing was saved: this form is bigger than the server accepts in one go. Go back to the page, where what you typed should still be, remove some rows or files, and save again.',
+    'form_too_many_fields' => 'Nothing was sent: this form has :count fields, and the server accepts :limit in one go. What you typed is still on this page. Remove some rows and save again, or ask whoever runs the server to raise PHP\'s max_input_vars.',
 ];

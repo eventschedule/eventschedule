@@ -9653,4 +9653,5 @@ return [
     'new_here' => 'Uus siin?',
     'form_cut_off_title' => 'See vorm on liiga suur',
     'form_cut_off' => 'Midagi ei salvestatud: see vorm on suurem, kui server korraga vastu võtab. Mine tagasi lehele, kus sinu sisestatu peaks alles olema, eemalda mõned read või failid ja salvesta uuesti.',
+    'form_too_many_fields' => 'Midagi ei saadetud: sellel vormil on :count välja ja server võtab korraga vastu :limit. Sinu sisestatu on sellel lehel alles. Eemalda mõned read ja salvesta uuesti või palu serveri haldajal suurendada PHP väärtust max_input_vars.',
 ];

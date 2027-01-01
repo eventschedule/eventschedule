@@ -9651,4 +9651,5 @@ return [
     'new_here' => 'Nuovo qui?',
     'form_cut_off_title' => 'Questo modulo è troppo grande',
     'form_cut_off' => 'Non è stato salvato nulla: questo modulo è più grande di quanto il server accetti in una volta. Torna alla pagina, dove dovrebbe esserci ancora ciò che hai scritto, rimuovi alcune righe o file e salva di nuovo.',
+    'form_too_many_fields' => 'Non è stato inviato nulla: questo modulo ha :count campi e il server ne accetta :limit in una volta. Ciò che hai scritto è ancora in questa pagina. Rimuovi alcune righe e salva di nuovo, oppure chiedi a chi gestisce il server di aumentare max_input_vars di PHP.',
 ];

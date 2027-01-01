@@ -9654,4 +9654,5 @@ return [
     'new_here' => 'Nieuw hier?',
     'form_cut_off_title' => 'Dit formulier is te groot',
     'form_cut_off' => 'Er is niets opgeslagen: dit formulier is groter dan de server in één keer accepteert. Ga terug naar de pagina, waar je invoer nog zou moeten staan, verwijder een paar rijen of bestanden en sla opnieuw op.',
+    'form_too_many_fields' => 'Er is niets verzonden: dit formulier heeft :count velden en de server accepteert er :limit in één keer. Je invoer staat nog op deze pagina. Verwijder een paar rijen en sla opnieuw op, of vraag de beheerder van de server om max_input_vars van PHP te verhogen.',
 ];
