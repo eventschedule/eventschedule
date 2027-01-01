@@ -97,4 +97,26 @@ class GuestPageStatesTest extends TestCase
                 ->assertOk()->assertSee('<bdi dir="ltr">'.$time.'</bdi>', false);
         }
     }
+
+    /**
+     * Vue skips every directive of an element that carries v-pre, its v-if with them: the line that
+     * says nothing is coming stood on every schedule's list until the two were taken apart.
+     */
+    public function test_no_element_asks_for_v_if_and_v_pre_at_once(): void
+    {
+        $both = [];
+
+        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views')) as $file) {
+            $view = preg_replace('/\{\{--.*?--\}\}/s', '', $file->getContents());
+            preg_match_all('/<[a-zA-Z][\w.:-]*(?:"[^"]*"|\'[^\']*\'|[^<>"\'])*+>/', $view, $tags);
+
+            foreach ($tags[0] as $tag) {
+                if (preg_match('/\sv-pre[\s>\/]/', $tag) && preg_match('/\sv-(if|else|else-if|show|for)[\s=>]/', $tag)) {
+                    $both[] = $file->getRelativePathname().': '.$tag;
+                }
+            }
+        }
+
+        $this->assertSame([], $both);
+    }
 }
