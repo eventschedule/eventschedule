@@ -68,4 +68,42 @@ class OrganizerDailyPagesTest extends TestCase
             ->assertOk()
             ->assertSee('My Sent Night');
     }
+
+    public function test_check_in_opens_on_the_next_door_and_not_the_furthest(): void
+    {
+        $this->createTicket($this->eventOn('Last Week', now('UTC')->subWeek()));
+        $next = $this->eventOn('Next Night', now('UTC')->addDays(3));
+        $this->createTicket($next);
+        $this->createTicket($this->eventOn('Far Night', now('UTC')->addDays(50)));
+        $this->createTicket($this->eventOn('Called Off', now('UTC')->addDay(), ['is_cancelled' => true]));
+
+        $this->actingAs($this->owner)->get(route('checkin.index'))->assertOk()
+            ->assertSee('selectedEventId: "'.UrlUtils::encodeId($next->id).'"', false);
+    }
+
+    public function test_check_in_opens_on_the_last_door_when_nothing_is_ahead(): void
+    {
+        $this->createTicket($this->eventOn('Long Ago', now('UTC')->subMonth()));
+        $last = $this->eventOn('Last Week', now('UTC')->subWeek());
+        $this->createTicket($last);
+
+        $this->actingAs($this->owner)->get(route('checkin.index'))->assertOk()
+            ->assertSee('selectedEventId: "'.UrlUtils::encodeId($last->id).'"', false);
+    }
+
+    public function test_an_events_short_date_is_in_the_readers_language(): void
+    {
+        $one = $this->eventOn('One', Carbon::parse('2027-10-15 18:00:00', 'UTC'));
+        $long = $this->eventOn('Long', Carbon::parse('2027-10-30 18:00:00', 'UTC'), ['duration' => 72]);
+
+        $this->assertSame('Fri, Oct 15, 2027', $one->getShortDateRangeDisplay('D, M j, Y'));
+        $this->assertSame('Oct 30 - Nov 2, 2027', $long->getShortDateRangeDisplay('D, M j, Y'));
+
+        app()->setLocale('de');
+        $this->assertSame('Fr., 15. Okt. 2027', $one->getShortDateRangeDisplay('D, M j, Y'));
+        $this->assertSame('30. Okt. - 2. Nov. 2027', $long->getShortDateRangeDisplay('D, M j, Y'));
+
+        app()->setLocale('he');
+        $this->assertStringNotContainsString('Oct', $one->getShortDateRangeDisplay('M j, Y'));
+    }
 }

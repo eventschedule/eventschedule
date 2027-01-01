@@ -11,6 +11,7 @@ use App\Utils\UrlUtils;
 use App\View\Sales\CheckInStats;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class CheckInController extends Controller
 {
@@ -30,7 +31,7 @@ class CheckInController extends Controller
             ->filter(fn (Event $event) => $event->isPro())
             ->values();
 
-        // Pre-select event with sales for today, else most recent. sales.event_date holds the
+        // Pre-select event with sales for today, else the next one, else the most recent. sales.event_date holds the
         // venue's calendar date, so compare against that rather than the app timezone's date;
         // listed events may sit in different timezones, hence the exact per-venue date set.
         $salesDatesByEvent = Sale::whereIn('event_id', $events->pluck('id'))
@@ -43,7 +44,7 @@ class CheckInController extends Controller
 
         $selectedEventId = $events->first(
             fn (Event $e) => in_array($e->scheduleToday(), $salesDatesByEvent[$e->id] ?? [], true)
-        )->id ?? $events->first()?->id;
+        )->id ?? $this->nextAtTheDoor($events)?->id;
 
         // A link that names an event (the Realtime tab's door card) opens on it, when it is one
         // of the events listed here. Anything else is ignored, not refused: the page is the same
@@ -72,6 +73,24 @@ class CheckInController extends Controller
             // non-Enterprise schedule gets an empty picker with no reason given.
             'planBlockedRoles' => $user->planBlockedRoles(),
         ]);
+    }
+
+    /**
+     * The event whose door opens next, or the last one that did when nothing is ahead.
+     *
+     * The list runs from the latest date back, so its first event is the one furthest AHEAD: in
+     * January the page opened on a night in February, with tonight's four rows down the picker.
+     *
+     * @param  Collection<int, Event>  $events
+     */
+    private function nextAtTheDoor(Collection $events): ?Event
+    {
+        return $events
+            ->reject(fn (Event $event) => $event->is_cancelled)
+            ->map(fn (Event $event) => ['event' => $event, 'day' => $event->nextOccurrenceFrom()])
+            ->filter(fn (array $door) => $door['day'] !== null)
+            ->sortBy([['day', 'asc'], fn (array $a, array $b) => $a['event']->starts_at <=> $b['event']->starts_at])
+            ->first()['event'] ?? $events->first();
     }
 
     /**

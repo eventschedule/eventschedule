@@ -4,6 +4,7 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Utils\DateUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -725,10 +726,20 @@ final class Occurrences
         }
 
         $s = $this->getStartDateTime($date, true);
+        $e = $this->event->is_multi_day ? $s->copy()->addMinutes($this->event->durationInMinutes()) : null;
 
-        if ($this->event->is_multi_day) {
-            $e = $s->copy()->addMinutes($this->event->durationInMinutes());
+        // English keeps the forms below. Any other language gets its own words and its own order:
+        // format() writes English whatever the page is in ("Fri, Jan 1, 2027" on a Hebrew one).
+        if (app()->getLocale() !== 'en' && in_array($fallbackFormat, ['M j, Y', 'D, M j, Y'], true)) {
+            $weekday = ! $e && $fallbackFormat === 'D, M j, Y';
+            $start = $e && $s->year === $e->year
+                ? DateUtils::short($s, 'MMMd', 'M j')
+                : DateUtils::short($s, $weekday ? 'yMMMEd' : 'yMMMd', $fallbackFormat);
 
+            return $e ? $start.' - '.DateUtils::short($e, 'yMMMd', 'M j, Y') : $start;
+        }
+
+        if ($e) {
             if ($s->year !== $e->year) {
                 return $s->format('M j, Y').' - '.$e->format('M j, Y');
             } elseif ($s->month !== $e->month) {
