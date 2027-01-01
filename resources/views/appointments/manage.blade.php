@@ -44,6 +44,10 @@
         {{-- The label is a real dt here (the list is a dl), so the cell draws none of its own. --}}
         .gk-p-manage .gk-fact-cell::before { content: none; }
         .gk-p-dt { font-size: .8125rem; font-weight: 500; color: var(--gk-ink-3); }
+        {{-- A phone puts a fact's name beside it (guest-stage-styles), and here the name is an element of its
+             own and not the cell's ::before. With nothing between the facts and the foot, one line is enough. --}}
+        @media (max-width: 39.99rem) { .gk-p-manage .gk-factrow > .gk-fact-cell > .gk-p-dt { grid-column: 1; grid-row: 1 / span 6; padding-top: .1875rem; } }
+        @media (min-width: 40rem) { .gk-factrow + .gk-p-manage-foot { padding-top: 0; border-top: 0; } }
         .gk-p-manage .gk-fact-main a { color: var(--es-accent-readable); text-decoration: underline; text-underline-offset: 3px; }
         .gk-p-manage-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
         .gk-p-manage .gk-cta-main { background: var(--es-accent); color: var(--es-accent-text); border: 1px solid var(--es-accent-edge, transparent); cursor: pointer; }
@@ -105,7 +109,7 @@
         @endif
 
         <header class="gk-p-manage-head">
-            <p class="gk-dateline" dir="auto">{{ $role?->name }}</p>
+            <p class="gk-dateline"><bdi>{{ $role?->name }}</bdi></p>
             @switch($state)
                 @case('pending')
                     <h1 tabindex="-1" class="gk-title">{{ __('messages.appointments_request_sent') }}</h1>
@@ -169,7 +173,7 @@
         <dl class="gk-factrow" style="margin: 0">
             <div class="gk-fact-cell">
                 <dt class="gk-p-dt">{{ __('messages.type') }}</dt>
-                <dd class="gk-fact-main" style="margin: 0" dir="auto">{{ $type?->name ?? $event->name }}</dd>
+                <dd class="gk-fact-main" style="margin: 0"><bdi>{{ $type?->name ?? $event->name }}</bdi></dd>
                 {{-- The team member the booking was made with, by name only. --}}
                 @if ($hostName = $event->appointmentHostName())
                     <dd class="gk-fact-sub" style="margin: 0" dir="auto" v-pre>{{ __('messages.appointments_with_host', ['name' => $hostName]) }}</dd>
