@@ -610,6 +610,8 @@ class AdminPortalKitTest extends TestCase
         $html = $this->withSession([])->actingAs($owner)->get(route('home'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('/href="'.preg_quote(route('event.create', ['subdomain' => $role->subdomain]), '/').'[^"]*"[^>]*class="([^"]*ap-head-btn[^"]*)"/', $html, $head));
         $this->assertStringContainsString('ap-secondary-btn', $head[1]);
+        // A date over the phone's list stands on the page's own colour, not on a white band.
+        $this->assertSame(0, preg_match_all('/class="sticky top-0 z-10 [^"]*bg-white/', $html));
         $this->assertSame(0, $solid(['first_event_created' => ['name' => 'Open Stage', 'is_draft' => false, 'url' => 'https://example.test/x', 'edit_url' => '#', 'has_location' => true, 'has_tickets' => true]]));
     }
 

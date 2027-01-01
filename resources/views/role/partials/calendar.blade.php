@@ -970,7 +970,7 @@
                         {{-- Date Header. No backdrop-blur here, on the cards below or on the list
                              view's: a blur on every date and every event (95% opaque, so it was all
                              but invisible) made a phone scroll a long schedule slowly in Firefox. --}}
-                        <div class="sticky top-0 z-10 {{ $stickyBleedClass }} bg-white/95 dark:bg-gray-900/95"
+                        <div class="sticky top-0 z-10 {{ $stickyBleedClass }} {{ $ownPage ? $stickyGround : 'bg-white/95 dark:bg-gray-900/95' }}"
                             :class="isPastEvent(group.date) ? 'past-event hidden' : ''">
                             <div class="pb-5 pt-3 px-4 flex items-center gap-4">
                                 <div class="flex-1 h-px bg-gray-200 dark:bg-gray-600"></div>

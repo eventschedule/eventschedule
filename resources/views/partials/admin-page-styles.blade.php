@@ -398,10 +398,9 @@
       }
       /* A row put away (the hidden attribute, or the class) stays away: the display above
          outranks both. Any list with rows that open needs this. */
-      .page-table tr[hidden],
-      .page-table tr.hidden {
-        display: none;
-      }
+      .page-table tr[hidden], .page-table tr.hidden { display: none; }
+      /* The rows start where the card's name above them does. */
+      .page-card.is-flush .page-table tr { padding-inline: 1.25rem; }
       .page-table td {
         border: 0;
         padding: 0;
