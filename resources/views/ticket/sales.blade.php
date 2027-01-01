@@ -206,6 +206,15 @@
               color: rgb(var(--ap-ink-3));
               cursor: pointer;
             }
+            @media (max-width: 639.98px) {
+              .sales-open {
+                margin: -0.6875rem -0.8125rem -0.875rem -1.125rem;
+                padding: 0.875rem;
+              }
+              [dir="rtl"] .sales-open {
+                margin-inline: -1.125rem -0.8125rem;
+              }
+            }
             .sales-open:hover {
               color: rgb(var(--ap-ink));
             }

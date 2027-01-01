@@ -140,7 +140,7 @@ class ApAdminInsightPagesTest extends TestCase
         $this->assertStringContainsString(e(__('messages.amount_mismatch_help')), $html);
         $this->assertStringContainsString('data-confirm="'.e(__('messages.approve_sale_confirm')).'"', $html);
         $this->assertStringNotContainsString('Amount_mismatch', $html, 'the state was the column, capitalised');
-        $this->assertSame(1, substr_count($html, 'class="event-status is-warn">'.__('messages.amount_mismatch')));
+        $this->assertSame(1, substr_count($html, 'class="event-status is-warn">'.ucfirst(__('messages.amount_mismatch'))));
         // Seven figures in one strip where there were two rows of boxes.
         $this->assertSame(1, substr_count($html, 'page-stats is-auto insight-strip'));
         $this->assertSame(7, substr_count($html, 'class="page-stat"'));
