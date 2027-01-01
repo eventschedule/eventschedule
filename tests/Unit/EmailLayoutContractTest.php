@@ -91,6 +91,16 @@ class EmailLayoutContractTest extends TestCase
         $this->assertStringNotContainsString('es-tile', $none);
     }
 
+    /** The rule that lets a long address break anywhere cut the sentence before it in the middle of a word. */
+    public function test_only_the_written_out_address_may_break_inside_a_word(): void
+    {
+        $html = $this->render('<x-email.url href="https://x.test/a" intro="Diesen Link speichern" />');
+
+        $this->assertSame(1, preg_match('~<p[^>]*>Diesen Link speichern~', $html, $sentence));
+        $this->assertStringNotContainsString('break-all', $sentence[0]);
+        $this->assertSame(1, preg_match('~<a[^>]*word-break: break-all~', $html));
+    }
+
     public function test_a_bound_url_is_escaped_once(): void
     {
         $html = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::account()" title="T"><x-email.button :href="$u">Go</x-email.button><x-email.text>See <x-email.link :href="$u">this</x-email.link>.</x-email.text></x-email.layout>', ['u' => 'https://x.test/a?b=1&c=2']);
