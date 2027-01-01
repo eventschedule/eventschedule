@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Services\Ai\GeminiClient;
+use App\Services\Events\SlugPatternUtils;
+use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
@@ -179,5 +182,26 @@ class EventSlugUniquenessTest extends TestCase
         foreach ([$nextWeek, $nextYear] as $event) {
             $this->get('/'.$venue->subdomain.'/ba-be-09-9/'.UrlUtils::encodeId($event->id))->assertOk();
         }
+    }
+
+    /** A Hebrew name is translated for its address; that failing was a 500 and the event was lost. */
+    public function test_a_translation_service_that_fails_costs_the_event_nothing_but_the_translation(): void
+    {
+        config(['services.google.gemini_key' => 'test-key', 'services.openai.api_key' => null]);
+        $asked = 0;
+        GeminiClient::fakeTransport(function () use (&$asked): array {
+            $asked++;
+
+            return ['{"error":{"code":400,"message":"API key not valid"}}', 0, 400];
+        });
+
+        try {
+            $slug = SlugPatternUtils::generateSlug(null, 'ערב ג׳אז בנמל', null, null, null);
+        } finally {
+            GeminiClient::fakeTransport(null);
+        }
+
+        $this->assertGreaterThan(0, $asked, 'the service was never asked, so this proves nothing');
+        $this->assertSame(SlugUtils::slugOrRomanize('ערב ג׳אז בנמל'), $slug);
     }
 }

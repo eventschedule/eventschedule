@@ -73,8 +73,14 @@ class SlugPatternUtils
         }
 
         // Try translating to English. 'name' so the model is told this is a title and does not
-        // describe what it recognises - a paragraph here becomes a paragraph-long slug.
-        $translated = Translator::translate($eventName, 'auto', 'en', [], ['kind' => 'name']);
+        // describe what it recognises - a paragraph here becomes a paragraph-long slug. A service
+        // that cannot answer costs the nicer address and nothing else: uncaught, it refused the save.
+        try {
+            $translated = Translator::translate($eventName, 'auto', 'en', [], ['kind' => 'name']);
+        } catch (\Exception $e) {
+            \Log::warning('Event slug translation failed: '.$e->getMessage());
+            $translated = null;
+        }
         if ($translated) {
             $slug = Str::slug($translated);
             if ($slug) {
