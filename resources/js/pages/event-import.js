@@ -1280,7 +1280,7 @@ const EventImportConfig = window.EventImportConfig;
                         position: 'center',
                         stopOnFocus: true,
                         style: {
-                            background: '#4BB543',
+                            background: 'var(--toast-done)',
                         }
                     }).showToast();
                 }
@@ -2058,7 +2058,7 @@ const EventImportConfig = window.EventImportConfig;
                             position: 'center',
                             stopOnFocus: true,
                             style: {
-                                background: '#4BB543',
+                                background: 'var(--toast-done)',
                             }
                         }).showToast();
                     }
@@ -2349,7 +2349,7 @@ const EventImportConfig = window.EventImportConfig;
                         position: 'center',
                         stopOnFocus: true,
                         style: {
-                            background: '#4BB543',
+                            background: 'var(--toast-done)',
                         }
                     }).showToast();
                 }
@@ -2418,7 +2418,7 @@ const EventImportConfig = window.EventImportConfig;
                                 position: 'center',
                                 stopOnFocus: true,
                                 style: {
-                                    background: '#4BB543',
+                                    background: 'var(--toast-done)',
                                 }
                             }).showToast();
                         }
@@ -2485,7 +2485,7 @@ const EventImportConfig = window.EventImportConfig;
                             position: 'center',
                             stopOnFocus: true,
                             style: {
-                                background: '#4BB543',
+                                background: 'var(--toast-done)',
                             }
                         }).showToast();
                     } else {
@@ -2589,8 +2589,8 @@ const EventImportConfig = window.EventImportConfig;
                     position: 'center',
                     stopOnFocus: true,
                     style: {
-                        background: errorCount > 0 && successCount === 0 ? '#FF0000' : 
-                                    skippedCount > 0 && successCount === 0 ? '#FF9800' : '#4BB543',
+                        background: errorCount > 0 && successCount === 0 ? 'var(--toast-error)' : 
+                                    skippedCount > 0 && successCount === 0 ? 'var(--toast-warning)' : 'var(--toast-done)',
                     }
                 }).showToast();
                 

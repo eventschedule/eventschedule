@@ -239,6 +239,12 @@
          this head is drawn (the event form: resources/js/pages/event-edit.js). Written on the
          line it precedes, so a page that names none is printed exactly as before. --}}@if ($pageViteEntries = request()->attributes->get('page_vite_entries'))@vite($pageViteEntries)@endif<script src="{{ asset('js/searchable-select.js') }}" defer {!! nonce_attr() !!}></script>
     <link rel="stylesheet" type="text/css" href="{{ asset('css/toastify.min.css') }}">
+    {{-- The one place a toast gets its look: every Toastify() call names one of these three, dark enough
+         for its white words (5:1 and up; the green was 2.63:1). --}}
+    <style {!! nonce_attr() !!}>
+        :root { --toast-done: #15803d; --toast-error: #b91c1c; --toast-warning: #b45309; }
+        .toastify { border-radius: .75rem; box-shadow: var(--ap-shadow-card); font-weight: 600; }
+    </style>
 
     @include('partials.consent-state')
     @include('partials.google-analytics')
@@ -898,7 +904,7 @@
                         position: 'center',
                         stopOnFocus: true,
                         style: {
-                            background: '#4BB543',
+                            background: 'var(--toast-done)',
                         }
                     }).showToast();
                 }
@@ -921,7 +927,7 @@
                         position: 'center',
                         stopOnFocus: true,
                         style: {
-                            background: '#FF0000',
+                            background: 'var(--toast-error)',
                         }
                     }).showToast();
                 }
@@ -938,7 +944,7 @@
                         position: 'center',
                         stopOnFocus: true,
                         style: {
-                            background: '#F59E0B',
+                            background: 'var(--toast-warning)',
                         }
                     }).showToast();
                 }

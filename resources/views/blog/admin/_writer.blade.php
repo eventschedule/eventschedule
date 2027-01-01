@@ -110,7 +110,7 @@
                         duration: 3000,
                         position: 'center',
                         style: {
-                            background: '#4BB543',
+                            background: 'var(--toast-done)',
                         }
                     }).showToast();
                 })

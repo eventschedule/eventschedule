@@ -215,7 +215,7 @@ function handleWaitlistRemove(entryId) {
                 duration: 3000,
                 position: 'center',
                 stopOnFocus: true,
-                style: { background: '#4BB543' }
+                style: { background: 'var(--toast-done)' }
             }).showToast();
         }
     })
@@ -291,7 +291,7 @@ function resendFeedbackEmail(saleId, btn) {
             duration: 3000,
             position: 'center',
             stopOnFocus: true,
-            style: { background: data.error ? '#FF0000' : '#4BB543' }
+            style: { background: data.error ? 'var(--toast-error)' : 'var(--toast-done)' }
         }).showToast();
     })
     .catch(error => {
@@ -301,7 +301,7 @@ function resendFeedbackEmail(saleId, btn) {
             duration: 3000,
             position: 'center',
             stopOnFocus: true,
-            style: { background: '#FF0000' }
+            style: { background: 'var(--toast-error)' }
         }).showToast();
     })
     .finally(() => {
@@ -512,7 +512,7 @@ function handleAction(saleId, action, refundAmount, idempotencyKey) {
                     position: 'center',
                     stopOnFocus: true,
                     style: {
-                        background: '#4BB543',
+                        background: 'var(--toast-done)',
                     }
                 }).showToast();
             }
@@ -696,7 +696,7 @@ function resendEmail(saleId) {
                 position: 'center',
                 stopOnFocus: true,
                 style: {
-                    background: '#FF0000',
+                    background: 'var(--toast-error)',
                 }
             }).showToast();
         } else {
@@ -706,7 +706,7 @@ function resendEmail(saleId) {
                 position: 'center',
                 stopOnFocus: true,
                 style: {
-                    background: '#4BB543',
+                    background: 'var(--toast-done)',
                 }
             }).showToast();
         }
@@ -719,7 +719,7 @@ function resendEmail(saleId) {
             position: 'center',
             stopOnFocus: true,
             style: {
-                background: '#FF0000',
+                background: 'var(--toast-error)',
             }
         }).showToast();
     });

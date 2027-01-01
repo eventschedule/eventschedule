@@ -3015,7 +3015,7 @@
        that only works on a phone): the layout's own toast, which escapes what it is given. --}}
   window.esSayOnPage = function (text) {
       if (text && typeof Toastify === 'function') {
-          Toastify({ text: String(text), close: true, duration: 8000, position: 'center', stopOnFocus: true, style: { background: '#FF0000' } }).showToast();
+          Toastify({ text: String(text), close: true, duration: 8000, position: 'center', stopOnFocus: true, style: { background: 'var(--toast-error)' } }).showToast();
       }
   };
   @if ($strayRefusal)

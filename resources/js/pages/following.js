@@ -145,7 +145,7 @@ const FollowingPageConfig = window.FollowingPageConfig;
 
     function toast(text) {
         if (typeof Toastify !== 'undefined') {
-            Toastify({ text: text, duration: 2000, position: 'center', style: { background: '#4BB543' } }).showToast();
+            Toastify({ text: text, duration: 2000, position: 'center', style: { background: 'var(--toast-done)' } }).showToast();
         }
     }
 
