@@ -26,6 +26,10 @@
             @csrf
             <x-honeypot />
 
+            {{-- The page stood with a box and a button, and nothing said what they stop. --}}
+            <h1 class="mb-2 text-lg font-medium text-gray-900 dark:text-gray-100">{{ __('messages.account_unsubscribe_heading') }}</h1>
+            <p class="mb-5 text-sm text-gray-600 dark:text-gray-400">{{ __('messages.schedule_unsubscribe_body') }}</p>
+
             <!-- Email Address -->
             <div>
                 <x-input-label for="email" :value="__('messages.email')" />

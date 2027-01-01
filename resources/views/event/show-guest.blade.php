@@ -131,13 +131,18 @@
         : ($event->tickets_enabled && ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() || (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted()) ? 'closed' : 'calendar'))));
     // On a phone the bar has room for the line and ONE button: the tickets where they are shown,
     // the calendar otherwise.
-    $phoneCalendar = ! $event->is_draft
+    $eventIsOver = ! $event->is_draft && (new \App\Services\Events\Occurrences($event))->hasEnded($date);
+    $phoneCalendar = ! $event->is_draft && ! $eventIsOver
         && ($phoneBar === 'calendar' || $phoneBar === 'closed' || ($phoneBar === 'unavailable' && $saleState !== 'sold_out' && ! $saleShowsRows));
 
     // The ride board. Decided up here because the row of laptop buttons below is hidden on a
     // phone unless this link is in it.
     $carpoolRole = ($role->isPro() && $role->carpool_enabled && ! $embedEvent) ? $role : null;
     $showCarpool = $carpoolRole && (! $event->days_of_week || $date);
+    $carpoolCount = $showCarpool ? $event->carpoolOffers()->where('status', 'active')
+        ->when($date && $event->days_of_week, fn ($q) => $q->where('event_date', $date))->count() : 0;
+    // Over or cancelled: only for those with a ride to review or to call off.
+    $showCarpool = $showCarpool && ($carpoolCount > 0 || (! $eventIsOver && ! $event->is_cancelled));
 
     // The organizer's gallery, when the event's owning schedule is on a paid plan. With no flyer
     // it takes the flyer's place at the top of the page, so a phone opens on a photo rather than on
@@ -579,7 +584,7 @@
                    fallback a visitor sees when an event is not selling, so it has to render for a
                    free ticketed event too - otherwise a free schedule at its monthly allowance shows
                    a page with no buy button AND no calendar link, which reads as broken. --}}
-              @if (!$event->is_draft && $event->tickets_enabled)
+              @if (!$event->is_draft && ! $eventIsOver && ! $event->is_cancelled && $event->tickets_enabled)
               <div class="relative mt-4">
                 <button type="button"
                     class="gk-card-btn calendar-card-toggle inline-flex justify-center gap-x-1.5 px-6 py-3 text-base font-semibold"
@@ -652,7 +657,7 @@
 
         {{-- Calendar links dropdown (fallback when no venue). Not plan-gated, same reason as the
              copy inside the venue card above. --}}
-        @if (!$event->is_draft && !($event->venue && ($event->venue->hasOwnName() || $event->venue->formatted_address)) && $event->tickets_enabled)
+        @if (!$event->is_draft && ! $eventIsOver && ! $event->is_cancelled && !($event->venue && ($event->venue->hasOwnName() || $event->venue->formatted_address)) && $event->tickets_enabled)
         <div class="relative {{ $role->isRtl() ? 'rtl' : '' }}">
           <button type="button"
               class="gk-card-btn calendar-card-toggle inline-flex justify-center gap-x-1.5 px-6 py-3 text-base font-semibold"
@@ -1229,6 +1234,8 @@
                 </button>
             </a>
           @endif
+        @elseif ($eventIsOver)
+              <span class="text-base font-semibold text-gray-700 dark:text-gray-200" data-event-over>{{ __('messages.event_has_ended') }}</span>
         @elseif (!$event->is_draft && (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() && $event->tickets_enabled)
               <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.ticket_sales_ended') }}</span>
               @php $showCalendarPopup = true; @endphp
@@ -1315,9 +1322,6 @@
             if ($date && $event->days_of_week) {
                 $carpoolUrl .= '/' . $date;
             }
-            $carpoolCount = $event->carpoolOffers()->where('status', 'active')
-                ->when($date && $event->days_of_week, fn ($q) => $q->where('event_date', $date))
-                ->count();
         @endphp
         <a href="{{ $carpoolUrl }}"
            id="gp-event-carpool"
@@ -2958,18 +2962,10 @@
             </button>
           </a>
         @endif
-      @elseif ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() && $event->tickets_enabled)
-        <span class="flex-1 text-center text-sm text-gray-500 dark:text-gray-400 py-3">{{ __('messages.ticket_sales_ended') }}</span>
-        @if ($phoneCalendar)
-        <button type="button"
-            id="mobile-calendar-cta"
-            class="flex-shrink-0 justify-center rounded-md px-4 py-3 text-base font-semibold shadow-sm transition-all duration-200 hover:shadow-lg"
-            style="background-color: var(--es-accent); color: var(--es-accent-text);">
-          {{ $role->customLabel('add_to_calendar') }}
-        </button>
-        @endif
-      @elseif ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted() && $event->tickets_enabled)
-        <span class="flex-1 text-center text-sm text-gray-500 dark:text-gray-400 py-3">{{ __('messages.sales_not_started') }}</span>
+      @elseif ($eventIsOver)
+        <span class="flex-1 text-center text-base font-semibold text-gray-700 dark:text-gray-200 py-3">{{ __('messages.event_has_ended') }}</span>
+      @elseif ($event->tickets_enabled && ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() || (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted()))
+        <span class="flex-1 text-center text-sm text-gray-500 dark:text-gray-400 py-3">{{ (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() ? __('messages.ticket_sales_ended') : __('messages.sales_not_started') }}</span>
         @if ($phoneCalendar)
         <button type="button"
             id="mobile-calendar-cta"

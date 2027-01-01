@@ -776,6 +776,24 @@ final class Occurrences
     }
 
     /**
+     * Whether the night a visitor is reading about is over. A series is asked by date (without one
+     * it is never over here), and an event with no length is given six hours, as the door card gives
+     * it: the two hours getEndDateTime() assumes would call off a night still going on.
+     */
+    public function hasEnded(?string $date = null): bool
+    {
+        if (! $this->event->starts_at || ($this->event->days_of_week && ! $date)) {
+            return false;
+        }
+
+        $date = $this->event->days_of_week ? $date : null;
+
+        return ($this->event->duration > 0
+            ? $this->getEndDateTime($date)
+            : $this->getStartDateTime($date)->addHours(6))->isPast();
+    }
+
+    /**
      * Calendar date (Y-m-d) in the creator schedule timezone for starts_at, for sale/RSVP event_date defaults.
      */
     public function saleEventDateFromStartsAt(): ?string

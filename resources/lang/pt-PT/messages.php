@@ -1914,6 +1914,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'gallery_hidden_body' => '{1} 1 foto está oculta para os convidados. Mude de plano para a mostrar novamente. Ainda a pode remover.|[2,*] :count fotos estão ocultas para os convidados. Mude de plano para as mostrar novamente. Ainda as pode remover.',
     'request_decision_why' => 'Recebeu isto porque pediu a :schedule para publicar o seu evento.',
     'account_unsubscribe_body' => 'Deixará de receber newsletters, sugestões, resumos semanais e novidades sobre os seus pedidos de eventos. Recibos, redefinições de palavra-passe e notificações que ativou para as suas agendas continuarão a chegar.',
+    'schedule_unsubscribe_body' => 'Introduza o seu endereço de e-mail e deixaremos de escrever para ele sobre as agendas que o têm como contacto.',
     'email_updates_help' => 'Newsletters, sugestões, lembretes de configuração, resumos semanais e novidades sobre os seus pedidos de eventos. Recibos e redefinições de palavra-passe são sempre enviados.',
     'admin_alert_realtime_prune_stalled' => '{1} As visualizações de página em tempo real não estão a ser eliminadas|[2,*] As visualizações de página em tempo real não estão a ser eliminadas',
     'admin_alert_sales_books_differ' => '{1} Os bilhetes, as inscrições ou a receita não correspondem às vendas|[2,*] Os bilhetes, as inscrições ou a receita não correspondem às vendas',
