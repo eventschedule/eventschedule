@@ -7,6 +7,8 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Appointments\AppointmentTimeUtils;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -75,7 +77,7 @@ class AppointmentBookedNotification extends Mailable
     protected static function withinShortNotice(string $oldStartsAt): bool
     {
         try {
-            $old = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $oldStartsAt, 'UTC');
+            $old = Carbon::createFromFormat('Y-m-d H:i:s', $oldStartsAt, 'UTC');
 
             return $old->isFuture() && now()->diffInHours($old, false) <= 24;
         } catch (\Throwable $e) {
@@ -132,8 +134,8 @@ class AppointmentBookedNotification extends Mailable
         $shortNotice = null;
         if ($this->wasShortNotice && $this->oldStartsAt) {
             try {
-                $old = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $this->oldStartsAt, 'UTC');
-                $shownTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($this->event);
+                $old = Carbon::createFromFormat('Y-m-d H:i:s', $this->oldStartsAt, 'UTC');
+                $shownTz = AppointmentTimeUtils::scheduleTimezone($this->event);
                 $shortNotice = __('messages.appointment_owner_moved_short_notice', [
                     'time' => $old->setTimezone($shownTz)->translatedFormat('l, F j, Y').' '
                         .$old->copy()->setTimezone($shownTz)->format(($this->role->use_24_hour_time ?? false) ? 'H:i' : 'g:i A'),
@@ -156,6 +158,8 @@ class AppointmentBookedNotification extends Mailable
                 'showRefund' => $this->kind === 'cancelled' && $paid,
                 'paidLabel' => $paid,
                 'shortNotice' => $shortNotice,
+                // The time it moved from: the event holds only the new one.
+                'movedFrom' => $this->isMove() ? $this->oldStartsAt : null,
                 'notificationEmailUnsubscribeUrl' => $this->notificationEmailUnsubscribeUrl,
             ],
         );

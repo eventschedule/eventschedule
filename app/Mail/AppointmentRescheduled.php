@@ -61,7 +61,8 @@ class AppointmentRescheduled extends Mailable
         }
 
         return new Envelope(
-            subject: __('messages.appointment_rescheduled_subject', ['name' => $this->type->name ?? $this->event->name]),
+            // A move that waits for approval has moved nothing yet: it is a request, and says so first.
+            subject: __($this->pending ? 'messages.appointment_pending_subject' : 'messages.appointment_rescheduled_subject', ['name' => $this->type->name ?? $this->event->name]),
             from: new Address($fromAddress, $fromName),
         );
     }
@@ -84,6 +85,7 @@ class AppointmentRescheduled extends Mailable
                 'manageUrl' => $manageUrl,
                 'oldStartsAt' => $this->oldStartsAt,
                 'pending' => $this->pending,
+                'heading' => __($this->pending ? 'messages.appointments_request_sent' : 'messages.appointment_rescheduled_heading'),
                 'note' => $this->note,
                 'intro' => $this->pending
                     ? __('messages.appointment_rescheduled_pending_intro', ['schedule' => $this->role->name ?? ''])

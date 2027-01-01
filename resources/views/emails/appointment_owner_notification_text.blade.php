@@ -29,8 +29,12 @@
     $ownerGuestShown = ($ownerGuestTz && $ownerGuestTz !== $ownerScheduleTz)
         ? \App\Services\Appointments\AppointmentTimeUtils::render($event, $ownerGuestTz, $ownerUse24)
         : null;
+    $ownerWas = \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($movedFrom ?? null)?->setTimezone($ownerScheduleTz);
 @endphp
-{{ __('messages.date') }}: {{ $ownerShown['date'] }} {{ $ownerShown['time'] }} ({{ $ownerShown['tz'] }})
+@if ($ownerWas)
+{{ __('messages.event_changed_previously') }}: {{ $ownerWas->localDate() }} {{ $ownerWas->format($ownerUse24 ? 'H:i' : 'g:i A') }}
+@endif
+{{ __($ownerWas ? 'messages.event_changed_now' : 'messages.date') }}: {{ $ownerShown['date'] }} {{ $ownerShown['time'] }} ({{ $ownerShown['tz'] }})
 @if ($ownerGuestShown)
 {{ __('messages.appointments_times_shown_in') }} {{ $ownerGuestShown['tz'] }}: {{ $ownerGuestShown['time'] }}
 @endif

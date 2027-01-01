@@ -14,7 +14,8 @@
         : null;
     // Times and zone names read left to right in every language. In an RTL mail they are isolated
     // (bdi in markup, U+2066/U+2069 inside a caption, which is a plain string) or "1:30 AM - 2:00 AM"
-    // reorders into "AM - 2:00 AM 1:30".
+    // reorders into "AM - 2:00 AM 1:30". A range is never cut in two by the edge of a phone: its second
+    // half, alone on a line, read as the start.
     $apptScheduleLine = $apptInSchedule
         ? __('messages.appointments_schedule_in')." \u{2066}".$apptInSchedule['tz'].' ('.$apptInSchedule['time'].")\u{2069}"
         : null;
@@ -24,8 +25,8 @@
      a date line is a different day from the time printed beside it. With $apptLabel the date and
      time read as one row under that label (the "Now" side of a reschedule). --}}
 @if (! empty($apptLabel))
-<x-email.item :label="$apptLabel" wide :caption="$apptScheduleLine">{{ $apptShown['date'] }} &middot; <bdi dir="ltr">{{ $apptShown['time'] }} ({{ $apptShown['tz'] }})</bdi></x-email.item>
+<x-email.item :label="$apptLabel" wide :caption="$apptScheduleLine">{{ $apptShown['date'] }} &middot; <bdi dir="ltr"><span style="white-space: nowrap;">{{ $apptShown['time'] }}</span> ({{ $apptShown['tz'] }})</bdi></x-email.item>
 @else
 <x-email.item :label="__('messages.date')" wide>{{ $apptShown['date'] }}</x-email.item>
-<x-email.item :label="__('messages.time')" wide ltr :caption="$apptScheduleLine">{{ $apptShown['time'] }} ({{ $apptShown['tz'] }})</x-email.item>
+<x-email.item :label="__('messages.time')" wide ltr :caption="$apptScheduleLine"><span style="white-space: nowrap;">{{ $apptShown['time'] }}</span> ({{ $apptShown['tz'] }})</x-email.item>
 @endif

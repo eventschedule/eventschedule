@@ -4,7 +4,7 @@
     $oldTz = $sale->guestTimezone() ?: \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
     $oldStart = \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($oldStartsAt)?->setTimezone($oldTz);
 @endphp
-{{ __('messages.appointment_rescheduled_heading') }}
+{{ $heading }}
 
 {{ __('messages.hello') }} {{ $sale->name }},
 

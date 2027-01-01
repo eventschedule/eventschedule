@@ -9,9 +9,14 @@ use App\Mail\AppointmentDeclined;
 use App\Mail\AppointmentPending;
 use App\Mail\AppointmentReminder;
 use App\Mail\AppointmentRescheduled;
+use App\Models\AppointmentType;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Appointments\AppointmentTimeUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Attachment;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -126,6 +131,37 @@ class AppointmentEmailTest extends TestCase
         );
     }
 
+    /** "Your appointment has moved" was the subject and the heading of a mail whose text says nothing is booked yet. */
+    public function test_a_move_that_waits_for_approval_is_headed_as_a_request(): void
+    {
+        [$role, $type, $event, $sale] = $this->rescheduleFixture();
+        $mail = fn (bool $pending) => new AppointmentRescheduled($sale, $event, $role, $type, now()->addDay()->startOfHour()->format('Y-m-d H:i:s'), $pending);
+
+        $mail(true)->assertHasSubject(__('messages.appointment_pending_subject', ['name' => 'Consult']));
+        foreach (['assertSeeInHtml', 'assertSeeInText'] as $sees) {
+            $mail(true)->{$sees}(__('messages.appointments_request_sent'));
+            $mail(false)->{$sees}(__('messages.appointment_rescheduled_heading'));
+        }
+        $mail(true)->assertDontSeeInHtml(__('messages.appointment_rescheduled_heading'))->assertDontSeeInText(__('messages.appointment_rescheduled_heading'));
+        $mail(false)->assertHasSubject(__('messages.appointment_rescheduled_subject', ['name' => 'Consult']));
+    }
+
+    /** Only the new time was in the organizer's mail, so nobody learned which time was free again. */
+    public function test_the_organizer_is_told_the_time_a_booking_moved_from(): void
+    {
+        [$role, $type, $event, $sale] = $this->rescheduleFixture();
+        // 18:30 UTC is 1:30 PM on the schedule's clock in New York in winter.
+        $mail = fn (string $kind) => new AppointmentBookedNotification($sale, $event, $role, $type, $kind, null, '2027-01-15 18:30:00');
+
+        foreach (['rescheduled', 'rescheduled_pending'] as $kind) {
+            foreach (['assertSeeInOrderInHtml', 'assertSeeInOrderInText'] as $sees) {
+                $mail($kind)->{$sees}([__('messages.event_changed_previously'), 'January 15, 2027', '1:30 PM', __('messages.event_changed_now')]);
+            }
+        }
+
+        $mail('booked')->assertDontSeeInHtml(__('messages.event_changed_previously'))->assertDontSeeInText(__('messages.event_changed_previously'));
+    }
+
     /** The raw bytes behind a data attachment, without going through a real mail transport. */
     /**
      * A guest move on an approval-required type sends the booking back to pending. Reporting that as an
@@ -172,7 +208,7 @@ class AppointmentEmailTest extends TestCase
 
         $rendered = $mail->render();
         // Compare the fixed part: :time is interpolated with a real formatted time.
-        $shortNoticePrefix = \Illuminate\Support\Str::before(
+        $shortNoticePrefix = Str::before(
             __('messages.appointment_owner_moved_short_notice', ['time' => '@@']), '@@'
         );
         $this->assertStringContainsString($shortNoticePrefix, $rendered, 'the warning must survive a delayed send');
@@ -205,7 +241,7 @@ class AppointmentEmailTest extends TestCase
         // Move the booking, exactly as reschedule() does. A model-derived old time reads the NEW value
         // from here on; a scalar does not.
         Event::whereKey($event->id)->update([
-            'starts_at' => \Carbon\Carbon::parse($oldStartsAt)->addDays(4)->format('Y-m-d H:i:s'),
+            'starts_at' => Carbon::parse($oldStartsAt)->addDays(4)->format('Y-m-d H:i:s'),
         ]);
 
         // Serialize BEFORE any render, which is the real order: SendQueuedEmail::dispatch() hands the
@@ -218,14 +254,14 @@ class AppointmentEmailTest extends TestCase
 
         // The NEW time is present (the event was re-fetched, as designed)...
         $this->assertStringContainsString(
-            \App\Services\Appointments\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
+            AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
             $rendered
         );
         // ...and the OLD time survived as a scalar, so "moved from X to Y" still has an X.
-        $oldLabel = \Carbon\Carbon::parse($oldStartsAt, 'UTC')->setTimezone('Europe/Paris')->translatedFormat('l, F j, Y');
+        $oldLabel = Carbon::parse($oldStartsAt, 'UTC')->setTimezone('Europe/Paris')->translatedFormat('l, F j, Y');
         $this->assertStringContainsString($oldLabel, $rendered, 'the old time must survive queue serialization');
         $this->assertNotSame(
-            \App\Services\Appointments\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
+            AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
             $oldLabel,
             'fixture premise: the two dates differ, so the assertion above can fail'
         );
@@ -238,7 +274,7 @@ class AppointmentEmailTest extends TestCase
         );
     }
 
-    private function attachmentBody(\Illuminate\Mail\Attachment $attachment): string
+    private function attachmentBody(Attachment $attachment): string
     {
         $resolver = (new \ReflectionClass($attachment))->getProperty('resolver');
         $resolver->setAccessible(true);
@@ -255,7 +291,7 @@ class AppointmentEmailTest extends TestCase
         return $captured;
     }
 
-    /** @return array{0:\App\Models\Role, 1:\App\Models\AppointmentType, 2:Event, 3:Sale} */
+    /** @return array{0:Role, 1:AppointmentType, 2:Event, 3:Sale} */
     private function rescheduleFixture(): array
     {
         $role = $this->createRole($this->createOwner(), 'talent', ['timezone' => 'America/New_York']);

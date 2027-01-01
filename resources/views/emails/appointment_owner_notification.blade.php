@@ -29,6 +29,8 @@
         ? __('messages.appointments_times_shown_in')." \u{2066}".$ownerGuestShown['tz'].': '.$ownerGuestShown['time']."\u{2069}"
         : null;
     $apptName = $type?->name ?? $event->name;
+    // A move names the time that is free again, on the same clock as the new one.
+    $ownerWas = \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($movedFrom ?? null)?->setTimezone($ownerScheduleTz);
 @endphp
 <x-email.layout :theme="$theme" :title="$heading" :preheader="$apptName.' · '.$sale->name.' · '.$ownerShown['date']">
 <x-email.heading :eyebrow="$heading" :tone="$tone" auto>{{ $apptName }}</x-email.heading>
@@ -48,7 +50,10 @@
 @endif
 
 <x-email.details panel>
-<x-email.item :label="__('messages.date')" wide :caption="$ownerGuestLine">{{ $ownerShown['date'] }} &middot; <bdi dir="ltr">{{ $ownerShown['time'] }} ({{ $ownerShown['tz'] }})</bdi></x-email.item>
+@if ($ownerWas)
+<x-email.item :label="__('messages.event_changed_previously')" wide><s class="es-ink-3" style="font-weight: 400; color: #6a7183;">{{ $ownerWas->localDate() }} &middot; <bdi dir="ltr">{{ $ownerWas->format($ownerUse24 ? 'H:i' : 'g:i A') }}</bdi></s></x-email.item>
+@endif
+<x-email.item :label="__($ownerWas ? 'messages.event_changed_now' : 'messages.date')" wide :caption="$ownerGuestLine">{{ $ownerShown['date'] }} &middot; <bdi dir="ltr"><span style="white-space: nowrap;">{{ $ownerShown['time'] }}</span> ({{ $ownerShown['tz'] }})</bdi></x-email.item>
 @if ($hostName = $event->appointmentHostName())
 <x-email.item :label="__('messages.appointments_host')" wide>{{ $hostName }}</x-email.item>
 @endif
