@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -106,7 +107,7 @@ class GuestPageStatesTest extends TestCase
     {
         $both = [];
 
-        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views')) as $file) {
+        foreach (File::allFiles(resource_path('views')) as $file) {
             $view = preg_replace('/\{\{--.*?--\}\}/s', '', $file->getContents());
             preg_match_all('/<[a-zA-Z][\w.:-]*(?:"[^"]*"|\'[^\']*\'|[^<>"\'])*+>/', $view, $tags);
 
