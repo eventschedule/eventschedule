@@ -268,47 +268,45 @@ class GraphicController extends Controller
             }
         }
 
-        // Generate text unless type=image
-        if ($type !== 'image') {
-            // Determine if text should show all events
-            $textShowAll = $request->has('text_show_all')
-                ? $request->boolean('text_show_all')
-                : ($graphicSettings['text_show_all'] ?? false);
+        // The text, for 'text' and for both: 'image' was answered above
+        // Determine if text should show all events
+        $textShowAll = $request->has('text_show_all')
+            ? $request->boolean('text_show_all')
+            : ($graphicSettings['text_show_all'] ?? false);
 
-            $textEvents = $lineup->caption($options['number_events'], $textShowAll);
+        $textEvents = $lineup->caption($options['number_events'], $textShowAll);
 
-            if ($textEvents->isEmpty()) {
-                $errorKey = $lineup->hasUpcoming() ? 'no_events_with_flyers' : 'no_events_found';
+        if ($textEvents->isEmpty()) {
+            $errorKey = $lineup->hasUpcoming() ? 'no_events_with_flyers' : 'no_events_found';
 
-                return response()->json(['error' => __('messages.'.$errorKey), 'error_type' => $errorKey]);
-            }
-
-            // Get text template from request (empty = default template)
-            $textTemplate = $request->get('text_template', '');
-
-            // Get URL formatting settings
-            $urlSettings = [
-                'url_include_https' => $request->has('url_include_https')
-                    ? $request->boolean('url_include_https')
-                    : ($graphicSettings['url_include_https'] ?? false),
-                'url_include_id' => $request->has('url_include_id')
-                    ? $request->boolean('url_include_id')
-                    : ($graphicSettings['url_include_id'] ?? false),
-            ];
-
-            // Generate event text content
-            $eventText = EventTextGenerator::generate($role, $textEvents, $directRegistration, $textTemplate, $urlSettings, $options['force_english']);
-
-            // Check if AI processing is available (handled separately to avoid timeouts)
-            $aiPrompt = $request->has('ai_prompt')
-                ? trim($request->get('ai_prompt', ''))
-                : trim($graphicSettings['ai_prompt'] ?? '');
-            $aiEnabled = $role->isEnterprise() && ! empty($aiPrompt) && (config('services.google.gemini_key') || config('services.openai.api_key'));
-
-            $response['text'] = $eventText;
-            $response['ai_prompt_enabled'] = $aiEnabled;
-            $response['download_url'] = route('event.download_graphic', ['subdomain' => $role->subdomain, 'layout' => $layout]);
+            return response()->json(['error' => __('messages.'.$errorKey), 'error_type' => $errorKey]);
         }
+
+        // Get text template from request (empty = default template)
+        $textTemplate = $request->get('text_template', '');
+
+        // Get URL formatting settings
+        $urlSettings = [
+            'url_include_https' => $request->has('url_include_https')
+                ? $request->boolean('url_include_https')
+                : ($graphicSettings['url_include_https'] ?? false),
+            'url_include_id' => $request->has('url_include_id')
+                ? $request->boolean('url_include_id')
+                : ($graphicSettings['url_include_id'] ?? false),
+        ];
+
+        // Generate event text content
+        $eventText = EventTextGenerator::generate($role, $textEvents, $directRegistration, $textTemplate, $urlSettings, $options['force_english']);
+
+        // Check if AI processing is available (handled separately to avoid timeouts)
+        $aiPrompt = $request->has('ai_prompt')
+            ? trim($request->get('ai_prompt', ''))
+            : trim($graphicSettings['ai_prompt'] ?? '');
+        $aiEnabled = $role->isEnterprise() && ! empty($aiPrompt) && (config('services.google.gemini_key') || config('services.openai.api_key'));
+
+        $response['text'] = $eventText;
+        $response['ai_prompt_enabled'] = $aiEnabled;
+        $response['download_url'] = route('event.download_graphic', ['subdomain' => $role->subdomain, 'layout' => $layout]);
 
         return response()->json($response);
     }
