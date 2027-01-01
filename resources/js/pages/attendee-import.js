@@ -159,11 +159,9 @@ const ImportAttendeesConfig = window.ImportAttendeesConfig;
                         return String(csv).split(',').map(s => s.trim()).includes(opt);
                     },
                     normalizePhone(val) {
-                        if (!val) return '';
-                        const cleaned = String(val).trim();
-                        const hasPlus = cleaned.startsWith('+');
-                        const digits = cleaned.replace(/\D/g, '');
-                        return hasPlus ? '+' + digits : digits;
+                        // As the file has it: the server reads it with the event's country, and a cell
+                        // with two numbers or an extension in it lost what lay between its digits here.
+                        return String(val || '').trim();
                     },
                     normalizeCustomValue(cf, val) {
                         if (!cf || val == null) return val;
