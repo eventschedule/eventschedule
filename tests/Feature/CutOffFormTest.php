@@ -7,6 +7,7 @@ use App\Support\CutOffForm;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -235,6 +236,10 @@ class CutOffFormTest extends TestCase
             'ignore_errors' => true,
             'timeout' => 60,
         ]]));
+
+        // That server is another process, so the refusal it logged is stored for good, whatever this
+        // test takes back: a later test that compares every row would find it. Taken out as it was put in.
+        DB::build(config('database.connections.mysql'))->table('audit_logs')->delete();
 
         preg_match('/ (\d{3})/', $http_response_header[0] ?? '', $status);
 
