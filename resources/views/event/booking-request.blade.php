@@ -127,8 +127,16 @@
 <style {!! nonce_attr() !!}>
 @include('partials.request-form-styles')
     {{-- The country picker is a library's own control: give it the height and edge of the boxes around it. --}}
-    #gs-page .iti--country-only { display: block; width: 100%; margin-top: 0.375rem; }
-    #gs-page .iti--country-only input { border: 1px solid var(--gk-line); border-radius: 0.75rem; background-color: var(--gk-stage); color: var(--gk-ink); }
+    #gs-page .iti--country-only { width: 100%; margin-top: 0.375rem; border-color: var(--gk-line); border-radius: 0.75rem; background: var(--gk-stage); box-shadow: none; }
+    #gs-page .iti--country-only .iti__country-name-label { color: var(--gk-ink); }
+    {{-- Its list in the page's colours too. On a phone the library hangs the list on the body, outside the sheet, so these are the stage's own tokens; html:root, because the library's dark colours are set after these. --}}
+    html:root .iti { --iti-dropdown-bg: var(--gk-stage-raised); --iti-hover-color: var(--gk-stage-well); --iti-border-color: color-mix(in srgb, var(--gk-stage-ink) 20%, transparent); --iti-dialcode-color: var(--gk-stage-ink-3); --iti-arrow-color: var(--gk-stage-ink-2); }
+    html:root .iti .iti__dropdown-content { color: var(--gk-stage-ink); }
+    #gs-page .iti--country-only .iti__selected-country-primary { background: none; }
+    #gs-page .iti--country-only:focus-within { border-color: var(--es-accent-readable); }
+    html:root .iti .iti__dial-code { direction: ltr; unicode-bidi: isolate; }
+    html:root .iti .iti__search-input::placeholder { color: var(--gk-stage-ink-3); opacity: 1; }
+    html:root .iti .iti__search-input { background: var(--gk-stage); color: var(--gk-stage-ink); border-color: var(--iti-border-color); }
     #gs-page .gs-fixed-place { padding: 0.875rem 1rem; border-radius: 0.75rem; background: var(--gk-stage); }
     {{-- The phone box is a tel input, which the guest pages' text-box sizing does not name. --}}
     #gs-page #contact_phone { padding: 0.75rem 1rem; font-size: 115%; }
