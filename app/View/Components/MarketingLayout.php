@@ -18,7 +18,7 @@ class MarketingLayout extends Component
          */
         public bool $docs = false,
         /**
-         * Set by errors/404.blade.php. An error page is served at whatever URL was requested, so
+         * Set by errors/404-hosted.blade.php. An error page is served at whatever URL was requested, so
          * the tags that name "this page's URL" - the canonical, og:url, twitter:url and the
          * BreadcrumbList's last crumb - would all claim the missing URL as a real page.
          */

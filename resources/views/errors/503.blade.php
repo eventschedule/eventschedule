@@ -1,5 +1,5 @@
-@extends('errors::minimal')
-
-@section('title', __('Service Unavailable'))
-@section('code', '503')
-@section('message', __('Service Unavailable'))
+@if (config('app.hosted'))
+@include('errors.503-hosted')
+@else
+@include('errors.selfhost', ['status' => 503])
+@endif

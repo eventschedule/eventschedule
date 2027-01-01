@@ -1,5 +1,5 @@
-@extends('errors::minimal')
-
-@section('title', __('Page Expired'))
-@section('code', '419')
-@section('message', __('Page Expired'))
+@if (config('app.hosted'))
+@include('errors.419-hosted')
+@else
+@include('errors.selfhost', ['status' => 419])
+@endif

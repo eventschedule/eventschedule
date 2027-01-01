@@ -80,7 +80,7 @@ class MarketingHouseStyleTest extends TestCase
 
         $this->assertSame([], $missing, 'these marketing pages do not take the house style (add :hp="true" to their layout tag)');
 
-        foreach (['components/docs-page.blade.php', 'blog/index.blade.php', 'blog/show.blade.php', 'errors/404.blade.php'] as $view) {
+        foreach (['components/docs-page.blade.php', 'blog/index.blade.php', 'blog/show.blade.php', 'errors/404-hosted.blade.php'] as $view) {
             $this->assertStringContainsString(':hp="true"', File::get(resource_path('views/'.$view)), "{$view} lost the house style");
         }
     }

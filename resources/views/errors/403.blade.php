@@ -1,5 +1,5 @@
-@extends('errors::minimal')
-
-@section('title', __('Forbidden'))
-@section('code', '403')
-@section('message', __($exception->getMessage() ?: 'Forbidden'))
+@if (config('app.hosted'))
+@include('errors.403-hosted')
+@else
+@include('errors.selfhost', ['status' => 403])
+@endif
