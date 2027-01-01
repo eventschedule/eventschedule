@@ -122,6 +122,7 @@
       'visibility_label' => __('messages.visibility'),
       'unsaved' => __('messages.unsaved'),
       'check' => __('messages.check_tabs'),
+      'needs' => ['both' => __('messages.new_event_needs_both'), 'name' => __('messages.new_event_needs_name'), 'date' => __('messages.new_event_needs_date')],
       'signups_confirm' => __('messages.signups_exist_confirm'),
       'saving_removes_tickets' => __('messages.saving_removes_ticket_types'),
       'saving_removes_addons' => __('messages.saving_removes_event_addons'),
@@ -2152,7 +2153,7 @@
                             <x-input-label for="event_name" :value="__('messages.event_name')" />
                             <x-text-input id="event_name" name="name" type="text" class="mt-1 block w-full"
                                 :value="old('name', $event->name)"
-                                v-model="eventName" @keydown.enter="onNameEnter"
+                                v-model="eventName" v-bind:placeholder="eventNameHint" @keydown.enter="onNameEnter"
                                 required autocomplete="off" />
                             <x-input-error class="mt-2" :messages="$errors->get('name')" />
                             {{-- A Duplicate that was renamed and still lists the source's performers
@@ -4411,15 +4412,16 @@
                     </span>
                     <span v-cloak v-else-if="barStatus.kind === 'text'" :class="{ 'event-save-strong': barStatus.strong, 'event-save-quiet': barStatus.quiet }" v-text="barStatus.text"></span>
                     <span v-cloak v-else-if="barStatus.kind === 'new'">
+                        <span v-if="barStatus.needs" v-text="barStatus.needs"></span>
                         @if ($setupGuidePromise)
                         {{-- v-pre: the schedule's name is its owner's text, inside the Vue mount. --}}
-                        <span v-if="visibility === 'public'"><span v-pre>{{ __('messages.setup_guide_then_live', ['name' => $role->name]) }}</span></span>
+                        <span v-else-if="visibility === 'public'"><span v-pre>{{ __('messages.setup_guide_then_live', ['name' => $role->name]) }}</span></span>
                         <span v-else class="event-save-pair">
                             <span v-text="tabLabels.visibility_label + ':'"></span>
                             <button type="button" class="event-link" @click="goToTab('section-listing')" v-text="barStatus.visibility"></button>
                         </span>
                         @else
-                        <span class="event-save-pair">
+                        <span v-else class="event-save-pair">
                             <span v-text="tabLabels.visibility_label + ':'"></span>
                             <button type="button" class="event-link" @click="goToTab('section-listing')" v-text="barStatus.visibility"></button>
                         </span>

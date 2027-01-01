@@ -8752,6 +8752,9 @@ return [
     'embed_source_description' => 'Evenimente deschise din calendarul încorporat pe site-ul tău',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'Trimiterea de emailuri este pusă pe pauză pentru contul tău cât timp aruncăm o privire, așa că nu s-a trimis nimic.',
+    'new_event_needs_both' => 'Dă-i un nume și o dată ca să îl publici.',
+    'new_event_needs_name' => 'Dă-i un nume ca să îl publici.',
+    'new_event_needs_date' => 'Dă-i o dată și o oră de început ca să îl publici.',
     'error_page_title' => 'Acest site are o problemă în acest moment',
     'error_page_text' => 'Încearcă din nou peste câteva minute.',
     'error_page_owner_file' => 'Administrezi acest site? Motivul se află la sfârșitul fișierului :file. Dacă baza de date s-a oprit, pornește-o din nou.',

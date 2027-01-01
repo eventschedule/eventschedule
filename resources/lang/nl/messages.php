@@ -8734,6 +8734,9 @@ return [
     'embed_source_description' => 'Evenementen geopend vanuit de kalender op je website',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'Het versturen van e-mail is gepauzeerd op je account terwijl we even meekijken, dus er is niets verstuurd.',
+    'new_event_needs_both' => 'Geef het een naam en een datum om het live te zetten.',
+    'new_event_needs_name' => 'Geef het een naam om het live te zetten.',
+    'new_event_needs_date' => 'Geef het een datum en een begintijd om het live te zetten.',
     'error_page_title' => 'Deze site heeft op dit moment een probleem',
     'error_page_text' => 'Probeer het over een paar minuten opnieuw.',
     'error_page_owner_file' => 'Beheer je deze site? De reden staat aan het einde van het bestand :file. Is de database gestopt, start die dan weer.',

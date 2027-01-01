@@ -2690,6 +2690,9 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'embed_source' => 'O seu site',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'O envio de e-mails está em pausa na sua conta enquanto fazemos uma verificação rápida, por isso nada foi enviado.',
+    'new_event_needs_both' => 'Dê-lhe um nome e uma data para publicar.',
+    'new_event_needs_name' => 'Dê-lhe um nome para publicar.',
+    'new_event_needs_date' => 'Dê-lhe uma data e uma hora de início para publicar.',
     'error_page_title' => 'Este site está com um problema neste momento',
     'error_page_text' => 'Tente novamente dentro de alguns minutos.',
     'error_page_owner_file' => 'É você que gere este site? O motivo está no fim do ficheiro :file. Se a base de dados parou, inicie-a novamente.',

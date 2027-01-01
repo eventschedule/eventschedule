@@ -8732,6 +8732,9 @@ return [
     'embed_source_description' => 'Veranstaltungen, die aus dem Kalender auf Ihrer Website geöffnet wurden',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'Der E-Mail-Versand ist für Ihr Konto pausiert, während wir kurz nachsehen. Es wurde nichts gesendet.',
+    'new_event_needs_both' => 'Geben Sie Namen und Datum an, um zu veröffentlichen.',
+    'new_event_needs_name' => 'Geben Sie einen Namen an, um zu veröffentlichen.',
+    'new_event_needs_date' => 'Geben Sie Datum und Beginn an, um zu veröffentlichen.',
     'error_page_title' => 'Diese Website hat gerade ein Problem',
     'error_page_text' => 'Bitte versuchen Sie es in ein paar Minuten erneut.',
     'error_page_owner_file' => 'Betreiben Sie diese Website? Der Grund steht am Ende der Datei :file. Wenn die Datenbank angehalten wurde, starten Sie sie wieder.',

@@ -145,6 +145,33 @@ class EventFormStructureTest extends TestCase
         $this->assertSame(1, preg_match("/dirtyForm\.addEventListener\('change', \(e\) => \{[^\n]*this\.markDirty\(e\.target\)/", $html), 'and the change that follows still counts');
     }
 
+    /**
+     * A new event of a schedule was named after the schedule before anybody typed a name, and events
+     * went live under it. The field is empty now, with the schedule's name as a hint the page alone
+     * knows, and a save with no name is refused by the server too. The page's half is in the
+     * browser journey (EventFormJourneyTest).
+     */
+    public function test_a_new_event_has_no_name_until_one_is_typed(): void
+    {
+        $owner = $this->createOwner();
+        $act = $this->createRole($owner, 'talent', ['name' => 'Riverside Trio']);
+        $html = $this->actingAs($owner)->get(route('event.create', ['subdomain' => $act->subdomain]))->assertOk()->getContent();
+
+        preg_match('/<input[^>]*id="event_name"[^>]*>/s', $html, $field);
+        $this->assertStringContainsString('v-bind:placeholder="eventNameHint"', $field[0]);
+        $this->assertStringNotContainsString('Riverside Trio', $field[0]);
+        $this->assertStringContainsString(__('messages.new_event_needs_both'), $html);
+
+        $script = file_get_contents(resource_path('js/pages/event-edit.js'));
+        foreach (['newValue.length === 1', 'this.selectedMembers.length === 1'] as $only) {
+            $this->assertMatchesRegularExpression('/'.preg_quote($only).' && [\w.]+\[0\]\.id !== this\.roleEncodedId\)/', $script, 'both places that name an event after its one performer leave the schedule itself out');
+        }
+
+        $this->post(route('event.store', ['subdomain' => $act->subdomain]), ['name' => '  ', 'starts_at' => now()->addWeek()->format('Y-m-d H:i:s')])
+            ->assertSessionHasErrors('name');
+        $this->assertSame(0, Event::count());
+    }
+
     public function test_removing_a_carpool_offer_still_works_and_comes_back_to_its_tab(): void
     {
         [$owner, $venue, $event, $offer, $report] = $this->eventWithCarpool();

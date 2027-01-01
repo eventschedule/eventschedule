@@ -8805,6 +8805,9 @@ return [
     'embed_source_description' => 'Web sitenize yerleştirilmiş takvimden açılan etkinlikler',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'Kısa bir inceleme yaparken hesabınızda e-posta gönderimi duraklatıldı, bu yüzden hiçbir şey gönderilmedi.',
+    'new_event_needs_both' => 'Yayınlamak için bir ad ve tarih girin.',
+    'new_event_needs_name' => 'Yayınlamak için bir ad girin.',
+    'new_event_needs_date' => 'Yayınlamak için bir tarih ve başlangıç saati girin.',
     'error_page_title' => 'Bu sitede şu anda bir sorun var',
     'error_page_text' => 'Lütfen birkaç dakika sonra tekrar deneyin.',
     'error_page_owner_file' => 'Bu siteyi siz mi yönetiyorsunuz? Nedeni :file dosyasının sonunda yazıyor. Veritabanı durduysa yeniden başlatın.',

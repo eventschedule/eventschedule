@@ -85,7 +85,7 @@ class CuratorEventTest extends DuskTestCase
                 ->waitForText('Talent', 5);
 
             // Get the event from the database
-            $event = \App\Models\Event::where('name', 'Talent')->latest()->first();
+            $event = Event::where('name', 'Talent')->latest()->first();
             $eventUrl = $event->getGuestUrl('curator1');
 
             // The venue, the talent and the two curators
@@ -141,6 +141,7 @@ class CuratorEventTest extends DuskTestCase
         $browser->visit('/talent/add-event?date='.date('Y-m-d'))
             ->waitFor('#event_name', 10)
             ->pause(500);
+        $browser->script("document.getElementById('event_name').value = 'Talent'; document.getElementById('event_name').dispatchEvent(new Event('input'))");
 
         // The venue is on the Event tab, which is the one the form opens on.
         $browser->waitFor('#in_person', 5);

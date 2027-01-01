@@ -2971,6 +2971,7 @@ if (EventEditConfig.saveAsTemplate) {
         if (! this.eventIsSaved) {
           return {
             kind: 'new',
+            needs: this.newEventNeeds,
             visibility: L.visibility[this.visibility],
             // The tickets a new event will have, named, so a default preset is never taken unseen.
             // A bound member's tab shows no mode: the tile they pressed is what Save applies.
@@ -3069,6 +3070,18 @@ if (EventEditConfig.saveAsTemplate) {
           this.event.is_draft = (v === 'draft' || v === 'internal');
           if (v !== 'unlisted') this.event.event_password = '';
         },
+      },
+      // The schedule's name in the empty field of its own new event, never in the event.
+      eventNameHint() {
+        var own = this.roleEncodedId;
+        return ! this.eventIsSaved && this.selectedMembers.length === 1 && this.selectedMembers[0].id === own ? this.selectedMembers[0].name : '';
+      },
+      // What keeps the button of a new event faded, named in the bar: only what is missing, and only
+      // while saving would show the event to anybody.
+      newEventNeeds() {
+        var named = (this.eventName || '').trim();
+        if (! this.newEventIncomplete || this.visibility === 'draft' || this.visibility === 'internal') return '';
+        return this.tabLabels.needs[! named && ! this.startsAt ? 'both' : (named ? 'date' : 'name')];
       },
       // A new event is ready to publish once it has a name, a date and a start (startsAt is
       // written only when both of the last are there); until then its button is faded.
@@ -3225,7 +3238,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       selectedMembers: {
         handler(newValue, oldValue) {
-          if (!this.eventName && newValue.length === 1) {
+          if (!this.eventName && newValue.length === 1 && newValue[0].id !== this.roleEncodedId) {
             this.eventName = newValue[0].name;
           }
         },
@@ -3325,8 +3338,9 @@ if (EventEditConfig.saveAsTemplate) {
         // A new event the server already named: a copy keeps its source's name, and an agenda
         // from the agenda maker its own (AgendaHandoff), over the performer's.
         this.eventName = this.event.name;
-      } else if (this.selectedMembers.length === 1) {
-        // New event with single member - use member name
+      } else if (this.selectedMembers.length === 1 && this.selectedMembers[0].id !== this.roleEncodedId) {
+        // A new event of one performer bears their name. The schedule's own is only a hint in the
+        // field (eventNameHint): right for a musician's show, wrong for what a series puts on.
         this.eventName = this.selectedMembers[0].name;
       }
 

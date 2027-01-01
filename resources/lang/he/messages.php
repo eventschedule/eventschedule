@@ -8731,6 +8731,9 @@ return [
     'embed_source_description' => 'אירועים שנפתחו מלוח השנה המוטמע באתר שלך',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'שליחת המיילים מושהית בחשבון שלך בזמן שאנחנו בודקים בקצרה, ולכן שום דבר לא נשלח.',
+    'new_event_needs_both' => 'כדי לפרסם, הוסיפו שם ותאריך.',
+    'new_event_needs_name' => 'כדי לפרסם, הוסיפו שם.',
+    'new_event_needs_date' => 'כדי לפרסם, הוסיפו תאריך ושעת התחלה.',
     'error_page_title' => 'באתר הזה יש כרגע תקלה',
     'error_page_text' => 'כדאי לנסות שוב בעוד כמה דקות.',
     'error_page_owner_file' => 'האתר הזה באחריותכם? הסיבה מופיעה בסוף הקובץ :file. אם מסד הנתונים נעצר, הפעילו אותו מחדש.',

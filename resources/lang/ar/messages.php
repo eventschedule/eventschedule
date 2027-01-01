@@ -8732,6 +8732,9 @@ return [
     'embed_source_description' => 'فعاليات فُتحت من التقويم المضمّن في موقعك',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'إرسال البريد الإلكتروني متوقف مؤقتًا في حسابك ريثما نلقي نظرة سريعة، لذلك لم يُرسل شيء.',
+    'new_event_needs_both' => 'للنشر، أضف اسمًا وتاريخًا.',
+    'new_event_needs_name' => 'للنشر، أضف اسمًا.',
+    'new_event_needs_date' => 'للنشر، أضف تاريخًا ووقت بدء.',
     'error_page_title' => 'يواجه هذا الموقع مشكلة حاليًا',
     'error_page_text' => 'يرجى المحاولة مرة أخرى بعد بضع دقائق.',
     'error_page_owner_file' => 'هل تدير هذا الموقع؟ ستجد السبب في نهاية الملف :file. إذا توقفت قاعدة البيانات، فأعد تشغيلها.',

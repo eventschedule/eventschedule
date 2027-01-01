@@ -1736,6 +1736,40 @@ class EventFormJourneyTest extends DuskTestCase
     }
 
     /**
+     * The name of a schedule's own new event is empty, with the schedule's name as a hint. It used
+     * to be filled in with it, so events went live called after their schedule. The bar names what
+     * is missing until nothing is, and pressing the button early saves nothing.
+     */
+    public function test_a_new_event_asks_for_its_name_and_the_bar_says_what_is_missing(): void
+    {
+        $this->makeEvent(['name' => 'An earlier night', 'slug' => 'an-earlier-night']);
+        $before = Event::count();
+
+        $this->browse(function (Browser $browser) {
+            $this->openNew($browser);
+            $browser->pause(600);
+
+            $field = 'var f = document.getElementById("event_name"); return [f.value, f.placeholder];';
+            $this->assertSame(['', $this->talent->name], $browser->script($field)[0]);
+            $this->assertSame('Give it a name and a date to go live.', $this->barText($browser));
+
+            // A date and a start, no name: refused by the field itself.
+            $this->fillBasics($browser, '');
+            $this->assertSame('Give it a name to go live.', $this->barText($browser));
+            $browser->script('document.getElementById("edit-form").requestSubmit();');
+            $browser->pause(500);
+            $this->assertTrue($browser->script('return window.location.pathname.includes("add-event") && ! document.getElementById("event_name").checkValidity();')[0]);
+
+            $browser->script('var f = document.getElementById("event_name"); f.value = "Open Mic"; f.dispatchEvent(new Event("input", { bubbles: true }));');
+            $browser->pause(300);
+            $this->assertSame('Visibility: Public', preg_replace('/\s+/', ' ', $this->barText($browser)));
+            $this->leave($browser);
+        });
+
+        $this->assertSame($before, Event::count(), 'nothing was saved without a name');
+    }
+
+    /**
      * The first save of a public event is what puts it in front of people, and the button says so.
      * The bar keeps its one quiet line.
      */
@@ -1751,7 +1785,7 @@ class EventFormJourneyTest extends DuskTestCase
 
             $label = 'return document.querySelector(".event-bar-save").innerText.trim();';
             $this->assertSame('Publish', $browser->script($label)[0]);
-            $this->assertSame('Visibility: Public', $this->barText($browser));
+            $this->assertSame('Give it a name and a date to go live.', $this->barText($browser));
             $this->assertTrue($browser->script('return document.getElementById("ticket_choice_none").classList.contains("is-current");')[0], 'with no tickets, "Not needed" is the choice shown');
 
             $browser->script('window.vueApp.visibility = "draft";');

@@ -8805,6 +8805,9 @@ return [
     'embed_source_description' => 'Events opened from the calendar embedded on your website',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'Email sending is paused on your account while we take a quick look, so nothing was sent.',
+    'new_event_needs_both' => 'Give it a name and a date to go live.',
+    'new_event_needs_name' => 'Give it a name to go live.',
+    'new_event_needs_date' => 'Give it a date and a start time to go live.',
     'error_page_title' => 'This site has a problem right now',
     'error_page_text' => 'Please try again in a few minutes.',
     'error_page_owner_file' => 'Do you run this site? The reason is at the end of the file :file. If the database has stopped, start it again.',

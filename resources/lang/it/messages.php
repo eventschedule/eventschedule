@@ -8731,6 +8731,9 @@ return [
     'embed_source_description' => 'Eventi aperti dal calendario incorporato nel tuo sito web',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'L\'invio di email è in pausa sul tuo account mentre diamo una rapida occhiata, quindi non è stato inviato nulla.',
+    'new_event_needs_both' => 'Dagli un nome e una data per pubblicarlo.',
+    'new_event_needs_name' => 'Dagli un nome per pubblicarlo.',
+    'new_event_needs_date' => 'Dagli una data e un orario di inizio per pubblicarlo.',
     'error_page_title' => 'Questo sito ha un problema in questo momento',
     'error_page_text' => 'Riprova tra qualche minuto.',
     'error_page_owner_file' => 'Gestisci questo sito? Il motivo è alla fine del file :file. Se il database si è fermato, riavvialo.',

@@ -67,6 +67,7 @@ class GeneralTest extends DuskTestCase
             $browser->visit('/talent/add-event?date='.date('Y-m-d'))
                 ->waitFor('#event_name', 10)
                 ->pause(500);
+            $browser->script("document.getElementById('event_name').value = 'Talent Event'; document.getElementById('event_name').dispatchEvent(new Event('input'))");
             // The venue is on the Event tab, which is the one the form opens on.
             $browser->waitFor('#in_person', 5);
             $browser->script("var cb = document.getElementById('in_person'); if (!cb.checked) cb.click();");

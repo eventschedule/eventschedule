@@ -8733,6 +8733,9 @@ return [
     'embed_source_description' => 'Teie veebisaidile manustatud kalendrist avatud sündmused',
     // Newsletter review, imported lists and paused email (AudienceMailGuard), and ending a trial early.
     'mail_paused_send' => 'E-kirjade saatmine on sinu kontol peatatud, kuni me asja kiiresti üle vaatame, seega midagi ei saadetud.',
+    'new_event_needs_both' => 'Avaldamiseks lisa nimi ja kuupäev.',
+    'new_event_needs_name' => 'Avaldamiseks lisa nimi.',
+    'new_event_needs_date' => 'Avaldamiseks lisa kuupäev ja algusaeg.',
     'error_page_title' => 'Sellel saidil on praegu probleem',
     'error_page_text' => 'Palun proovi mõne minuti pärast uuesti.',
     'error_page_owner_file' => 'Kas haldad seda saiti? Põhjus on faili :file lõpus. Kui andmebaas on seiskunud, käivita see uuesti.',
