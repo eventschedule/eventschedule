@@ -52,6 +52,16 @@ class GuestAnswersInScheduleLanguageTest extends TestCase
         }
     }
 
+    /** The form prints this sentence; it said "Error", and the sentence itself was in English. */
+    public function test_a_waitlist_answer_names_the_field_it_refuses(): void
+    {
+        [$role, $event, $date] = $this->fullHebrewEvent();
+
+        $this->postJson(route('waitlist.join', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id), 'event_date' => $date, 'name' => 'מאיה', 'email' => 'not an address', 'lang' => 'he',
+        ])->assertStatus(422)->assertJsonPath('errors.email.0', 'השדה "אימייל" צריך להיות כתובת אימייל תקינה.');
+    }
+
     public function test_the_booking_pages_are_drawn_in_the_schedules_language(): void
     {
         $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'להקת הכליזמר', 'language_code' => 'he']);

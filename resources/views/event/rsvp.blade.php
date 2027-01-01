@@ -45,7 +45,7 @@
         'lang' => isset($role) ? $role->displayLanguageCode() : null,
         't' => [
             'turnstileFailed' => __('messages.turnstile_verification_failed'),
-            'error' => __('messages.error'),
+            'error' => __('messages.something_went_wrong'),
         ],
     ];
   @endphp

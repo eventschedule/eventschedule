@@ -1400,7 +1400,9 @@
                             event_id: @json(\App\Utils\UrlUtils::encodeId($event->id)),
                             lang: @json($role->displayLanguageCode()),
                         }, body)),
-                    }).then(response => {
+                    }).then(async response => {
+                        {{-- A refused field is said in its own words ("Error" was all it said). --}}
+                        if (response.status === 422) return { valid: false, success: false, message: Object.values((await response.json()).errors)[0][0] };
                         if (!response.ok) throw new Error('Request failed');
                         return response.json();
                     });
@@ -1445,7 +1447,7 @@
                     this.promoCodeMessage = '';
 
                     return this.promoAsked = this.ask(@json(route('promo_code.validate', ['subdomain' => $subdomain])), { code: this.promoCode.trim(), tickets: tickets })
-                        .catch(() => ({ valid: false, message: @json(__('messages.error')) }))
+                        .catch(() => ({ valid: false, message: @json(__('messages.something_went_wrong')) }))
                         .then(data => {
                             this.isValidatingPromo = false;
                             this.promoCodeValid = data.valid;
@@ -1467,7 +1469,7 @@
                     this.giftCardMessage = '';
 
                     return this.giftCardAsked = this.ask(@json(route('gift_card.validate', ['subdomain' => $subdomain])), { code: this.giftCardCode.trim() })
-                        .catch(() => ({ valid: false, message: @json(__('messages.error')) }))
+                        .catch(() => ({ valid: false, message: @json(__('messages.something_went_wrong')) }))
                         .then(data => {
                             this.isValidatingGiftCard = false;
                             this.giftCardValid = data.valid;
@@ -1496,7 +1498,7 @@
                             email: this.email.trim(),
                             website: this.website,
                         })
-                        .catch(() => ({ success: false, message: @json(__('messages.error')) }))
+                        .catch(() => ({ success: false, message: @json(__('messages.something_went_wrong')) }))
                         .then(data => {
                             this.waitlistSubmitting = false;
                             this.waitlistMessage = data.message;

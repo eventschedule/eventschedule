@@ -175,7 +175,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/seating/hold', [SeatingPickerController::class, 'hold'])->name('seating.hold')->middleware('throttle:60,1');
         Route::post('/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware(['throttle:10,1,checkout', 'page_language']);
         Route::post('/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware(['throttle:10,1,rsvp', 'page_language']);
-        Route::post('/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware('throttle:10,1');
+        Route::post('/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware(['throttle:10,1', 'page_language']);
         // The four sale-return routes below look a sale up by its encoded id, which is not secret
         // (and a legacy id is enumerable), so each is throttled. Prefixed: an unprefixed throttle
         // shares one per-IP bucket with every other guest route. GHSA-fc2p-5626-5rf4.

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Sessions\EventPasswords;
 use App\Models\Event;
-use App\Models\Role;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
 use App\Services\Mail\InstallMail;
@@ -43,7 +42,7 @@ class WaitlistController extends Controller
 
         // The event is on this schedule, and this visitor may open its page. A deleted schedule, or
         // an unpublished one to anybody outside it, answers as an unknown subdomain does.
-        $role = $this->guestSchedule($request, $subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
@@ -134,23 +133,6 @@ class WaitlistController extends Controller
             'success' => true,
             'message' => __('messages.'.(InstallMail::sends() ? $joined : 'no_mail_waitlist_joined')),
         ]);
-    }
-
-    /**
-     * The schedule (ScheduleAccess::findForGuestOrFail()), with the answer set in the language the
-     * page was read in (the form posts it), or the schedule's: SetUserLanguage gives a POST no guest
-     * page's language, so a Hebrew schedule's guest was told in English that they were on the list.
-     */
-    private function guestSchedule(Request $request, string $subdomain): Role
-    {
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        $lang = GuestLanguage::of($request, $role) ?? $role->displayLanguageCode();
-
-        if (is_valid_language_code($lang)) {
-            app()->setLocale($lang);
-        }
-
-        return $role;
     }
 
     public function index(Request $request)

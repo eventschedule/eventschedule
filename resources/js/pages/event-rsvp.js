@@ -276,7 +276,11 @@ const RsvpFormConfig = window.RsvpFormConfig;
                             lang: RsvpFormConfig.lang,
                         }),
                     })
-                    .then(response => {
+                    .then(async response => {
+                        // A refused field is said in its own words ("Error" was all it said).
+                        if (response.status === 422) {
+                            return { success: false, message: Object.values((await response.json()).errors)[0][0] };
+                        }
                         if (!response.ok) throw new Error('Request failed');
                         return response.json();
                     })
