@@ -12,7 +12,7 @@
             <div class="min-w-0">
                 <p class="flex items-baseline gap-2">
                     <span class="dashboard-stat-value text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($signups['organizers']['last_30d']) }}</span>
-                    <span class="text-sm text-gray-700 dark:text-gray-300">@lang('messages.admin_dash_organizers')</span>
+                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ trans_choice('messages.organizers_word', $signups['organizers']['last_30d']) }}</span>
                     @if ($signups['organizers']['change'] !== null)
                         <span class="text-sm font-medium {{ $tone($signups['organizers']['change']) }}">{{ $pct($signups['organizers']['change']) }}</span>
                     @endif

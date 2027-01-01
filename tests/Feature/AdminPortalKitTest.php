@@ -586,6 +586,33 @@ class AdminPortalKitTest extends TestCase
      * red button 4px shorter than the Cancel beside it, a usage bar 1,230px long, a bar fixed to
      * the window where the page is centred on its room.
      */
+    public function test_one_button_is_solid_while_the_first_event_is_announced(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $page = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']);
+        $add = '/href="'.preg_quote(route('event.create', ['subdomain' => $role->subdomain]), '/').'"[^>]*class="([^"]*(?:ap-head-btn|flex-1)[^"]*)"/';
+
+        $solid = function (array $session) use ($owner, $page, $add) {
+            $html = $this->withSession($session)->actingAs($owner)->get($page)->assertOk()->getContent();
+            $this->assertSame(2, preg_match_all($add, $html, $found), 'the header and the phone each have an Add event');
+
+            return count(array_filter($found[1], fn (string $class) => ! str_contains($class, 'ap-secondary-btn')));
+        };
+
+        $this->assertSame(2, $solid([]));
+        $this->assertSame(0, $solid(['first_event_created' => ['name' => 'Open Stage', 'is_draft' => false, 'url' => 'https://example.test/x', 'edit_url' => '#', 'has_location' => true, 'has_tickets' => true]]));
+    }
+
+    public function test_a_count_reads_right_when_it_is_one(): void
+    {
+        $this->assertSame(['Organizers', 'Organizer', 'Organizers'], array_map(fn ($n) => trans_choice('messages.organizers_word', $n), [0, 1, 2]));
+        $this->assertSame(['Организатор', 'Организатора', 'Организаторов'], array_map(fn ($n) => trans_choice('messages.organizers_word', $n, [], 'ru'), [1, 3, 5]));
+
+        $this->adminActing();
+        $this->get('/admin/users')->assertOk()->assertDontSee('1 sign-ups')->assertDontSee('1 signups');
+    }
+
     public function test_the_small_things_stay_in_step(): void
     {
         // The navigation is ahead of the page's stack on every admin page. Inside the stack, as

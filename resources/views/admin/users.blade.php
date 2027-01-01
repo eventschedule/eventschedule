@@ -118,7 +118,7 @@
                         <span class="font-medium {{ $tone($funnel['first_event_conv_change']) }}">{{ $signed($funnel['first_event_conv_change']) }} @lang('messages.funnel_pts')</span>
                         @lang('messages.vs_previous_period')
                     @else
-                        {{ number_format($funnel['cohort_size']) }} @lang('messages.signups_total')
+                        @lang('messages.signups_count', ['count' => number_format($funnel['cohort_size'])])
                     @endif
                 </x-slot:footer>
             </x-admin-stat-tile>
@@ -131,7 +131,7 @@
                         <span class="{{ $figure }} funnel-leak-figure">{{ $ltr('-'.$funnel['biggest_drop']['drop_pct'].'%') }}</span>
                         <span class="{{ $caption }}">{{ $funnelStageLabel($funnel['biggest_drop']['from_key']) }} <span class="insight-arrow" aria-hidden="true">&rarr;</span> {{ $funnelStageLabel($funnel['biggest_drop']['to_key']) }}</span>
                     </div>
-                    <x-slot:footer>{{ number_format($funnel['biggest_drop']['lost']) }} @lang('messages.funnel_users_lost')</x-slot:footer>
+                    <x-slot:footer>@lang('messages.funnel_users_lost_count', ['count' => number_format($funnel['biggest_drop']['lost'])])</x-slot:footer>
                 @else
                     <div class="flex flex-col items-center">
                         <span class="{{ $figure }}">{{ __('messages.funnel_na') }}</span>
@@ -157,7 +157,7 @@
         {{-- The funnel beside what explains it: how its rates moved, and how people signed up. --}}
         <div class="page-grid2">
             <x-page-card :title="__('messages.funnel_stages_title')"
-                :lead="$funnel['cohort_size'] > 0 ? __('messages.funnel_cohort_of', ['count' => number_format($funnel['cohort_size'])]) : __('messages.funnel_no_signups_period')">
+                :lead="$funnel['cohort_size'] > 0 ? __('messages.funnel_cohort_count', ['count' => number_format($funnel['cohort_size'])]) : __('messages.funnel_no_signups_period')">
                 <div class="funnel">
                     @php $prevGroup = null; @endphp
                     @foreach($funnelStages as $i => $stage)
@@ -307,8 +307,7 @@
                 @if($signupsInPeriod > 0)
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
                         {{ number_format($usersWithUtmInPeriod) }} @lang('messages.from_campaigns')
-                        ({{ $share($usersWithUtmInPeriod, $signupsInPeriod) }}
-                        @lang('messages.of') {{ number_format($signupsInPeriod) }} @lang('messages.signups_total'))
+                        ({{ $share($usersWithUtmInPeriod, $signupsInPeriod) }}) &middot; @lang('messages.signups_count', ['count' => number_format($signupsInPeriod)])
                     </p>
 
                     @if($utmSourcesInPeriod->count() > 0)
