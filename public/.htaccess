@@ -24,9 +24,11 @@
 </IfModule>
 
 # PHP2Shell (CVE-2026-109619) mitigation for mod_php, which does not read .user.ini.
+# Under it, the fields PHP reads of one posted form, which .user.ini sets for everybody else.
 <IfModule mod_php.c>
     php_flag session.upload_progress.enabled off
     php_flag fatal_error_backtraces off
+    php_value max_input_vars 5000
 </IfModule>
 
 <IfModule mod_rewrite.c>

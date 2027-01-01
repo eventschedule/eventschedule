@@ -122,6 +122,13 @@ class CutOffFormTest extends TestCase
         $this->patch(route('profile.update'), ['name' => 'Another'])->assertRedirect();
     }
 
+    /** .user.ini is read by FPM and CGI, .htaccess by mod_php. An event of 40 ticket types and 160 agenda parts is 1,300 fields. */
+    public function test_the_app_asks_its_server_to_read_bigger_forms(): void
+    {
+        $this->assertSame('5000', parse_ini_file(public_path('.user.ini'))['max_input_vars'] ?? null);
+        $this->assertMatchesRegularExpression('/<IfModule mod_php\.c>[^<]*^\s*php_value max_input_vars 5000$/m', file_get_contents(public_path('.htaccess')));
+    }
+
     /** Two fields an address were past the limit at 499 of them, and the page said the 499 were all. */
     public function test_a_list_of_addresses_is_imported_from_one_field(): void
     {

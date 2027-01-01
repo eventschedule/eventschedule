@@ -41,6 +41,10 @@
         {
             "sha256": "dfe4f44dcdd211f00d68ab03a516d38553d61822fbadcc3284b4d5251389e23f",
             "after": "v1.0.152"
+        },
+        {
+            "sha256": "fa98a90440e0c06d40eefd34e384d11adf9e70380f04c4313b2cc27ea1a12a84",
+            "after": "v1.0.164"
         }
     ],
     "public/.user.ini": [
@@ -51,6 +55,10 @@
         {
             "sha256": "ae2983e00cda63a348f0169f7f9a910a2e839d2fd3e16b75d8b31d3f737b4e22",
             "after": "v1.0.138"
+        },
+        {
+            "sha256": "69febf3c93587c36b2fa056342eea573e1381456ab50d6827900a1249fe0b97a",
+            "after": "v1.0.164"
         }
     ]
 }

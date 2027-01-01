@@ -125,9 +125,10 @@
         <ul class="doc-list mb-4">
             <li><code class="doc-inline-code">upload_max_filesize=5M</code> and <code class="doc-inline-code">post_max_size=20M</code>: the largest image a person can upload</li>
             <li><code class="doc-inline-code">max_execution_time=90</code>: how long one web request may run, which is what can cut short the <a href="#updating" class="doc-link">Update button</a></li>
+            <li><code class="doc-inline-code">max_input_vars=5000</code>: how many fields one form may have when it is saved. PHP's own limit is 1000, which an event with many ticket types and a long agenda passes. A form with more fields than the limit is refused, and nothing is saved</li>
             <li><code class="doc-inline-code">session.upload_progress.enabled=0</code> and <code class="doc-inline-code">fatal_error_backtraces=0</code>: stopgaps for the PHP2Shell flaws on an unpatched PHP</li>
         </ul>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Apache with mod_php does not read <code class="doc-inline-code">.user.ini</code>. There, <code class="doc-inline-code">public/.htaccess</code> sets the two PHP2Shell stopgaps, and the upload and time limits come from your <code class="doc-inline-code">php.ini</code>, so set them there.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Apache with mod_php does not read <code class="doc-inline-code">.user.ini</code>. There, <code class="doc-inline-code">public/.htaccess</code> sets <code class="doc-inline-code">max_input_vars</code> and the two PHP2Shell stopgaps, and the upload and time limits come from your <code class="doc-inline-code">php.ini</code>, so set them there.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">You can change these two files, and the <code class="doc-inline-code">.htaccess</code> at the top of the app's folder: an update keeps your edits (see <a href="#edited-files" class="doc-link">files you edited</a>).</p>
     </section>
 
