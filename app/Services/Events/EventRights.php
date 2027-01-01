@@ -50,7 +50,7 @@ final class EventRights
                 ->wherePivotIn('level', ['owner', 'admin'])
                 ->first();
 
-            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role))) {
+            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role)) && $this->linkGivesRights($role, $event, $owning)) {
                 return true;
             }
         }
@@ -131,7 +131,8 @@ final class EventRights
 
     /**
      * The schedule an event belongs to. An event from before events.creator_role_id has none on
-     * record, and the schedule it was first put on stands in for it.
+     * record, and the schedule it was first put on stands in for it, where somebody ran that
+     * schedule then: a name nobody answered to owned nothing, and the event is its maker's.
      */
     private function owningScheduleId($event): ?int
     {
@@ -139,9 +140,24 @@ final class EventRights
             return (int) $event->creator_role_id;
         }
 
-        $first = DB::table('event_role')->where('event_id', $event->id)->orderBy('id')->value('role_id');
+        $first = DB::table('event_role')->where('event_id', $event->id)->orderBy('id')
+            ->first(LinkRights::ready() ? ['role_id', 'gives_rights'] : ['role_id']);
 
-        return $first ? (int) $first : null;
+        if (! $first || (LinkRights::ready() && (int) $first->gives_rights !== LinkRights::RUN_THEN)) {
+            return null;
+        }
+
+        return (int) $first->role_id;
+    }
+
+    /**
+     * Whether a schedule on the event is one whose people have a say over it: the event's own, or
+     * one whose link gives rights. An event put on a schedule while nobody ran it is on that
+     * schedule's page, and gives whoever runs it since nothing else (LinkRights).
+     */
+    private function linkGivesRights(Role $role, $event, ?int $owning): bool
+    {
+        return (int) $role->id === $owning || LinkRights::given($role, $event);
     }
 
     /**
@@ -168,6 +184,10 @@ final class EventRights
                 }
 
                 if ((int) $role->id !== $owning && ($role->isCurator() || self::declined($role))) {
+                    continue;
+                }
+
+                if (! $this->linkGivesRights($role, $event, $owning)) {
                     continue;
                 }
 
@@ -204,7 +224,7 @@ final class EventRights
                 ->wherePivot('level', 'viewer')
                 ->first();
 
-            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role))) {
+            if ($pivot && $this->user->planAllowsTeamAccess($this->withPlan($role)) && $this->linkGivesRights($role, $event, $owning)) {
                 return true;
             }
         }
@@ -280,7 +300,9 @@ final class EventRights
                 ->wherePivotIn('level', ['owner', 'admin'])
                 ->first();
 
-            if ($pivot && $this->user->planAllowsTeamAccess($role)) {
+            // A curator gets here for its traffic alone: the view was served on its own page.
+            if ($pivot && $this->user->planAllowsTeamAccess($role)
+                && ($role->isCurator() || $this->linkGivesRights($role, $event, (int) $event->creator_role_id))) {
                 return true;
             }
         }

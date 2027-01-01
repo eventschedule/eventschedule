@@ -6,6 +6,7 @@ use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Demo\DemoService;
+use App\Services\Events\LinkRights;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
@@ -569,18 +570,17 @@ class Role extends Model implements MustVerifyEmail
 
     /**
      * The events this schedule OWNS: made on it, or, for an event from before
-     * events.creator_role_id, first put on it. Narrower than events(), which is every event the
-     * schedule is linked to, a curator's listings and a venue's declined requests included.
-     * What a schedule does to "all its events" at once goes through this.
+     * events.creator_role_id, first put on it while somebody ran it (LinkRights). Narrower than
+     * events(): every link, listings and declined requests included. What a schedule does to "all
+     * its events" at once goes through this.
      */
     public function ownEvents()
     {
         return $this->events()->where(function ($query) {
             $query->where('events.creator_role_id', $this->id)
-                ->orWhere(function ($query) {
-                    $query->whereNull('events.creator_role_id')
-                        ->whereRaw('event_role.id = (select min(first_link.id) from event_role as first_link where first_link.event_id = events.id)');
-                });
+                ->orWhere(fn ($query) => $query->whereNull('events.creator_role_id')
+                    ->whereRaw('event_role.id = (select min(first_link.id) from event_role as first_link where first_link.event_id = events.id)')
+                    ->when(LinkRights::ready(), fn ($query) => $query->where('event_role.gives_rights', LinkRights::RUN_THEN)));
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\View\Newsletters;
 
 use App\Models\NewsletterSegment;
 use App\Models\Role;
+use App\Services\Events\LinkRights;
 use App\Utils\UrlUtils;
 
 /**
@@ -49,6 +50,7 @@ final class SegmentEditPage
             $filterEvents = $role->events()
                 ->with('creatorRole')
                 ->where('event_role.is_accepted', true)
+                ->tap(fn ($events) => LinkRights::constrainListOf($role, $events))
                 ->where('is_draft', false)
                 ->where('name', '!=', '')
                 ->whereNotNull('name')

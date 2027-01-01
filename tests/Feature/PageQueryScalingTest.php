@@ -89,7 +89,7 @@ class PageQueryScalingTest extends TestCase
         'availability tab' => 31, // 29
         'appointments tab' => 36, // 34
         'schedule settings' => 39, // 34 (+1: the Add performers to events switch, new_event_settings)
-        'event form' => 73, // 66 (the Participants tab's bookings for the picker and the Lineup row's links; +1 for whether the owning schedule adds performers)
+        'event form' => 74, // 66 (the Participants tab's bookings for the picker and the Lineup row's links; +1 for whether the owning schedule adds performers; +2 for which of its schedules have a say over it, LinkRights)
         'sales' => 35, // 31
         'attendee import' => 35,
         'analytics' => 54, // 49

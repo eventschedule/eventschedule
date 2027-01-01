@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Models\EventFeed;
 use App\Models\Role;
 use App\Models\VendorMapOccupant;
+use App\Services\Events\LinkRights;
 use App\Services\Participants\ParticipantBookings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,11 @@ final class MergeSchedule
     public function handle(Role $source, Role $target): int
     {
         $this->moveVendorSpots($source, $target);
+
+        // Each link keeps what it says about rights over its event as it moves. A schedule nobody
+        // runs has nobody to hand any on from.
+        LinkRights::withdrawIfNobodyRuns($source);
+        LinkRights::withdrawIfNobodyRuns($target);
 
         $eventCount = $this->moveEventLinks($source, $target);
 
@@ -129,6 +135,8 @@ final class MergeSchedule
                 ->whereIn('event_id', $existingEventIds)
                 ->get();
 
+            $marked = LinkRights::ready();
+
             $pivotFields = [
                 'name_translated',
                 'description_translated',
@@ -155,8 +163,11 @@ final class MergeSchedule
                     if ($field === 'is_accepted') {
                         // Tri-state: null=pending, true=accepted, false=declined.
                         // Promote to accepted if either side was accepted; never
-                        // silently demote a target that was accepted.
-                        $merged = $targetRow->is_accepted || $sourceRow->is_accepted;
+                        // silently demote a target that was accepted. Nor let a yes that nobody
+                        // gave (a source nobody ran) answer for the people of a target that is
+                        // still asked, or said no: the event waits for them.
+                        $answered = $sourceRow->is_accepted && (! $marked || $sourceRow->gives_rights || ! $targetRow->gives_rights);
+                        $merged = $targetRow->is_accepted || $answered;
                         if ((bool) $merged !== (bool) $targetRow->is_accepted) {
                             $updates['is_accepted'] = (bool) $merged;
                         }
@@ -166,6 +177,13 @@ final class MergeSchedule
                     if (empty($targetRow->{$field}) && ! empty($sourceRow->{$field})) {
                         $updates[$field] = $sourceRow->{$field};
                     }
+                }
+
+                // The source's people keep the say they had over an event they accepted, where the
+                // target's link gives none. Never the other way round, and never more than that:
+                // AGREED does not make an old event the schedule's own.
+                if ($marked && $sourceRow->is_accepted && $sourceRow->gives_rights && ! $targetRow->gives_rights) {
+                    $updates['gives_rights'] = LinkRights::AGREED;
                 }
 
                 if (! empty($updates)) {

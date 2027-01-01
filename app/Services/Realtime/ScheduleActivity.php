@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Admin\AuditService;
+use App\Services\Events\LinkRights;
 use App\Services\Ticketing\EventSeats;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -323,7 +324,8 @@ class ScheduleActivity
      *
      *  - the schedule's OWN events, from `events.creator_role_id`. Mine whatever the pivot says,
      *    as long as the event is still on the schedule that made it;
-     *  - somebody else's event that one of my schedules ACCEPTED, from that schedule's pivot rows.
+     *  - somebody else's event that one of my schedules ACCEPTED, from that schedule's pivot rows,
+     *    where the link gives rights (LinkRights: put on it while somebody ran the schedule).
      *    Never for a curator: a curator that lists a venue's event does not own its sales.
      *
      * It used to be one walk over every pivot row of every covered schedule. A curator lists tens
@@ -351,6 +353,7 @@ class ScheduleActivity
                 ->join('events as owned', 'owned.id', '=', 'event_role.event_id')
                 ->whereIn('event_role.role_id', $this->acceptingIds)
                 ->where('event_role.is_accepted', true)
+                ->tap(fn ($links) => LinkRights::constrain($links))
                 // Not the schedule's own events again: the first arm has them, and listing each
                 // twice doubles what every query here materialises and misleads the optimizer
                 // about how many events there are. NULL-safe, or an event with no creator
@@ -630,7 +633,7 @@ class ScheduleActivity
             // curator of mine that merely lists it, or a schedule still asked: the row would
             // carry that schedule's name, and its link would open under it.
             $own = [];
-            foreach (DB::table('event_role')->whereIn('event_id', $eventIds)->whereIn('role_id', $this->roleIds)->get(['event_id', 'role_id', 'is_accepted']) as $pivot) {
+            foreach (DB::table('event_role')->whereIn('event_id', $eventIds)->whereIn('role_id', $this->roleIds)->get(['event_id', 'role_id', 'is_accepted', ...(LinkRights::ready() ? ['gives_rights'] : [])]) as $pivot) {
                 $eventId = (int) $pivot->event_id;
                 $roleId = (int) $pivot->role_id;
 
@@ -638,7 +641,7 @@ class ScheduleActivity
                     $this->eventRole[$eventId] = $roleId;
                     $own[$eventId] = true;
                 } elseif (! isset($own[$eventId]) && ! isset($this->eventRole[$eventId])
-                    && $pivot->is_accepted && in_array($roleId, $this->acceptingIds, true)) {
+                    && $pivot->is_accepted && ($pivot->gives_rights ?? 0) && in_array($roleId, $this->acceptingIds, true)) {
                     $this->eventRole[$eventId] = $roleId;
                 }
             }
@@ -927,7 +930,7 @@ class ScheduleActivity
         // The schedule the event is covered through, as in describe(): its own, else one of mine
         // that accepted it and is not a curator.
         $role = collect($event->roles)->first(fn ($role) => isset($this->roles[$role->id]) && $role->id === $event->creator_role_id)
-            ?? collect($event->roles)->first(fn ($role) => in_array((int) $role->id, $this->acceptingIds, true) && $role->pivot?->is_accepted);
+            ?? collect($event->roles)->first(fn ($role) => in_array((int) $role->id, $this->acceptingIds, true) && $role->pivot?->is_accepted && LinkRights::given($role, $event));
 
         // Scanning records nothing for a sign-up, and check-in is a paid plan's page: either way
         // there is no arrival count to show, and the card says how many are coming instead.

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Calendars\CalendarArrival;
+use App\Services\Events\LinkRights;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -103,7 +104,8 @@ final class NextStepFacts
             ->join('roles', 'roles.id', '=', 'event_role.role_id')
             ->where(fn ($q) => $q->whereColumn('event_role.role_id', 'events.creator_role_id')
                 ->orWhere(fn ($w) => $w->where('event_role.is_accepted', true)
-                    ->where('roles.type', '!=', 'curator')));
+                    ->where('roles.type', '!=', 'curator')
+                    ->tap(fn ($given) => LinkRights::constrain($given))));
     }
 
     /**

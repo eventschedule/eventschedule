@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Queries\Events\PendingRequests;
 use App\Services\Calendars\CalendarArrival;
+use App\Services\Events\LinkRights;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Builder;
@@ -325,9 +326,11 @@ final class PendingActions
                     ->whereColumn('event_role.role_id', 'events.creator_role_id')
                     // Not answered yet (null) is not a refusal.
                     ->orWhere(fn ($on) => $on->where('roles.type', '!=', 'curator')
-                        ->where(fn ($answer) => $answer->whereNull('event_role.is_accepted')->orWhere('event_role.is_accepted', true)))
+                        ->where(fn ($answer) => $answer->whereNull('event_role.is_accepted')->orWhere('event_role.is_accepted', true))
+                        ->tap(fn ($given) => LinkRights::constrain($given)))
                     // From before creator_role_id: the schedule it was first put on owns it.
                     ->orWhere(fn ($old) => $old->whereNull('events.creator_role_id')
+                        ->when(LinkRights::ready(), fn ($then) => $then->where('event_role.gives_rights', LinkRights::RUN_THEN))
                         ->whereRaw('event_role.id = (select min(first.id) from event_role as first where first.event_id = events.id)'))))
             // Made by this person on a schedule they run, which it has since been taken off.
             ->orWhere(fn ($made) => $made->where('events.user_id', auth()->id())->whereIn('events.creator_role_id', $roleIds)));

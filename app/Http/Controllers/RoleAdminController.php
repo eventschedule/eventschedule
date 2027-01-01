@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Events\LinkRights;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleAdminTabs;
 use App\Support\CurrentSetupGuide;
@@ -195,12 +196,12 @@ class RoleAdminController extends Controller
 
         // The events whose history (and buyers) this schedule may read, the Sales page's rule
         // (Event::scopeManagedThrough()): its own events, and somebody else's only once a venue
-        // or talent schedule ACCEPTED it. Never every link: a curator that merely lists an event,
+        // or talent schedule ACCEPTED it, by a link that gives rights. Never every link: a curator that merely lists an event,
         // or a schedule that declined one, is not handed its buyers.
         $eventIds = $role->ownEvents()->pluck('events.id');
         if (! $role->isCurator()) {
             $eventIds = $eventIds
-                ->merge($role->events()->wherePivot('is_accepted', true)->pluck('events.id'))
+                ->merge($role->events()->wherePivot('is_accepted', true)->tap(fn ($links) => LinkRights::constrain($links))->pluck('events.id'))
                 ->unique()
                 ->values();
         }

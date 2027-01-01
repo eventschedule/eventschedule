@@ -9,6 +9,7 @@ use App\Services\Events\Api\EventApiData;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
+use App\Services\Events\LinkRights;
 use App\Services\Events\Occurrences;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Links\WebAddresses;
@@ -994,17 +995,16 @@ class Event extends Model
      * out a venue or talent that has not answered yet. The arms here are canEditEvent()'s:
      *  - I made it, while I still run the event's own schedule (or it has none);
      *  - I run (owner or admin, plan permitting: manageableRoles()) the event's own schedule,
-     *    or a venue or talent schedule it is on that did not turn it down. A curator that only
-     *    lists the event does not count. Listing an event is not running it.
-     * The event's own schedule is creator_role_id, or for an event from before that column the
-     * schedule it was first put on (EventRights::owningScheduleId()).
+     *    or a venue or talent schedule it is on that did not turn it down and whose link gives
+     *    rights (LinkRights). A curator that only lists the event does not count.
+     * Its own schedule is creator_role_id, or what EventRights::owningScheduleId() reads.
      */
     public function scopeEditableBy(Builder $query, User $user): Builder
     {
         $roles = $user->manageableRoles();
         $roleIds = $roles->pluck('id')->all();
         $nonCuratorIds = $roles->where('type', '!=', 'curator')->pluck('id')->all();
-        $owning = EventConstraints::OWNING_SCHEDULE;
+        $owning = EventConstraints::owningSchedule();
 
         // Narrowed first, through indexes, to the events any arm could reach: mine by
         // events.user_id, my schedules' own by creator_role_id, the ones a venue or talent of
@@ -1026,7 +1026,7 @@ class Event extends Model
         }
 
         if ($nonCuratorIds) {
-            $candidates->unionAll(DB::table('event_role')
+            $candidates->unionAll(LinkRights::constrain(DB::table('event_role'))
                 ->whereIn('role_id', $nonCuratorIds)
                 ->where(fn ($p) => $p->whereNull('is_accepted')->orWhere('is_accepted', true))
                 ->select('event_id'));
@@ -1049,7 +1049,7 @@ class Event extends Model
                     $w->whereRaw('link.role_id = '.$owning);
 
                     if ($nonCuratorIds) {
-                        $w->orWhere(fn ($a) => $a->whereIn('link.role_id', $nonCuratorIds)
+                        $w->orWhere(fn ($a) => LinkRights::constrain($a->whereIn('link.role_id', $nonCuratorIds), 'link')
                             ->where(fn ($p) => $p->whereNull('link.is_accepted')->orWhere('link.is_accepted', true)));
                     }
                 }));
@@ -1105,9 +1105,9 @@ class Event extends Model
                         // My own schedule's event: mine whatever the pivot says.
                         $w->whereColumn('event_role.role_id', 'events.creator_role_id');
 
-                        // Somebody else's: only once this schedule accepted it.
+                        // Somebody else's: only once this schedule's own people accepted it (LinkRights).
                         if ($curatorExemptRoleIds) {
-                            $w->orWhere(fn ($a) => $a->where('event_role.is_accepted', true)
+                            $w->orWhere(fn ($a) => LinkRights::constrain($a->where('event_role.is_accepted', true))
                                 ->whereIn('event_role.role_id', $curatorExemptRoleIds));
                         }
                     });

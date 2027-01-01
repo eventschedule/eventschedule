@@ -9,6 +9,7 @@ use App\Actions\Newsletters\UpdateSegment;
 use App\Actions\Newsletters\UpdateSegmentAddress;
 use App\Actions\Newsletters\UpdateSegmentInput;
 use App\Models\NewsletterSegment;
+use App\Services\Events\LinkRights;
 use App\Support\PostedRows;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\SegmentEditPage;
@@ -44,6 +45,7 @@ class NewsletterSegmentController extends Controller
         $eventsData = $role->events()
             ->with(['creatorRole', 'roles'])
             ->where('event_role.is_accepted', true)
+            ->tap(fn ($events) => LinkRights::constrainListOf($role, $events))
             ->where('is_draft', false)
             ->where('name', '!=', '')
             ->whereNotNull('name')

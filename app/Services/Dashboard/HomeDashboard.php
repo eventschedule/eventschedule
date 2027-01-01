@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Analytics\GuestViewBeacon;
+use App\Services\Events\LinkRights;
 use App\Services\Media\ImageUtils;
 use App\Services\Ticketing\EventSeats;
 use App\Utils\UrlUtils;
@@ -396,6 +397,9 @@ class HomeDashboard
         $picked = $candidates->sortBy(fn ($row) => $row['start']->getTimestamp())->take(self::COMING)->values();
         $eventViews = $numbers ? $this->eventViews($picked->pluck('event.id'), $period) : [];
         $roleById = $roles->keyBy('id');
+        if ($numbers) {
+            LinkRights::load($picked->pluck('event'), $roleById->keys()->all());
+        }
 
         $rows = $picked->map(function (array $row) use ($user, $roleById, $eventViews, $numbers, $roles) {
             /** @var Event $event */
@@ -441,7 +445,7 @@ class HomeDashboard
                 // Whose event it is, always: what the list of followed schedules prints.
                 'host' => $mine?->name,
                 'tickets' => $tickets,
-                'views' => $numbers ? ($eventViews[$event->id] ?? 0) : null,
+                'views' => $numbers && $this->mayReadTraffic($event, $roleById) ? ($eventViews[$event->id] ?? 0) : null,
                 // Only where /checkin would list the event (CheckInController::index()): it is
                 // a paid plan's page, and a booking is not a check-in event.
                 'check_in' => $numbers && $when === 'today' && $tickets !== null && ! $event->isAppointment() && $event->isPro()
@@ -451,6 +455,13 @@ class HomeDashboard
         })->all();
 
         return ['rows' => $rows, 'total' => $upcoming['count']];
+    }
+
+    /** EventRights::canViewEventTraffic(), in memory, for an event one of these schedules shows. */
+    private function mayReadTraffic(Event $event, Collection $roleById): bool
+    {
+        return $event->roles->contains(fn ($role) => $roleById->has($role->id)
+            && ($role->isCurator() || (int) $role->id === (int) $event->creator_role_id || LinkRights::given($role, $event)));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Events\LinkRights;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -32,6 +33,26 @@ class EventRole extends Pivot
         'last_translated_at' => 'datetime',
         'is_auto_sourced' => 'boolean',
     ];
+
+    /**
+     * Whether the link gives the schedule rights over the event is written with the row, from who
+     * runs the schedule at that moment (LinkRights). Never fillable: no form, API or import says it.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $link) {
+            unset($link->gives_rights);
+
+            if (LinkRights::ready()) {
+                $link->setAttribute('gives_rights', LinkRights::asOfNow((int) $link->role_id));
+            }
+        });
+
+        // The database worked it out: read it from there.
+        static::created(function (self $link) {
+            unset($link->gives_rights);
+        });
+    }
 
     /** @return BelongsTo<Role, $this> */
     public function role(): BelongsTo
