@@ -205,6 +205,26 @@ class AppointmentGatewayPaymentTest extends TestCase
         $this->assertFalse($type->fresh()->isBookable());
     }
 
+    /** "Confirm and pay $60" took no payment, and with approval confirmed nothing either. */
+    public function test_a_type_paid_in_person_does_not_say_confirm_and_pay(): void
+    {
+        $type = $this->paidType(['payment_method' => 'cash', 'requires_approval' => false]);
+        $url = route('appointments.book_type', ['subdomain' => $type->role->subdomain, 'typeSlug' => $type->slug]);
+        $button = function () use ($url): string {
+            preg_match('/data-props="([^"]*)"/', $this->get($url)->assertOk()->getContent(), $found);
+
+            return json_decode(html_entity_decode($found[1]), true)['t']['confirmAndPay'];
+        };
+
+        $this->assertSame(__('messages.appointments_confirm_booking'), $button());
+
+        $type->forceFill(['requires_approval' => true])->save();
+        $this->assertSame(__('messages.appointments_request_this_time'), $button());
+
+        $type->forceFill(['payment_method' => 'paypal'])->save();
+        $this->assertStringContainsString('50', $button());
+    }
+
     public function test_pays_online_covers_every_gateway_but_cash(): void
     {
         foreach (['stripe', 'payment_url', 'paypal', 'payfast', 'razorpay', 'invoiceninja'] as $method) {

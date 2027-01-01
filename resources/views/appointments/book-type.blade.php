@@ -149,10 +149,16 @@
             // page ends up with English weekday and month names.
             'locale' => app()->getLocale(),
             't' => [
+                // A priced type paid in person takes no payment here, so its button says what it
+                // does: asks for the time, or books it.
+                'confirmAndPay' => match (true) {
+                    \App\Models\AppointmentType::paysOnline($type->payment_method) => __('messages.appointments_confirm_and_pay', ['price' => $type->isFree() ? '' : \App\Utils\MoneyUtils::format((float) $type->price, $type->currency_code)]),
+                    (bool) $type->requires_approval => __('messages.appointments_request_this_time'),
+                    default => __('messages.appointments_confirm_booking'),
+                },
                 'pickDate' => __('messages.appointments_pick_date'),
                 'yourDetails' => __('messages.appointments_your_details'),
                 'confirmBooking' => __('messages.appointments_confirm_booking'),
-                'confirmAndPay' => __('messages.appointments_confirm_and_pay', ['price' => $type->isFree() ? '' : \App\Utils\MoneyUtils::format((float) $type->price, $type->currency_code)]),
                 'requestThisTime' => __('messages.appointments_request_this_time'),
                 'name' => __('messages.name'),
                 'email' => __('messages.email'),
