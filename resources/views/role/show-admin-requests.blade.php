@@ -157,7 +157,7 @@
                         <a href="mailto:{{ $event->contact_email }}" class="event-link" dir="ltr">{{ $event->contact_email }}</a>
                         @endif
                         @if ($event->contact_phone)
-                        <x-phone-link :phone="$event->contact_phone" class="event-link {{ $event->contact_email ? 'ms-3' : '' }}" />
+                        <span class="{{ $event->contact_email ? 'ms-3' : '' }}"><x-phone-link :phone="$event->contact_phone" class="event-link" /></span>
                         @endif
                     </p>
                     @endif

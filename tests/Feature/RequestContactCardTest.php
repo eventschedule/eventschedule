@@ -62,10 +62,21 @@ class RequestContactCardTest extends TestCase
             ->assertSee('Sam Guest')
             ->assertSee('data-request-contact', false)
             ->assertSee('mailto:sam.guest@gmail.com', false)
-            ->assertSee('tel:+49 170 1234567', false)
+            ->assertSee('tel:+491701234567', false)
+            ->assertSee('+49 170 1234567')
             ->assertSee('We would love to book you for our summer party.')
             // The event name stays, as the sub-line.
             ->assertSee('Late Night Set');
+    }
+
+    public function test_a_number_no_phone_can_dial_is_shown_beside_the_address_and_not_linked(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'talent');
+        $this->pendingRequest($role, ['contact_email' => 'sam.guest@gmail.com', 'contact_phone' => '0170 1234567 / 0171 7654321']);
+
+        $html = $this->requestsTab($role)->assertDontSee('href="tel:', false)->getContent();
+
+        $this->assertMatchesRegularExpression('#<span class="ms-3">\s*<span dir="auto" v-pre>0170 1234567 / 0171 7654321</span>#', $html);
     }
 
     public function test_the_contact_panel_is_absent_when_only_a_name_was_captured(): void
