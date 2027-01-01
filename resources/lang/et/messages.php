@@ -8755,6 +8755,7 @@ return [
     'new_event_needs_date' => 'Avaldamiseks lisa kuupäev ja algusaeg.',
     'error_page_title' => 'Sellel saidil on praegu probleem',
     'error_page_text' => 'Palun proovi mõne minuti pärast uuesti.',
+    'password_first_set' => 'Sinu parool on määratud.',
     'error_not_found_title' => 'Lehte ei leitud',
     'error_not_found_text' => 'Võib-olla on aadressis viga või on leht teisaldatud või kustutatud.',
     'error_forbidden_title' => 'Sa ei saa seda lehte avada',

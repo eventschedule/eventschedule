@@ -8759,6 +8759,7 @@ return [
     'new_event_needs_date' => 'Donnez-lui une date et une heure de début pour le publier.',
     'error_page_title' => 'Ce site rencontre un problème en ce moment',
     'error_page_text' => 'Veuillez réessayer dans quelques minutes.',
+    'password_first_set' => 'Votre mot de passe est défini.',
     'error_not_found_title' => 'Page introuvable',
     'error_not_found_text' => 'L\'adresse est peut-être mal saisie, ou la page a été déplacée ou supprimée.',
     'error_forbidden_title' => 'Vous ne pouvez pas ouvrir cette page',

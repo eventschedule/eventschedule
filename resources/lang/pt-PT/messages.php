@@ -2706,6 +2706,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'new_event_needs_date' => 'Dê-lhe uma data e uma hora de início para publicar.',
     'error_page_title' => 'Este site está com um problema neste momento',
     'error_page_text' => 'Tente novamente dentro de alguns minutos.',
+    'password_first_set' => 'A sua palavra-passe está definida.',
     'error_not_found_text' => 'O endereço pode estar errado, ou a página foi movida ou eliminada.',
     'error_forbidden_text' => 'A sua conta não tem acesso a ela. Se deveria ter, pergunte à pessoa que gere este site.',
     'error_expired_title' => 'Esta página esteve aberta demasiado tempo',

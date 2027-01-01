@@ -8756,6 +8756,7 @@ return [
     'new_event_needs_date' => 'Geef het een datum en een begintijd om het live te zetten.',
     'error_page_title' => 'Deze site heeft op dit moment een probleem',
     'error_page_text' => 'Probeer het over een paar minuten opnieuw.',
+    'password_first_set' => 'Je wachtwoord is ingesteld.',
     'error_not_found_title' => 'Pagina niet gevonden',
     'error_not_found_text' => 'Misschien is het adres verkeerd getypt, of is de pagina verplaatst of verwijderd.',
     'error_forbidden_title' => 'Je kunt deze pagina niet openen',

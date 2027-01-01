@@ -8827,6 +8827,7 @@ return [
     'new_event_needs_date' => 'Give it a date and a start time to go live.',
     'error_page_title' => 'This site has a problem right now',
     'error_page_text' => 'Please try again in a few minutes.',
+    'password_first_set' => 'Your password is set.',
     'error_not_found_title' => 'Page not found',
     'error_not_found_text' => 'The address may be mistyped, or the page was moved or deleted.',
     'error_forbidden_title' => 'You cannot open this page',

@@ -8754,6 +8754,7 @@ return [
     'new_event_needs_date' => 'للنشر، أضف تاريخًا ووقت بدء.',
     'error_page_title' => 'يواجه هذا الموقع مشكلة حاليًا',
     'error_page_text' => 'يرجى المحاولة مرة أخرى بعد بضع دقائق.',
+    'password_first_set' => 'تم تعيين كلمة المرور الخاصة بك.',
     'error_not_found_title' => 'الصفحة غير موجودة',
     'error_not_found_text' => 'قد يكون العنوان مكتوبًا بشكل خاطئ، أو أن الصفحة نُقلت أو حُذفت.',
     'error_forbidden_title' => 'لا يمكنك فتح هذه الصفحة',

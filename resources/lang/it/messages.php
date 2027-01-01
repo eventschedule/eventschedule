@@ -8753,6 +8753,7 @@ return [
     'new_event_needs_date' => 'Dagli una data e un orario di inizio per pubblicarlo.',
     'error_page_title' => 'Questo sito ha un problema in questo momento',
     'error_page_text' => 'Riprova tra qualche minuto.',
+    'password_first_set' => 'La tua password è impostata.',
     'error_not_found_title' => 'Pagina non trovata',
     'error_not_found_text' => 'L\'indirizzo potrebbe essere scritto male, oppure la pagina è stata spostata o eliminata.',
     'error_forbidden_title' => 'Non puoi aprire questa pagina',

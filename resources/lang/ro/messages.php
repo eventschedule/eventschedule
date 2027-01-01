@@ -8774,6 +8774,7 @@ return [
     'new_event_needs_date' => 'Dă-i o dată și o oră de început ca să îl publici.',
     'error_page_title' => 'Acest site are o problemă în acest moment',
     'error_page_text' => 'Încearcă din nou peste câteva minute.',
+    'password_first_set' => 'Parola ta este setată.',
     'error_not_found_title' => 'Pagina nu a fost găsită',
     'error_not_found_text' => 'Poate că adresa este scrisă greșit sau pagina a fost mutată ori ștearsă.',
     'error_forbidden_title' => 'Nu poți deschide această pagină',

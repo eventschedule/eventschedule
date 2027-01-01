@@ -8753,6 +8753,7 @@ return [
     'new_event_needs_date' => 'כדי לפרסם, הוסיפו תאריך ושעת התחלה.',
     'error_page_title' => 'באתר הזה יש כרגע תקלה',
     'error_page_text' => 'כדאי לנסות שוב בעוד כמה דקות.',
+    'password_first_set' => 'הסיסמה שלכם הוגדרה.',
     'error_not_found_title' => 'הדף לא נמצא',
     'error_not_found_text' => 'אולי יש טעות בכתובת, או שהדף הועבר או נמחק.',
     'error_forbidden_title' => 'אי אפשר לפתוח את הדף הזה',

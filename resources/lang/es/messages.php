@@ -8754,6 +8754,7 @@ return [
     'new_event_needs_date' => 'Ponle una fecha y una hora de inicio para publicarlo.',
     'error_page_title' => 'Este sitio tiene un problema en este momento',
     'error_page_text' => 'Vuelve a intentarlo en unos minutos.',
+    'password_first_set' => 'Tu contraseña está establecida.',
     'error_not_found_title' => 'Página no encontrada',
     'error_not_found_text' => 'Puede que la dirección esté mal escrita, o que la página se haya movido o eliminado.',
     'error_forbidden_title' => 'No puedes abrir esta página',

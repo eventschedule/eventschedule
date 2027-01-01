@@ -8827,6 +8827,7 @@ return [
     'new_event_needs_date' => 'Yayınlamak için bir tarih ve başlangıç saati girin.',
     'error_page_title' => 'Bu sitede şu anda bir sorun var',
     'error_page_text' => 'Lütfen birkaç dakika sonra tekrar deneyin.',
+    'password_first_set' => 'Şifreniz belirlendi.',
     'error_not_found_title' => 'Sayfa bulunamadı',
     'error_not_found_text' => 'Adres yanlış yazılmış olabilir ya da sayfa taşınmış veya silinmiş olabilir.',
     'error_forbidden_title' => 'Bu sayfayı açamazsınız',

@@ -29,7 +29,7 @@ class NewPasswordController extends Controller
     /**
      * Handle an incoming new password request.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
@@ -52,17 +52,19 @@ class NewPasswordController extends Controller
         // so it is the same instance the closure just wrote.
         $claimed = null;
         $resetUser = null;
+        $first = false;
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.
         $status = Password::reset(
             $request->only('email', 'password', 'token'),
-            function ($user) use ($request, &$claimed, &$resetUser) {
+            function ($user) use ($request, &$claimed, &$resetUser, &$first) {
                 // Decided BEFORE the write below: afterwards the account has a password and is no
                 // longer a stub, so the question cannot be asked any more.
                 $claimed = $user->mayClaimByEmailLink();
                 $resetUser = $user;
+                $first = $user->isStub();
 
                 $updateData = [
                     'password' => Hash::make($request->password),
@@ -152,6 +154,6 @@ class NewPasswordController extends Controller
             return redirect(app_url(route('following', [], false)));
         }
 
-        return redirect()->route('login')->with('status', __($status));
+        return redirect()->route('login')->with('status', $first ? __('messages.password_first_set') : __($status));
     }
 }

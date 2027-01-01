@@ -143,9 +143,15 @@ class NoMailInstallTest extends TestCase
         $token = basename(parse_url($passOn['link'], PHP_URL_PATH));
         $this->get($passOn['link'])->assertOk();
         $this->post(route('password.store'), ['token' => $token, 'email' => $member->email, 'password' => 'a-good-password'])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            // Nothing was reset: there was no password before.
+            ->assertRedirect(route('login'))->assertSessionHas('status', __('messages.password_first_set'));
         $this->assertTrue(Hash::check('a-good-password', $member->fresh()->password));
         $this->assertFalse(Password::tokenExists($member->fresh(), $token), 'The link works once.');
+
+        // A forgotten one is.
+        $this->post(route('password.store'), ['token' => Password::createToken($member->fresh()), 'email' => $member->email, 'password' => 'another-password'])
+            ->assertSessionHas('status', __('passwords.reset'));
     }
 
     /** Whoever holds the link signs in as that account, so nobody else's is ever handed out. */

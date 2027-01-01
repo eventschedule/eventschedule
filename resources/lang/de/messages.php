@@ -8754,6 +8754,7 @@ return [
     'new_event_needs_date' => 'Geben Sie Datum und Beginn an, um zu veröffentlichen.',
     'error_page_title' => 'Diese Website hat gerade ein Problem',
     'error_page_text' => 'Bitte versuchen Sie es in ein paar Minuten erneut.',
+    'password_first_set' => 'Ihr Passwort ist festgelegt.',
     'error_not_found_title' => 'Seite nicht gefunden',
     'error_not_found_text' => 'Vielleicht ist die Adresse falsch geschrieben, oder die Seite wurde verschoben oder gelöscht.',
     'error_forbidden_title' => 'Sie können diese Seite nicht öffnen',
