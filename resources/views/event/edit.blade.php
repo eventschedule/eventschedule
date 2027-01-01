@@ -1146,8 +1146,8 @@
     }
     .event-field-label {
       display: block;
-      font-size: 0.8125rem;
-      color: rgb(var(--ap-ink-2));
+      font-size: 0.875rem; font-weight: 600;
+      color: rgb(var(--ap-ink));
     }
     /* Where the times are, and the multi-day switch at the end of the same line. */
     .event-tz-row {
@@ -1228,8 +1228,8 @@
     /* The chips hug their words (the page's floor for a button made each 100px by 40px). */
     form .event-ticket-chips > button:not(.ms-auto) {
       min-width: 0;
-      min-height: 2rem;
-      padding: 0.3125rem 0.75rem;
+      min-height: 2.75rem;
+      padding: 0.3125rem 0.875rem;
       font-weight: 500;
     }
     .event-ticket-pass {

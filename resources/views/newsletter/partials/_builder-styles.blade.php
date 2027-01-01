@@ -913,7 +913,7 @@
     }
     /* + Add block: a bordered key in words. */
     #newsletter-builder .page-tool.nb-add {
-      min-height: 2.25rem;
+      min-height: 2.75rem;
       padding: 0 0.75rem;
       border: 1px solid rgb(var(--ap-border-strong));
       border-radius: 0.625rem;

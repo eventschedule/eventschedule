@@ -64,7 +64,7 @@
             <x-copy-link id="your-site-address" quiet :value="$row['line']" label="APP_URL" :copy="__('messages.copy')" />
             @if ($row['then'])
             <p>{{ __('messages.your_site_then_run') }}</p>
-            <x-copy-link id="your-site-then" quiet :value="$row['then']" :label="__('messages.your_site_then_run')" :copy="__('messages.copy')" />
+            <x-copy-link id="your-site-then" quiet wrap :value="$row['then']" :label="__('messages.your_site_then_run')" :copy="__('messages.copy')" />
             @endif
             @elseif ($row['key'] === 'email')
             <p>{{ __('messages.your_site_email_body') }}</p>
@@ -90,12 +90,12 @@
                 @endif
             </p>
             @if ($row['container'])
-            <x-copy-link id="your-site-log" quiet :value="$row['line']" :label="__('messages.your_site_tasks')" :copy="__('messages.copy')" />
+            <x-copy-link id="your-site-log" quiet wrap :value="$row['line']" :label="__('messages.your_site_tasks')" :copy="__('messages.copy')" />
             @else
             <p><b>{{ __('messages.your_site_cron_panel') }}</b> {{ __('messages.your_site_cron_panel_text') }}</p>
-            <x-copy-link id="your-site-command" quiet :value="$row['command']" :label="__('messages.your_site_cron_command')" :copy="__('messages.copy')" />
+            <x-copy-link id="your-site-command" quiet wrap :value="$row['command']" :label="__('messages.your_site_cron_command')" :copy="__('messages.copy')" />
             <p><b>{{ __('messages.your_site_cron_server') }}</b> {!! str_replace('crontab -e', $ltr('crontab -e'), __('messages.your_site_cron_server_text', ['user' => $ltr($row['runs_as'])])) !!}</p>
-            <x-copy-link id="your-site-cron" quiet :value="$row['line']" :label="__('messages.your_site_cron_line')" :copy="__('messages.copy')" />
+            <x-copy-link id="your-site-cron" quiet wrap :value="$row['line']" :label="__('messages.your_site_cron_line')" :copy="__('messages.copy')" />
             <p>{{ __('messages.your_site_cron_then') }}</p>
             <div class="your-site-actions">
                 <x-link :href="marketing_url('/docs/selfhost/installation#cron-url')" target="_blank">{{ __('messages.your_site_no_cron') }}</x-link>

@@ -1126,11 +1126,10 @@ const measure = () => {
 
   const section = column.closest('.section-content');
 
-  // 18px clear of the fields, 12px in from the edge of the panel the gutter belongs to, and
-  // level with the section's heading rather than the panel's border.
-  dock.width = Math.min(288, Math.max(160, free - 30));
+  // 18px clear of the form's card, level with its top, and out to the edge of the page's column.
+  dock.width = Math.min(288, Math.max(160, free - 18));
   dock.side = rtl ? window.innerWidth - fields.left + 18 : fields.right + 18;
-  dock.top = Math.max(88, (section || column).getBoundingClientRect().top + 16);
+  dock.top = Math.max(88, (section || column).getBoundingClientRect().top);
   dock.fits = true;
 };
 
