@@ -184,6 +184,21 @@ class SettingsPageTest extends TestCase
         $this->assertSame('API: '.__('messages.expired').' · hooks.springfieldjazz.org +3', $this->summary($this->page($user->fresh()), 'section-developers'));
     }
 
+    public function test_security_has_one_solid_button_and_says_two_factor_is_on_once(): void
+    {
+        $user = $this->createOwner();
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->saveQuietly();
+        $password = fn (string $html) => $this->assertSame(1, preg_match('/<button(?=[^>]*settings-save-button)([^>]*)>\s*'.preg_quote(__('messages.update_password'), '/').'/', $html, $found)) ?? $found[1];
+
+        $this->assertStringContainsString('ap-secondary-btn', $password($this->page($user)), 'two-factor asks');
+
+        $user->forceFill(['two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now()])->saveQuietly();
+        $html = $this->actingAs($user->fresh())->withSession(['status' => 'two-factor-confirmed'])->get(route('profile.edit'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('ap-secondary-btn', $password($html));
+        $this->assertSame(1, preg_match_all('/<span class="event-status is-on"\s+role="status"\s*>'.preg_quote(__('messages.two_factor_enabled'), '/').'</', $html));
+        $this->assertStringNotContainsString('two-factor authentication has been enabled', strtolower($html));
+    }
+
     public function test_a_setup_left_half_way_is_said_as_that(): void
     {
         $user = $this->createOwner();

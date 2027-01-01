@@ -48,7 +48,8 @@
             </div>
 
             {{-- Named by what it does, where it said "Save". --}}
-            @include('profile.partials.save', ['saveClass' => '', 'saveShown' => session('status') === 'password-updated', 'saveLabel' => auth()->user()->hasPassword() ? __('messages.update_password') : __('messages.set_password')])
+            {{-- Outlined while the two-factor section under it asks for its own step. --}}
+            @include('profile.partials.save', ['saveOutlined' => ! empty($twoFactorBelow) && ! auth()->user()->hasTwoFactorEnabled(), 'saveClass' => '', 'saveShown' => session('status') === 'password-updated', 'saveLabel' => auth()->user()->hasPassword() ? __('messages.update_password') : __('messages.set_password')])
         </form>
     @endif
 </section>

@@ -16,10 +16,9 @@
         $twoFactorPending = $twoFactorUser->two_factor_secret && ! $twoFactorUser->two_factor_confirmed_at;
     @endphp
 
-    {{-- What the last action did, said once at the top of the section. --}}
-    @if (session('status') === 'two-factor-confirmed')
-        <p class="mb-4"><span class="event-status is-on" role="status">{{ __('messages.two_factor_confirmed_message') }}</span></p>
-    @elseif (session('status') === 'two-factor-disabled')
+    {{-- What the last action did, said once at the top of the section. Switching it on is said by
+         the section's own state below. --}}
+    @if (session('status') === 'two-factor-disabled')
         <p class="mb-4"><span class="event-status" role="status">{{ __('messages.two_factor_disabled_message') }}</span></p>
     @elseif (session('status') === 'recovery-codes-regenerated')
         <p class="mb-4"><span class="event-status is-on" role="status">{{ __('messages.two_factor_codes_regenerated') }}</span></p>
@@ -92,7 +91,7 @@
 
                 {{-- Setting up could not be backed out of: Disable was only offered once it was
                      confirmed. Cancel goes through the same door as Disable. --}}
-                <div class="flex flex-wrap items-center gap-4 mt-4">
+                <div class="flex flex-wrap items-center justify-end gap-4 mt-4">
                     @if (! is_demo_mode())
                         @if ($twoFactorUser->hasPassword())
                         <button type="button" class="event-link event-link-quiet" data-reveal="two-factor-disable" aria-expanded="{{ $errors->has('current_password') ? 'true' : 'false' }}">{{ __('messages.cancel') }}</button>
@@ -109,7 +108,7 @@
     @else
         <div class="event-picked">
             <div class="settings-picked-main">
-                <span class="event-status is-on">{{ __('messages.two_factor_enabled') }}</span>
+                <span class="event-status is-on" @if (session('status') === 'two-factor-confirmed') role="status" @endif>{{ __('messages.two_factor_enabled') }}</span>
             </div>
             @if (! is_demo_mode())
             <div class="settings-picked-actions">
