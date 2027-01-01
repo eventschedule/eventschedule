@@ -8912,7 +8912,7 @@ return [
     'your_site_no_email' => 'Non mi servono le email',
     'your_site_tasks' => 'Esegui le attività pianificate',
     'your_site_tasks_body' => 'Promemoria, sincronizzazione del calendario e aggiornamenti automatici ne hanno bisogno.',
-    'your_site_tasks_container' => 'Promemoria, sincronizzazione del calendario e aggiornamenti aspettano questo. L\'immagine Docker le esegue nel suo container scheduler, senza aggiungere nulla, ma ultimamente non ne è partita nessuna. Questo mostra cosa dicono i container:',
+    'your_site_tasks_container' => 'Promemoria, sincronizzazione del calendario e aggiornamenti aspettano questo. Con Docker partono da sole, senza aggiungere nulla, ma ultimamente non ne è partita nessuna. Questo mostra cosa dicono i container:',
     'your_site_tasks_last' => 'Ultima esecuzione: :time.',
     'your_site_no_cron' => 'Il mio hosting non ha cron',
     'your_site_hide' => 'Nascondi questa scheda',

@@ -8914,7 +8914,7 @@ return [
     'your_site_no_email' => 'Mul pole e-posti vaja',
     'your_site_tasks' => 'Käivita ajastatud ülesanded',
     'your_site_tasks_body' => 'Meeldetuletused, kalendri sünkroonimine ja automaatsed uuendused vajavad seda.',
-    'your_site_tasks_container' => 'Meeldetuletused, kalendri sünkroonimine ja uuendused ootavad seda. Dockeri tõmmis käivitab need oma konteineris scheduler, midagi lisamata, kuid viimasel ajal pole ükski käivitunud. See näitab, mida konteinerid ütlevad:',
+    'your_site_tasks_container' => 'Meeldetuletused, kalendri sünkroonimine ja uuendused ootavad seda. Dockeriga käivituvad need ise, midagi lisamata, kuid viimasel ajal pole ükski käivitunud. See näitab, mida konteinerid ütlevad:',
     'your_site_tasks_last' => 'Viimati käivitusid need :time.',
     'your_site_no_cron' => 'Minu majutajal pole croni',
     'your_site_hide' => 'Peida see kaart',

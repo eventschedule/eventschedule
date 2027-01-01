@@ -8914,7 +8914,7 @@ return [
     'your_site_no_email' => 'Não preciso de e-mail',
     'your_site_tasks' => 'Execute as tarefas agendadas',
     'your_site_tasks_body' => 'Lembretes, sincronização de calendário e atualizações automáticas precisam disto.',
-    'your_site_tasks_container' => 'Lembretes, sincronização de calendário e atualizações esperam por isto. A imagem Docker as executa no contêiner scheduler, sem nada a adicionar, mas nenhuma foi executada ultimamente. Isto mostra o que dizem os contêineres:',
+    'your_site_tasks_container' => 'Lembretes, sincronização de calendário e atualizações esperam por isto. Com o Docker elas são executadas sozinhas, sem nada a adicionar, mas nenhuma foi executada ultimamente. Isto mostra o que dizem os contêineres:',
     'your_site_tasks_last' => 'Última execução: :time.',
     'your_site_no_cron' => 'Minha hospedagem não tem cron',
     'your_site_hide' => 'Ocultar este cartão',

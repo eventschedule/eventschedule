@@ -8933,7 +8933,7 @@ return [
     'your_site_no_email' => 'Nu am nevoie de e-mail',
     'your_site_tasks' => 'Rulează sarcinile programate',
     'your_site_tasks_body' => 'Mementourile, sincronizarea calendarului și actualizările automate au nevoie de asta.',
-    'your_site_tasks_container' => 'Mementourile, sincronizarea calendarului și actualizările așteaptă asta. Imaginea Docker le rulează în containerul scheduler, fără să adaugi nimic, dar în ultima vreme nu a rulat niciuna. Așa vezi ce spun containerele:',
+    'your_site_tasks_container' => 'Mementourile, sincronizarea calendarului și actualizările așteaptă asta. Cu Docker rulează singure, fără să adaugi nimic, dar în ultima vreme nu a rulat niciuna. Așa vezi ce spun containerele:',
     'your_site_tasks_last' => 'Au rulat ultima dată :time.',
     'your_site_no_cron' => 'Gazda mea nu are cron',
     'your_site_hide' => 'Ascunde acest card',

@@ -8986,7 +8986,7 @@ return [
     'your_site_no_email' => 'E-postaya ihtiyacım yok',
     'your_site_tasks' => 'Zamanlanmış görevleri çalıştırın',
     'your_site_tasks_body' => 'Hatırlatıcılar, takvim eşitleme ve otomatik güncellemeler için bu gereklidir.',
-    'your_site_tasks_container' => 'Hatırlatıcılar, takvim eşitleme ve güncellemeler bunu bekliyor. Docker imajı bunları, bir şey eklemenize gerek kalmadan, scheduler kapsayıcısında çalıştırır; ancak son zamanlarda hiçbiri çalışmadı. Bu komut kapsayıcıların ne dediğini gösterir:',
+    'your_site_tasks_container' => 'Hatırlatıcılar, takvim eşitleme ve güncellemeler bunu bekliyor. Docker kurulumunda bunlar, bir şey eklemenize gerek kalmadan, kendiliğinden çalışır; ancak son zamanlarda hiçbiri çalışmadı. Bu komut kapsayıcıların ne dediğini gösterir:',
     'your_site_tasks_last' => 'Son çalışma: :time.',
     'your_site_no_cron' => 'Barındırma hizmetimde cron yok',
     'your_site_hide' => 'Bu kartı gizle',

@@ -8913,7 +8913,7 @@ return [
     'your_site_no_email' => 'No necesito correo',
     'your_site_tasks' => 'Ejecuta las tareas programadas',
     'your_site_tasks_body' => 'Los recordatorios, la sincronización de calendario y las actualizaciones automáticas necesitan esto.',
-    'your_site_tasks_container' => 'Los recordatorios, la sincronización de calendario y las actualizaciones esperan esto. La imagen de Docker las ejecuta en su contenedor scheduler, sin añadir nada, pero ninguna se ha ejecutado últimamente. Esto muestra lo que dicen los contenedores:',
+    'your_site_tasks_container' => 'Los recordatorios, la sincronización de calendario y las actualizaciones esperan esto. Con Docker se ejecutan solas, sin añadir nada, pero ninguna se ha ejecutado últimamente. Esto muestra lo que dicen los contenedores:',
     'your_site_tasks_last' => 'Se ejecutaron por última vez :time.',
     'your_site_no_cron' => 'Mi alojamiento no tiene cron',
     'your_site_hide' => 'Ocultar esta tarjeta',

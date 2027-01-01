@@ -8913,7 +8913,7 @@ return [
     'your_site_no_email' => 'Ich brauche keine E-Mails',
     'your_site_tasks' => 'Geplante Aufgaben ausführen',
     'your_site_tasks_body' => 'Erinnerungen, Kalendersynchronisierung und automatische Updates brauchen das.',
-    'your_site_tasks_container' => 'Erinnerungen, Kalendersynchronisierung und Updates warten darauf. Das Docker-Image führt sie in seinem Container scheduler aus, ohne dass Sie etwas hinzufügen müssen, aber zuletzt lief keine. So sehen Sie, was die Container melden:',
+    'your_site_tasks_container' => 'Erinnerungen, Kalendersynchronisierung und Updates warten darauf. Mit Docker laufen sie von selbst, ohne dass Sie etwas hinzufügen müssen, aber zuletzt lief keine. So sehen Sie, was die Container melden:',
     'your_site_tasks_last' => 'Zuletzt liefen sie :time.',
     'your_site_no_cron' => 'Mein Hoster hat kein Cron',
     'your_site_hide' => 'Diese Karte ausblenden',

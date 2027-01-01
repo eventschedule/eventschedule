@@ -8915,7 +8915,7 @@ return [
     'your_site_no_email' => 'Ik heb geen e-mail nodig',
     'your_site_tasks' => 'Voer de geplande taken uit',
     'your_site_tasks_body' => 'Herinneringen, agendasynchronisatie en automatische updates hebben dit nodig.',
-    'your_site_tasks_container' => 'Herinneringen, agendasynchronisatie en updates wachten hierop. De Docker-image voert ze uit in zijn container scheduler, zonder dat je iets toevoegt, maar de laatste tijd is er geen uitgevoerd. Dit toont wat de containers melden:',
+    'your_site_tasks_container' => 'Herinneringen, agendasynchronisatie en updates wachten hierop. Met Docker worden ze vanzelf uitgevoerd, zonder dat je iets toevoegt, maar de laatste tijd is er geen uitgevoerd. Dit toont wat de containers melden:',
     'your_site_tasks_last' => 'Ze liepen voor het laatst :time.',
     'your_site_no_cron' => 'Mijn host heeft geen cron',
     'your_site_hide' => 'Deze kaart verbergen',

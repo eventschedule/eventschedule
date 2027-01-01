@@ -8989,7 +8989,7 @@ return [
     'your_site_no_email' => 'I do not need email',
     'your_site_tasks' => 'Run the scheduled tasks',
     'your_site_tasks_body' => 'Reminders, calendar sync and automatic updates need this.',
-    'your_site_tasks_container' => 'Reminders, calendar sync and updates wait for this. The Docker image runs them in its scheduler container, with nothing to add, but none has run lately. This shows what the containers say:',
+    'your_site_tasks_container' => 'Reminders, calendar sync and updates wait for this. The Docker setup runs them by itself, with nothing to add, but none has run lately. This shows what the containers say:',
     'your_site_tasks_last' => 'They last ran :time.',
     'your_site_no_cron' => 'My host has no cron',
     'your_site_hide' => 'Hide this card',

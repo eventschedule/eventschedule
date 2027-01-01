@@ -2753,7 +2753,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'site_email_test_why' => 'Recebe isto porque premiu o botão de teste em :host.',
     'your_site_email_body' => 'Sem ele, nenhum bilhete, convite ou reposição da palavra-passe chega a ninguém. Basta uma conta de e-mail, do Gmail por exemplo.',
     'your_site_tasks_body' => 'Os lembretes, a sincronização de calendário e as atualizações automáticas precisam disto.',
-    'your_site_tasks_container' => 'Os lembretes, a sincronização de calendário e as atualizações esperam por isto. A imagem Docker executa-as no contentor scheduler, sem nada a adicionar, mas nenhuma foi executada ultimamente. Isto mostra o que dizem os contentores:',
+    'your_site_tasks_container' => 'Os lembretes, a sincronização de calendário e as atualizações esperam por isto. Com o Docker são executadas sozinhas, sem nada a adicionar, mas nenhuma foi executada ultimamente. Isto mostra o que dizem os contentores:',
     'your_site_no_cron' => 'O meu alojamento não tem cron',
     'no_mail_reset_ask' => 'Peça à pessoa que o gere para definir uma nova palavra-passe para si.',
     'no_mail_reset_admin' => 'Na pasta da aplicação no servidor, execute isto com o seu próprio e-mail. O comando pede a nova palavra-passe.',
