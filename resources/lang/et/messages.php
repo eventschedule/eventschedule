@@ -1379,7 +1379,7 @@ return [
     'customize' => 'Kohanda',
     'subschedules_help' => 'Looge alamkavasid sündmuste kategooriatesse jaotamiseks. Iga alamkava saab oma URL-i.',
     'add_subschedule' => 'Lisa alamgraafik',
-    'slug' => 'Nälkjas',
+    'slug' => 'Tunnus',
     'all_venues' => 'Kõik kohad',
     'show_all' => 'Näita kõiki',
     'all_shows' => 'Kõik',

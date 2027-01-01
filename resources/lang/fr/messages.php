@@ -55,7 +55,7 @@ return [
     'email_password_reset_link' => 'Envoyer le lien de réinitialisation du mot de passe',
     'remember_me' => 'Se souvenir de moi',
     'log_in' => 'Se connecter',
-    'name' => 'Nom du champ',
+    'name' => 'Nom',
     'schedule_name' => 'Nom du calendrier',
     'english_name' => 'Nom en anglais',
     'auto_translated_placeholder' => 'Traduit automatiquement si laissé vide',
