@@ -44,6 +44,9 @@ class OwnerDigestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // An hour at which it is the same day in UTC and where these owners live: just after midnight
+        // UTC, "yesterday" here is still today there, and a digest counts finished days only.
+        $this->travelTo(now()->utc()->setTime(18, 0));
         config(['app.hosted' => true]);
         Queue::fake();
     }

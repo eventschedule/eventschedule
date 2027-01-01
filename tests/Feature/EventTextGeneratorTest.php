@@ -276,6 +276,9 @@ class EventTextGeneratorTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['language_code' => 'en']);
 
+        // In the first hours of a year it is still the last one in the schedule's own timezone.
+        $this->travelTo(now()->setDate(now()->year, 3, 1)->setTime(12, 0));
+
         // Mid-year in the current year, so the compact {date_dmy} stays year-less
         // ("15/6") regardless of the schedule timezone.
         $sameYear = Carbon::now()->setDate(Carbon::now()->year, 6, 15)->setTime(12, 0);
@@ -297,6 +300,8 @@ class EventTextGeneratorTest extends TestCase
 
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['language_code' => 'en']);
+
+        $this->travelTo(now()->setDate(now()->year, 3, 1)->setTime(12, 0));
 
         // Same day/month but next year: without the year the list would look out of
         // chronological order, so {date_dmy} appends a 2-digit year ("15/6/27").

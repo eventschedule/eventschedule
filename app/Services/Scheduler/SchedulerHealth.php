@@ -386,7 +386,7 @@ class SchedulerHealth
     public static function intervalSeconds($event): int
     {
         try {
-            return max(60, (int) $event->nextRunDate()->diffInSeconds($event->nextRunDate('now', 1)));
+            return max(60, (int) $event->nextRunDate(now())->diffInSeconds($event->nextRunDate(now(), 1)));
         } catch (\Throwable $e) {
             report($e);
 
