@@ -64,7 +64,7 @@
     /* A count is a quiet figure beside the name ("Gift cards 1"), not a pill. */
     .ap-tab-count {
       font-weight: 500;
-      color: rgb(var(--ap-ink-3));
+      color: rgb(var(--ap-ink-2));
     }
     /* Something is waiting for an answer (requests, bookings to confirm): then it is a pill. */
     .ap-tab-count.is-waiting {
@@ -225,7 +225,7 @@
     .page-subhead p {
       margin: 0;
       font-size: 0.8125rem;
-      color: rgb(var(--ap-ink-3));
+      color: rgb(var(--ap-ink-2));
     }
 
     /* A list of people or things, as a table that becomes a stack of rows on a phone: it used to
@@ -358,6 +358,9 @@
       .page-table.is-snug .c-actions.is-several {
         min-width: 12.75rem;
       }
+      .page-table.is-snug .c-actions.is-three {
+        min-width: 11.5rem;
+      }
       .page-table.is-snug .page-person-text {
         min-width: 9rem;
       }
@@ -465,23 +468,23 @@
       .request-foot a.event-link,
       .event-url-strip button.event-link,
       .event-url-strip a.event-link {
-        padding: 0.5rem 0.375rem;
-        margin: -0.5rem -0.125rem;
+        padding: 0.8125rem 0.375rem;
+        margin: -0.8125rem -0.125rem;
       }
       /* In a list the room is taken back in full, so a title that is a link starts on the same
          line as the text under it, and the links at a row's end are spaced by the row, not by
          what is left of their margins (two links sat 12px apart and a button in a form 26px). */
       .page-table button.event-link,
       .page-table a.event-link {
-        padding: 0.5rem 0.375rem;
-        margin: -0.5rem -0.375rem;
+        padding: 0.8125rem 0.375rem;
+        margin: -0.8125rem -0.375rem;
       }
       .page-table .c-actions {
         display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
-        gap: 0.5rem 0.875rem;
+        gap: 1.5rem 0.875rem;
       }
       .page-table .c-actions > * + * {
         margin-inline-start: 0;
@@ -753,7 +756,7 @@
       margin-bottom: 0.25rem;
       font-size: 0.875rem;
       font-weight: 500;
-      color: rgb(var(--ap-ink-3));
+      color: rgb(var(--ap-ink-2));
       transition: color 0.2s;
     }
     .page-back:hover {
@@ -1195,7 +1198,7 @@
     .page-filter > label {
       font-size: 0.75rem;
       font-weight: 600;
-      color: rgb(var(--ap-ink-3));
+      color: rgb(var(--ap-ink-2));
     }
     .page-filters input[type="text"],
     .page-filters input[type="search"],
@@ -1417,6 +1420,12 @@
       white-space: nowrap;
       color: rgb(var(--ap-ink-2));
       transition: border-color 0.2s, color 0.2s;
+    }
+    @media (max-width: 639.98px) {
+      .page-pill,
+      .booking-answer {
+        min-height: 2.75rem;
+      }
     }
     .page-pill:hover {
       border-color: var(--brand-blue);

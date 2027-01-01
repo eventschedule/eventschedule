@@ -8,7 +8,7 @@
     $s = $row['sale'];
     $e = $row['event'];
     $eventHash = UrlUtils::encodeId($e->id);
-    $rowActionClass = 'px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]';
+    $rowActionClass = 'booking-answer px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]';
 @endphp
 
 @if (! $isViewer && $row['pending'] && ! $row['cancelled'])

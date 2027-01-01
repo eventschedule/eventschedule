@@ -68,7 +68,7 @@
         <a href="{{ $filterUrl($f) }}" class="page-pill" @if ($filter === $f) aria-current="true" @endif>
             {{ __('messages.appointments_filter_'.$f) }}
             @if ($f === 'pending' && $pendingBookingCount > 0)
-                <span class="ms-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-bold text-white bg-red-500 rounded-full">{{ $pendingBookingCount }}</span>
+                <span class="ms-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-bold text-white bg-red-600 rounded-full">{{ $pendingBookingCount }}</span>
             @endif
         </a>
     @endforeach

@@ -179,7 +179,7 @@
                            class="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-[9px] px-3.5 text-sm font-semibold transition-all duration-200 {{ $view === $key ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200' }}">
                             {{ $label }}&nbsp;&middot;&nbsp;{{ $count }}
                             @if ($badge > 0)
-                                <span class="ms-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-bold text-white bg-red-500 rounded-full">{{ $badge }}</span>
+                                <span class="ms-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs font-bold text-white bg-red-600 rounded-full">{{ $badge }}</span>
                             @endif
                         </a>
                     @endforeach

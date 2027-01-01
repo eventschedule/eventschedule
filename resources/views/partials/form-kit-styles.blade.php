@@ -198,7 +198,7 @@
       background: var(--ap-tint-2);
       font-size: 0.6875rem;
       font-weight: 600;
-      color: rgb(var(--ap-ink-3));
+      color: rgb(var(--ap-ink-2));
       vertical-align: middle;
     }
     .event-list-actions {
