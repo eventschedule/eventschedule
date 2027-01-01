@@ -152,6 +152,8 @@ class ProfileTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $this->setupTestAccount($browser, 'John Doe', 'test@gmail.com', 'password');
             $this->createTestTalent($browser);
+            // A selfhosted site that sends no texts asks for no number, and shows one that is there.
+            User::where('email', 'test@gmail.com')->update(['phone' => '+12025550123']);
 
             // The general fields are visible with every row closed.
             $browser->visit('/settings#section-profile')
