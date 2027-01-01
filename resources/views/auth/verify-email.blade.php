@@ -7,7 +7,12 @@
     </x-slot>
 
     <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
+        @if (config('app.hosted'))
         {{ __('messages.thanks_for_signing_up') }}
+        @else
+        {{-- Off hosted nobody signs up through this page: it is an account that changed its address. --}}
+        {!! __('messages.verify_email_open_link', ['email' => '<bdi dir="ltr">' . e(auth()->user()->email) . '</bdi>']) !!}
+        @endif
     </div>
 
     @if (session('status') == 'verification-link-sent')

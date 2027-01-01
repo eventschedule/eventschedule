@@ -8933,6 +8933,7 @@ return [
     'payment_confirming_card' => 'Estamos confirmando tu pago. La tarjeta de regalo llegará por correo.',
     'no_mail_payment_confirming_card' => 'Estamos confirmando tu pago. Este sitio no envía correos, así que pide la tarjeta de regalo al organizador.',
     'no_mail_nothing_sent' => 'Este sitio todavía no envía correos, así que no se envió nada.',
+    'verify_email_open_link' => 'Tu dirección de correo, :email, aún no está confirmada. Abre el enlace del correo que enviamos ahí. Si no llegó nada, pulsa el botón y lo enviamos de nuevo.',
     'no_mail_member_link' => 'Este sitio no envía correos, así que envíalo tú. Quien lo abra primero elige la contraseña de esta cuenta, así que no se lo des a nadie más.',
     'no_mail_member_has_account' => 'Este sitio no envía correos, así que avísale tú. Puede iniciar sesión con la cuenta que ya tiene.',
     'no_mail_member_needs_password' => 'Esta cuenta todavía no tiene contraseña, y este sitio no envía correos. Quien administra el sitio puede ponerla en el servidor con este comando:',

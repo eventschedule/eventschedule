@@ -9009,6 +9009,7 @@ return [
     'payment_confirming_card' => 'Your payment is being confirmed. The gift card will come by email.',
     'no_mail_payment_confirming_card' => 'Your payment is being confirmed. This site does not send email, so ask the organizer for the gift card.',
     'no_mail_nothing_sent' => 'This site does not send email yet, so nothing was sent.',
+    'verify_email_open_link' => 'Your email address, :email, is not confirmed yet. Open the link in the email we sent there. If nothing came, press the button and we send it again.',
     'no_mail_member_link' => 'This site does not send email, so send it yourself. Whoever opens it first chooses the password for this account, so give it to nobody else.',
     'no_mail_member_has_account' => 'This site does not send email, so tell them yourself. They sign in with the account they have.',
     'no_mail_member_needs_password' => 'There is no password on this account yet, and this site does not send email. Whoever runs the site can set one on the server with this command:',

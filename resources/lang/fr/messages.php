@@ -8938,6 +8938,7 @@ return [
     'payment_confirming_card' => 'Votre paiement est en cours de confirmation. La carte cadeau arrivera par e-mail.',
     'no_mail_payment_confirming_card' => 'Votre paiement est en cours de confirmation. Ce site n\'envoie pas d\'e-mails : demandez la carte cadeau à l\'organisateur.',
     'no_mail_nothing_sent' => 'Ce site n\'envoie pas encore d\'e-mails, donc rien n\'a été envoyé.',
+    'verify_email_open_link' => 'Votre adresse e-mail, :email, n\'est pas encore confirmée. Ouvrez le lien de l\'e-mail que nous y avons envoyé. Si rien n\'est arrivé, appuyez sur le bouton et nous le renvoyons.',
     'no_mail_member_link' => 'Ce site n\'envoie pas d\'e-mails : envoyez-le vous-même. La première personne qui l\'ouvre choisit le mot de passe de ce compte, ne le donnez donc à personne d\'autre.',
     'no_mail_member_has_account' => 'Ce site n\'envoie pas d\'e-mails : prévenez cette personne vous-même. Elle se connecte avec le compte qu\'elle a déjà.',
     'no_mail_member_needs_password' => 'Ce compte n\'a pas encore de mot de passe, et ce site n\'envoie pas d\'e-mails. La personne qui gère le site peut en définir un sur le serveur avec cette commande :',

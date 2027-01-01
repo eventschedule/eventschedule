@@ -195,6 +195,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'guest' => RedirectIfAuthenticated::class,
             'admin' => EnsureUserIsAdmin::class,
+            'verified' => EnsureEmailIsVerified::class,
             'throttle' => ThrottleRequests::class,
             'app_subdomain' => RedirectToAppSubdomain::class,
             'active_day' => RecordActiveDay::class,

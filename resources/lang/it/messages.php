@@ -8932,6 +8932,7 @@ return [
     'payment_confirming_card' => 'Il tuo pagamento è in fase di conferma. La carta regalo arriverà via email.',
     'no_mail_payment_confirming_card' => 'Il tuo pagamento è in fase di conferma. Questo sito non invia email, quindi chiedi la carta regalo all\'organizzatore.',
     'no_mail_nothing_sent' => 'Questo sito non invia ancora email, quindi non è stato inviato nulla.',
+    'verify_email_open_link' => 'Il tuo indirizzo email, :email, non è ancora confermato. Apri il link nell\'email che abbiamo inviato lì. Se non è arrivato nulla, premi il pulsante e la inviamo di nuovo.',
     'no_mail_member_link' => 'Questo sito non invia email, quindi invialo tu. Chi lo apre per primo sceglie la password di questo account, quindi non darlo a nessun altro.',
     'no_mail_member_has_account' => 'Questo sito non invia email, quindi avvisa tu questa persona. Può accedere con l\'account che ha già.',
     'no_mail_member_needs_password' => 'Questo account non ha ancora una password, e questo sito non invia email. Chi gestisce il sito può impostarla sul server con questo comando:',

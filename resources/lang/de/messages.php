@@ -8933,6 +8933,7 @@ return [
     'payment_confirming_card' => 'Ihre Zahlung wird bestätigt. Die Geschenkkarte kommt per E-Mail.',
     'no_mail_payment_confirming_card' => 'Ihre Zahlung wird bestätigt. Diese Website versendet keine E-Mails, fragen Sie daher den Veranstalter nach der Geschenkkarte.',
     'no_mail_nothing_sent' => 'Diese Website versendet noch keine E-Mails, es wurde daher nichts gesendet.',
+    'verify_email_open_link' => 'Ihre E-Mail-Adresse :email ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die wir dorthin gesendet haben. Wenn nichts angekommen ist, drücken Sie die Schaltfläche, und wir senden sie noch einmal.',
     'no_mail_member_link' => 'Diese Website versendet keine E-Mails, senden Sie ihn daher selbst. Wer ihn zuerst öffnet, legt das Passwort für dieses Konto fest, geben Sie ihn also sonst niemandem.',
     'no_mail_member_has_account' => 'Diese Website versendet keine E-Mails, sagen Sie also selbst Bescheid. Die Anmeldung erfolgt mit dem vorhandenen Konto.',
     'no_mail_member_needs_password' => 'Dieses Konto hat noch kein Passwort, und diese Website versendet keine E-Mails. Wer die Website betreibt, kann es auf dem Server mit diesem Befehl festlegen:',

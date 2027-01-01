@@ -8934,6 +8934,7 @@ return [
     'payment_confirming_card' => 'Seu pagamento está sendo confirmado. O cartão-presente chegará por e-mail.',
     'no_mail_payment_confirming_card' => 'Seu pagamento está sendo confirmado. Este site não envia e-mails, então peça o cartão-presente ao organizador.',
     'no_mail_nothing_sent' => 'Este site ainda não envia e-mails, então nada foi enviado.',
+    'verify_email_open_link' => 'Seu endereço de e-mail, :email, ainda não foi confirmado. Abra o link do e-mail que enviamos para lá. Se nada chegou, pressione o botão e enviamos de novo.',
     'no_mail_member_link' => 'Este site não envia e-mails, então envie-o você mesmo. Quem o abrir primeiro escolhe a senha desta conta, portanto não o dê a mais ninguém.',
     'no_mail_member_has_account' => 'Este site não envia e-mails, então avise você mesmo. A pessoa entra com a conta que já tem.',
     'no_mail_member_needs_password' => 'Esta conta ainda não tem senha, e este site não envia e-mails. Quem administra o site pode definir uma no servidor com este comando:',

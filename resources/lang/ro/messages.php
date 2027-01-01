@@ -8953,6 +8953,7 @@ return [
     'payment_confirming_card' => 'Plata ta este în curs de confirmare. Cardul cadou vine pe e-mail.',
     'no_mail_payment_confirming_card' => 'Plata ta este în curs de confirmare. Site-ul nu trimite e-mailuri, așa că cere cardul cadou organizatorului.',
     'no_mail_nothing_sent' => 'Acest site nu trimite încă e-mailuri, așa că nu s-a trimis nimic.',
+    'verify_email_open_link' => 'Adresa ta de email, :email, nu este încă confirmată. Deschide linkul din emailul trimis acolo. Dacă nu a ajuns nimic, apasă butonul și îl trimitem din nou.',
     'no_mail_member_link' => 'Site-ul nu trimite e-mailuri, așa că trimite-l tu. Cine îl deschide primul alege parola acestui cont, așa că nu îl da nimănui altcuiva.',
     'no_mail_member_has_account' => 'Site-ul nu trimite e-mailuri, așa că anunță tu persoana. Se autentifică cu contul pe care îl are deja.',
     'no_mail_member_needs_password' => 'Contul nu are încă o parolă, iar site-ul nu trimite e-mailuri. Cine administrează site-ul o poate seta pe server cu această comandă:',

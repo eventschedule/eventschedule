@@ -2770,6 +2770,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'payment_confirming_card' => 'O seu pagamento está a ser confirmado. O cartão-oferta chegará por e-mail.',
     'no_mail_payment_confirming_card' => 'O seu pagamento está a ser confirmado. Este site não envia e-mails, por isso peça o cartão-oferta ao organizador.',
     'no_mail_nothing_sent' => 'Este site ainda não envia e-mails, por isso nada foi enviado.',
+    'verify_email_open_link' => 'O endereço de e-mail :email ainda não foi confirmado. Abra a ligação do e-mail que enviámos para lá. Se nada chegou, prima o botão e enviamos de novo.',
     'no_mail_member_link' => 'Este site não envia e-mails, por isso envie-o pessoalmente. Quem o abrir primeiro escolhe a palavra-passe desta conta, portanto não o dê a mais ninguém.',
     'no_mail_member_has_account' => 'Este site não envia e-mails, por isso avise pessoalmente. A pessoa entra com a conta que já tem.',
     'no_mail_member_needs_password' => 'Esta conta ainda não tem palavra-passe, e este site não envia e-mails. Quem gere o site pode definir uma no servidor com este comando:',

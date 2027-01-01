@@ -8935,6 +8935,7 @@ return [
     'payment_confirming_card' => 'Je betaling wordt bevestigd. De cadeaubon komt per e-mail.',
     'no_mail_payment_confirming_card' => 'Je betaling wordt bevestigd. Deze site verstuurt geen e-mail, dus vraag de organisator om de cadeaubon.',
     'no_mail_nothing_sent' => 'Deze site verstuurt nog geen e-mail, dus er is niets verstuurd.',
+    'verify_email_open_link' => 'Je e-mailadres :email is nog niet bevestigd. Open de link in de e-mail die we daarheen hebben gestuurd. Is er niets aangekomen, druk dan op de knop en we sturen hem opnieuw.',
     'no_mail_member_link' => 'Deze site verstuurt geen e-mail, dus stuur hem zelf. Wie hem als eerste opent, kiest het wachtwoord van dit account, dus geef hem aan niemand anders.',
     'no_mail_member_has_account' => 'Deze site verstuurt geen e-mail, dus laat het zelf weten. Inloggen kan met het bestaande account.',
     'no_mail_member_needs_password' => 'Dit account heeft nog geen wachtwoord, en deze site verstuurt geen e-mail. Degene die de site beheert kan er een instellen op de server met deze opdracht:',

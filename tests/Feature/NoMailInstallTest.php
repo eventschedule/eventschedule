@@ -13,6 +13,7 @@ use App\Models\RoleSubscriber;
 use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
+use App\Notifications\VerifyEmail;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
 use App\Services\Mail\InstallMail;
@@ -320,7 +321,6 @@ class NoMailInstallTest extends TestCase
 
     // --------------------------------------------------------------------------------------------
 
-    /** @return array{0: User, 1: Role} */
     public function test_the_newsletter_builder_saves_and_does_not_offer_to_send(): void
     {
         [$owner, $role] = $this->schedule();
@@ -382,6 +382,67 @@ class NoMailInstallTest extends TestCase
         $this->assertSame('notified', $entry->fresh()->status);
     }
 
+    // ---- an address somebody changed ------------------------------------------------------------
+
+    /**
+     * A changed address has to be confirmed from a link in a mail. Where no mail comes that link never
+     * did, and the account was shut out of every page for good, the admin's own included.
+     */
+    public function test_an_account_that_changed_its_address_is_not_shut_out(): void
+    {
+        Notification::fake();
+        $owner = $this->schedule()[0];
+        $this->changeAddress($owner, 'new-desk@gmail.com');
+
+        $this->get(route('profile.edit'))->assertOk();
+        $this->get(route('home'))->assertOk();
+        // Nothing waits behind the page that asks for the link, and its button claims nothing.
+        $this->get(route('verification.notice'))->assertRedirect(route('home'));
+        $this->post(route('verification.send'))->assertSessionHas('error', __('messages.no_mail_nothing_sent'))->assertSessionMissing('status');
+
+        // Nothing was proved, so nothing that waits for the address is handed over.
+        $this->assertNull($owner->fresh()->email_verified_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_with_mail_the_link_for_a_changed_address_is_sent_and_the_page_names_it(): void
+    {
+        config(['mail.default' => 'array']);
+        Notification::fake();
+        $owner = $this->schedule()[0];
+        $this->changeAddress($owner, 'new-desk@gmail.com');
+
+        Notification::assertSentToTimes($owner->fresh(), VerifyEmail::class, 1);
+        $this->get(route('home'))->assertRedirect();
+        $this->get(route('verification.notice'))->assertOk()
+            ->assertSee(__('messages.verify_email_open_link', ['email' => '<bdi dir="ltr">new-desk@gmail.com</bdi>']), false)
+            ->assertDontSee(__('messages.thanks_for_signing_up'));
+
+        // Whoever runs the site can put a mistyped address right.
+        $owner->forceFill(['is_admin' => true])->save();
+        $this->actingAs($owner->fresh())->get(route('home'))->assertOk();
+    }
+
+    public function test_hosted_still_asks_everybody(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        $owner->forceFill(['email_verified_at' => null, 'is_admin' => true])->save();
+
+        $this->actingAs($owner->fresh())->get(route('home'))->assertRedirect();
+        $this->get(route('verification.notice'))->assertOk()->assertSee(__('messages.thanks_for_signing_up'));
+    }
+
+    private function changeAddress(User $user, string $email): void
+    {
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name, 'email' => $email, 'timezone' => 'America/New_York', 'language_code' => 'en',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($email, $user->fresh()->email);
+        $this->actingAs($user->fresh());
+    }
+
+    /** @return array{0: User, 1: Role} */
     private function schedule(array $attrs = []): array
     {
         $owner = $this->createOwner()->fresh();

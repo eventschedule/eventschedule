@@ -9006,6 +9006,7 @@ return [
     'payment_confirming_card' => 'Ödemeniz onaylanıyor. Hediye kartı e-posta ile gelecek.',
     'no_mail_payment_confirming_card' => 'Ödemeniz onaylanıyor. Bu site e-posta göndermiyor, bu yüzden hediye kartını düzenleyiciden isteyin.',
     'no_mail_nothing_sent' => 'Bu site henüz e-posta göndermiyor, bu yüzden hiçbir şey gönderilmedi.',
+    'verify_email_open_link' => ':email e-posta adresiniz henüz onaylanmadı. Oraya gönderdiğimiz e-postadaki bağlantıyı açın. Bir şey gelmediyse düğmeye basın, yeniden gönderelim.',
     'no_mail_member_link' => 'Bu site e-posta göndermiyor, bu yüzden kendiniz gönderin. Onu ilk açan kişi bu hesabın şifresini seçer, bu yüzden başka kimseye vermeyin.',
     'no_mail_member_has_account' => 'Bu site e-posta göndermiyor, bu yüzden kendiniz haber verin. Mevcut hesabıyla giriş yapabilir.',
     'no_mail_member_needs_password' => 'Bu hesabın henüz bir şifresi yok ve bu site e-posta göndermiyor. Siteyi yöneten kişi sunucuda şu komutla bir şifre belirleyebilir:',

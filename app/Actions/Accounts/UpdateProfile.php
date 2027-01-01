@@ -5,6 +5,7 @@ namespace App\Actions\Accounts;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\Dashboard\SetupGuide;
+use App\Services\Mail\InstallMail;
 use App\Services\Storage\StoredFiles;
 use Illuminate\Support\Str;
 
@@ -35,11 +36,17 @@ final class UpdateProfile
 
         $user->fill($validated);
 
-        if ($user->isDirty('email')) {
+        $newAddress = $user->isDirty('email');
+        if ($newAddress) {
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        // On hosted the account's observer mails the link; off hosted it was asked for and never sent.
+        if ($newAddress && ! config('app.hosted') && InstallMail::sends()) {
+            $user->sendEmailVerificationNotification();
+        }
 
         // The "Suggestions" toggle. Read only when the form posted it (other forms post to this
         // action without it), and written through the switch's one writer, which is what marks

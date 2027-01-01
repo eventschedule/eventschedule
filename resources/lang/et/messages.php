@@ -8934,6 +8934,7 @@ return [
     'payment_confirming_card' => 'Teie makset kinnitatakse. Kinkekaart tuleb e-postiga.',
     'no_mail_payment_confirming_card' => 'Teie makset kinnitatakse. See sait ei saada e-kirju, seega küsige kinkekaarti korraldajalt.',
     'no_mail_nothing_sent' => 'See sait ei saada veel e-kirju, seega midagi ei saadetud.',
+    'verify_email_open_link' => 'Sinu e-posti aadress :email ei ole veel kinnitatud. Ava link e-kirjas, mille sinna saatsime. Kui midagi ei tulnud, vajuta nuppu ja saadame selle uuesti.',
     'no_mail_member_link' => 'See sait ei saada e-kirju, seega saada see ise. Kes selle esimesena avab, valib selle konto parooli, nii et ära anna seda kellelegi teisele.',
     'no_mail_member_has_account' => 'See sait ei saada e-kirju, seega anna talle ise teada. Ta saab sisse logida oma olemasoleva kontoga.',
     'no_mail_member_needs_password' => 'Sellel kontol pole veel parooli ja see sait ei saada e-kirju. Saidi haldaja saab selle määrata serveris selle käsuga:',
