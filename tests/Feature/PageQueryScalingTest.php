@@ -78,6 +78,7 @@ class PageQueryScalingTest extends TestCase
         'requests tab' => 29, // 28
         'events graphic' => 19, // 16
         'events graphic list' => 9, // 6
+        'events graphic logos' => 17, // 14
         'followers tab' => 38, // 36
         'team tab' => 30, // 29
         // Every schedule tab asks once whether it has a Participants tab to show (ParticipantDirectory::hasAny()).
@@ -343,7 +344,7 @@ class PageQueryScalingTest extends TestCase
             'guest rss feed', 'guest ical feed', 'guest schedule sitemap', 'guest request form', 'guest booking page',
             'guest vendor map', 'guest vendor map band', 'guest vendor map event',
             // The admin portal
-            'dashboard', 'following', 'schedule tab', 'events graphic', 'events graphic list', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab',
+            'dashboard', 'following', 'schedule tab', 'events graphic', 'events graphic list', 'events graphic logos', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab',
             'availability tab', 'appointments tab', 'participants tab', 'participant booking', 'schedule settings', 'event form', 'sales', 'attendee import', 'analytics',
             'realtime data', 'realtime summary', 'realtime activity', 'newsletters', 'boost', 'account settings',
             'check-in stats',
@@ -425,6 +426,7 @@ class PageQueryScalingTest extends TestCase
             'participant booking' => $this->actingAs($owner)->get(route('participant_booking.show', ['subdomain' => $sub, 'by' => 'p', 'ref' => UrlUtils::encodeId($this->acts[0]->id)])),
             'events graphic' => $this->actingAs($owner)->get(route('event.generate_graphic', ['subdomain' => $sub])),
             'events graphic list' => $this->actingAs($owner)->getJson(route('event.graphic_events', ['subdomain' => $sub])),
+            'events graphic logos' => $this->actingAs($owner)->getJson(route('event.graphic_header_logos', ['subdomain' => $sub])),
             'schedule settings' => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $sub])),
             'event form' => $this->actingAs($owner)->get(route('event.edit', ['subdomain' => $sub, 'hash' => UrlUtils::encodeId($event->id)])),
             'sales' => $this->actingAs($owner)->get(route('sales')),
