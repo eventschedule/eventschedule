@@ -14,6 +14,7 @@ use App\Services\Dashboard\PendingActions;
 use App\Services\Dashboard\SetupGuide;
 use App\Services\Events\ToolHandoff;
 use App\Services\Federation\FederationService;
+use App\Services\Install\YourSite;
 use App\Services\Marketing\LegacyRedirects;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\CurrentSetupGuide;
@@ -130,7 +131,11 @@ class HomeController extends Controller
         $page = (new DashboardPage)->load($user, $request->month, $request->year, CurrentSetupGuide::of($request));
         $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems'], CurrentSetupGuide::of($request));
 
-        return view('home', array_merge($page, $asks));
+        return view('home', array_merge($page, $asks, [
+            'yourSite' => app(YourSite::class)->card($user, $request->getSchemeAndHttpHost(), [
+                (string) $request->headers->get('X-Forwarded-Host'), (string) $request->headers->get('X-Forwarded-Proto'),
+            ]),
+        ]));
     }
 
     /**

@@ -106,6 +106,7 @@ use App\Http\Controllers\VendorMapLayoutController;
 use App\Http\Controllers\VenueMapController;
 use App\Http\Controllers\WaitlistController;
 use App\Http\Controllers\WebhookSettingsController;
+use App\Http\Controllers\YourSiteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -135,6 +136,9 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // would answer the dashboard's background check with a redirect; both ask isAdmin() themselves.
     Route::post('/dashboard/site-address/check', [SiteAddressController::class, 'browserCheck'])->name('site_address.browser_check')->middleware('throttle:20,1,site_address_check');
     Route::post('/dashboard/site-address/dismiss', [SiteAddressController::class, 'dismiss'])->name('site_address.dismiss');
+    // The "Your site" card (App\Services\Install\YourSite), here for the same reason; it asks for an
+    // admin of a selfhost install itself.
+    Route::post('/dashboard/your-site', [YourSiteController::class, 'update'])->name('home.your_site');
     // The update card's "Hide until the next version" (AppUpdateService::hideCardFor()), here for the
     // same reason: the admin middleware's password re-check would answer it with a redirect.
     // AppUpdateController::hideCard() asks can_self_update() itself.

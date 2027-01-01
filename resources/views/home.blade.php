@@ -36,6 +36,7 @@
              "Needs attention" queue keeps first place and the guide follows it, below. --}}
         @if ($pendingActionItems->isEmpty())
             @include('partials.setup-guide', ['place' => 'section', 'rows' => $nextStepItems, 'dismissedBefore' => $nextStepsDismissedBefore])
+            @includeWhen(! empty($yourSite), 'home._your-site')
         @endif
 
         {{-- Nobody's schedule, nobody's ticket, nobody followed: the invitation to start. --}}
@@ -80,6 +81,7 @@
 
             {{-- Something is owed: the queue keeps first place and the card follows it. --}}
             @include('partials.setup-guide', ['place' => 'section', 'rows' => $nextStepItems, 'dismissedBefore' => $nextStepsDismissedBefore])
+            @includeWhen(! empty($yourSite), 'home._your-site')
         @endif
 
         {{-- Below the task list on purpose: listing on the network is a suggestion, and the queue

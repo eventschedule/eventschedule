@@ -74,6 +74,7 @@ class HomeRoutesTest extends RouteAccessTestCase
             'POST /dashboard/home-schedule-prompt/dismiss' => fn (World $at) => ['on' => 'selfhost', 'first' => fn () => Role::where('id', '!=', $at->role->id)->update(['is_deleted' => true])],
             'POST /dashboard/site-address/check' => fn () => ['on' => 'selfhost', 'json' => true, 'with' => ['error' => 'timeout'], 'session' => [SiteDefaults::NONCE => str_repeat('a', 32)], 'first' => fn () => config(['app.configured_url' => 'https://eventschedule.test/public'])],
             'POST /dashboard/site-address/dismiss' => $me(),
+            'POST /dashboard/your-site' => $me(['do' => 'hide'], ['on' => 'selfhost']),
 
             'GET /analytics' => fn (World $at, World $its) => ['with' => ['tab' => 'revenue', 'role_id' => $its->hash('role')], 'gives' => 'Alder venue', 'may' => ['owner', 'admin'], 'not' => ['guest', 'stranger', 'follower', 'viewer', 'removed', 'rival']],
             'GET /analytics/realtime/data' => fn (World $at, World $its) => ['with' => ['schedule' => $its->hash('role')], 'json' => true, 'first' => $live, 'gives' => '"state":"ok"'],

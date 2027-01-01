@@ -336,6 +336,7 @@ return [
         'POST /dashboard/home-schedule-prompt/dismiss' => 'operator',
         'POST /dashboard/site-address/check' => 'operator',
         'POST /dashboard/site-address/dismiss' => 'operator',
+        'POST /dashboard/your-site' => 'operator',
         'GET /new/{type}' => 'self: notes that the form was reached',
         'POST /store' => 'self',
         'POST /validate_address' => 'self',

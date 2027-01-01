@@ -428,6 +428,7 @@
             <li><span class="font-semibold text-gray-900 dark:text-white">Sign in:</span> Log in with the admin account you created in the wizard. There is no second registration step: sign-up is closed once that account exists, unless you set <a href="#user-accounts" class="doc-link"><code class="doc-inline-code">ALLOW_REGISTRATION=true</code></a></li>
             <li><span class="font-semibold text-gray-900 dark:text-white">Create a schedule:</span> Create a test schedule and add an event, then open its public page to confirm images load</li>
             <li><span class="font-semibold text-gray-900 dark:text-white">Check the cron job:</span> Run <code class="doc-inline-code">php artisan schedule:run</code> once by hand and confirm it completes without an error, then check the redirect file from <a href="#cron" class="doc-link">step 5</a> to confirm cron is calling it too</li>
+            <li><span class="font-semibold text-gray-900 dark:text-white">Look at the "Your site" card:</span> Once you have a schedule, your dashboard shows admins what is left: whether <code class="doc-inline-code">APP_URL</code> is the address in your browser, whether the site can send email, and whether the scheduled tasks run, with the exact cron line to copy. Each row ticks itself, and the card goes away when all three are done</li>
             <li><span class="font-semibold text-gray-900 dark:text-white">Check logs:</span> Review <code class="doc-inline-code">storage/logs/laravel.log</code> for any errors</li>
         </ol>
 
