@@ -28,7 +28,7 @@
             if ($heldAt->isFuture()) {
                 // Isolated left to right: inside a Hebrew or Arabic sentence "5:23 PM" drew as "PM 5:23".
                 $clock = "\u{2066}".$heldAt->format($use24 ? 'H:i' : 'g:i A')."\u{2069}";
-                $heldUntil = $heldAt->isSameDay(now($shown['tz'])) ? $clock : $heldAt->translatedFormat('D, M j').', '.$clock;
+                $heldUntil = $heldAt->isSameDay(now($shown['tz'])) ? $clock : $heldAt->localDate(false, true, true).', '.$clock;
             }
         }
     @endphp
@@ -72,8 +72,11 @@
         #appt-manage a:focus-visible, #appt-manage button:focus-visible, #appt-manage summary:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 2px; }
     </style>
 
+    {{-- Said on the page, and a cancelled booking's by its title: the layout's toast would lie over
+         the same words. --}}
+    @php request()->attributes->set('pageFlashShown', ['message', 'error']); @endphp
     <div id="appt-manage" class="gk-stage gk-p-manage">
-        @if (session('message'))
+        @if (session('message') && $state !== 'cancelled')
             <div class="gk-note gk-note-ok" role="status"><div class="gk-note-body">{{ session('message') }}</div></div>
         @endif
         @if (session('error'))
@@ -260,10 +263,12 @@
                 <a href="{{ route('appointments.book', ['subdomain' => $role->subdomain]) }}" class="gk-p-manage-again">{{ __('messages.appointments_book_again') }}</a>
             @endif
 
-            <p class="gk-p-manage-hint">{{ __('messages.appointments_manage_link_hint') }}</p>
+            @if (! in_array($state, ['cancelled', 'passed']))
+                <p class="gk-p-manage-hint">{{ __('messages.appointments_manage_link_hint') }}</p>
+            @endif
 
             @if (in_array($state, ['confirmed', 'pending', 'awaiting_payment']))
-                <form method="POST" action="{{ route('appointments.manage_cancel', $manageParams) }}">
+                <form method="POST" action="{{ route('appointments.manage_cancel', $manageParams) }}" data-confirm="{{ __('messages.are_you_sure') }}">
                     @csrf
                     <button type="submit" class="gk-p-manage-cancel">{{ __('messages.appointments_cancel_booking') }}</button>
                 </form>

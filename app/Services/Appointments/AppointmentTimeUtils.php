@@ -35,8 +35,8 @@ class AppointmentTimeUtils
         $format = $use24 ? 'H:i' : 'g:i A';
 
         return [
-            // translatedFormat, not format: these strings go into localized pages and mails.
-            'date' => $start->translatedFormat('l, F j, Y'),
+            // In the reader's own words and order: these strings go into localized pages and mails.
+            'date' => $start->localDate(),
             'time' => $minutes > 0
                 ? $start->format($format).' - '.$start->copy()->addMinutes($minutes)->format($format)
                 : $start->format($format),

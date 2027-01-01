@@ -467,6 +467,29 @@ class AppointmentRescheduleTest extends TestCase
         $this->get($urls['manage'])->assertOk()->assertDontSee('href="'.$urls['page'].'"', false);
     }
 
+    /** "Donnerstag, Januar 7, 2027": the month's day in the American place. */
+    public function test_a_bookings_date_is_in_the_readers_order(): void
+    {
+        [, , $sale, $event] = $this->booking();
+        $event->forceFill(['starts_at' => '2030-01-10 15:00:00'])->save();
+        $sale->forceFill(['language_code' => 'de'])->save();
+
+        $this->get($this->guestUrls($event, $sale)['manage'])->assertOk()->assertSee('Donnerstag, 10. Januar 2030');
+    }
+
+    public function test_cancelling_asks_first_and_is_said_once(): void
+    {
+        [, , $sale, $event] = $this->booking();
+        $urls = $this->guestUrls($event, $sale);
+
+        $this->get($urls['manage'])->assertSee('data-confirm="'.__('messages.are_you_sure').'"', false);
+
+        $cancelled = $this->followingRedirects()->post(route('appointments.manage_cancel', ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret]))->assertOk()->getContent();
+        $this->assertStringNotContainsString(__('messages.appointments_cancelled_message'), $cancelled);
+        $this->assertStringNotContainsString(__('messages.appointments_manage_link_hint'), $cancelled);
+        $this->assertStringContainsString(__('messages.appointments_cancelled'), $cancelled);
+    }
+
     public function test_only_the_secret_bearing_page_is_noindexed(): void
     {
         [$role, $type, $sale, $event] = $this->booking();
