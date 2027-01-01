@@ -1504,8 +1504,8 @@ if (! function_exists('uses_24_hour_time')) {
      */
     function uses_24_hour_time(?User $user, ?object $role): bool
     {
-        return (bool) ($user?->use_24_hour_time
-            ?? $role?->use_24_hour_time
+        return (bool) ($user->use_24_hour_time
+            ?? $role->use_24_hour_time
             ?? detect_24_hour_time($role?->timezone ?: $user?->timezone, $role?->language_code ?: $user?->language_code));
     }
 }
