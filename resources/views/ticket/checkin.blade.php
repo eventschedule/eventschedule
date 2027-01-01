@@ -157,9 +157,6 @@
               .door-pickers > select {
                 flex: 1 1 100%;
               }
-              .door-progress {
-                padding-inline: 0.75rem;
-              }
               .door-types .c-bar {
                 flex: 1 1 0;
                 width: auto;
@@ -248,6 +245,8 @@
               font-size: 0.9375rem;
             }
             .door-type-num {
+              flex: none;
+              white-space: nowrap;
               font-size: 0.875rem;
             }
             .door-type-num span {
@@ -289,6 +288,7 @@
               justify-content: space-between;
               gap: 0.75rem;
               min-height: 3.25rem;
+              padding-block: 0.5rem;
               border-top: 1px solid var(--ap-hairline);
             }
             .door-person-main {
