@@ -315,10 +315,11 @@ class SharedScriptsJourneyTest extends DuskTestCase
             // before a slow page finishes loading: what it leaves in sessionStorage says it ran,
             // and the toast itself is read while it is still there.
             $browser->waitUntil('Object.keys(sessionStorage).some(function (k) { return k.indexOf("toast_") === 0; })', 10);
-            $toast = $browser->script('var t = document.querySelector(".toastify"); return t ? [t.textContent, t.style.background] : null;')[0];
+            $toast = $browser->script('var t = document.querySelector(".toastify"); return t ? [t.textContent, getComputedStyle(t).backgroundColor] : null;')[0];
             if ($toast !== null) {
                 $this->assertStringContainsString(__('messages.sent_confirmation_email'), $toast[0]);
-                $this->assertStringContainsString('rgb(75, 181, 67)', $toast[1]);
+                // The colour it is drawn in (layouts/app, --toast-done), whatever it is written as.
+                $this->assertSame('rgb(21, 128, 61)', $toast[1]);
             }
         });
     }
