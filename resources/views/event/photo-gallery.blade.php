@@ -139,8 +139,14 @@
       </div>
     </header>
 
+    {{-- The answer to a photo sent from here, where its form was. A refused one has the form open again. --}}
+    @if (is_array(session('fan_answer')))
+    @include('event.partials.fan-answer')
+    @endif
+
     {{-- Upload form (collapsible) --}}
     @if ($canAddPhoto)
+    <noscript><style {!! nonce_attr() !!}>#gallery-upload, #gallery-upload input[name="photo"], #gallery-upload [type="submit"] { display: block !important; } #gallery-upload .gk-p-drop, #gallery-upload .gk-p-camera { display: none; }</style></noscript>
     <div id="gallery-upload" v-show="store.showUpload" style="display: none" class="gk-card gk-band">
       <form method="POST" action="{{ route('event.submit_photo', ['subdomain' => $role->subdomain, 'event_hash' => $event->hashedId()]) }}" enctype="multipart/form-data" class="gk-p-upload">
         @csrf
@@ -153,7 +159,7 @@
              @dragenter.prevent="dragging = true"
              @dragleave.prevent="dragging = false"
              @drop.prevent="onDrop"
-             :class="['gk-p-drop', dragging ? 'gk-p-drop-on' : '']">
+             class="gk-p-drop" :class="dragging ? 'gk-p-drop-on' : ''">
           <div v-if="!photoPreview" class="gk-p-drop-empty">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z" /></svg>
             <span class="hidden sm:inline">{{ __('messages.drag_photo_or_click') }}</span>
@@ -253,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (typeof Vue === 'undefined') return;
 
     {{-- The upload form's open state, shared by the page's app and the phone's bar. --}}
-    var store = Vue.reactive({ showUpload: false });
+    var store = Vue.reactive({ showUpload: @json(is_array(session('fan_answer')) && ! session('message')) });
 
     {{-- Shares the page, or copies its address where the browser cannot share. --}}
     function share(vm, e) {
@@ -326,6 +332,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+@include('event.partials.fan-answer-script')
 
 @if ($allPhotoData->count() > 0)
     @include('partials.lightbox', ['rtl' => $role->isRtl()])

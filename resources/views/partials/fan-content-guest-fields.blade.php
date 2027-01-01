@@ -19,10 +19,10 @@
 @if ($fanGuestRole && ! auth()->check() && ! $fanGuestRole->fan_content_require_account)
 <x-honeypot />
 <div class="flex flex-col sm:flex-row gap-2">
-    <input type="text" name="guest_name" required maxlength="255"
+    <input type="text" name="guest_name" value="{{ old('guest_name') }}" required maxlength="255"
            placeholder="{{ __('messages.name') }}" autocomplete="name"
            class="w-full text-sm rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 px-3 py-2">
-    <input type="email" name="guest_email" required maxlength="255"
+    <input type="email" name="guest_email" value="{{ old('guest_email') }}" required maxlength="255"
            placeholder="{{ __('messages.email') }}" autocomplete="email"
            class="w-full text-sm rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 px-3 py-2">
 </div>

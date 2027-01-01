@@ -7,6 +7,7 @@ use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Queries\Events\GuestEventLookup;
 use App\Services\Events\EventUrls;
+use App\Services\Events\FanContentLanding;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -354,7 +355,7 @@ class RecurringOccurrenceUrlTest extends TestCase
                 'event_hash' => UrlUtils::encodeId($event->id),
             ]), ['comment' => 'Lovely class']);
 
-        $response->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
+        $response->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'#'.FanContentLanding::ANSWER);
 
         $this->get((new EventUrls($event))->getUndatedGuestUrl($role->subdomain))
             ->assertOk()
@@ -410,7 +411,7 @@ class RecurringOccurrenceUrlTest extends TestCase
             $row = $model::where('event_id', $event->id)->latest('id')->firstOrFail();
             $this->assertSame($occurrence, $row->event_date, "fixture: the {$type} is stored under its occurrence");
 
-            $response->assertRedirect($dated)
+            $response->assertRedirect($dated.'#'.FanContentLanding::ANSWER)
                 ->assertSessionHas('message')
                 ->assertSessionHas('scroll_to', "pending-{$type}-{$row->id}");
 
@@ -438,7 +439,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         // Excluded, and a Monday of a Sundays-only series.
         foreach ([$skipped, $this->nextSunday(2)->addDay()->format('Y-m-d')] as $date) {
             $this->post($url, ['comment' => 'Lovely class', 'event_date' => $date])
-                ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
+                ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'#'.FanContentLanding::ANSWER);
         }
     }
 
@@ -457,7 +458,7 @@ class RecurringOccurrenceUrlTest extends TestCase
                 'event_date' => $occurrence,
                 'return_to' => 'gallery',
             ])
-            ->assertRedirect($gallery)
+            ->assertRedirect($gallery.'#'.FanContentLanding::ANSWER)
             ->assertSessionHas('message', __('messages.photo_submitted'));
 
         $this->get($gallery)->assertOk();
@@ -496,7 +497,7 @@ class RecurringOccurrenceUrlTest extends TestCase
                 ? (new EventUrls($event))->getPhotoGalleryUrl($role->subdomain, $occurrence)
                 : $this->guestEventUrl($role, $event, $occurrence);
 
-            $this->actingAs($poster)->get(route('home'))->assertRedirect($expected);
+            $this->actingAs($poster)->get(route('home'))->assertRedirect($expected.'#'.FanContentLanding::ANSWER);
             $this->assertSame($occurrence, $model::where('event_id', $event->id)->latest('id')->value('event_date'), $type);
         }
     }

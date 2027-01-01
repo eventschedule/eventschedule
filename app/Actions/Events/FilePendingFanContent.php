@@ -107,18 +107,20 @@ final class FilePendingFanContent
     /** Stores the post and answers where its poster lands: on it, or where they came from for a video already there. */
     private function file(array $pending, User $user, Event $event, string $content, ?string $back): PendingFanContentFiled
     {
+        // Another event's part is dropped, and the post kept.
+        $eventPartId = (new FanContentRules($event))->partId($pending['event_part_id'] ?? null) ?: null;
+
         $post = app(AddFanContent::class)->handle(new AddFanContentInput(
             kind: $pending['type'],
             event: $event,
-            // Another event's part is dropped, and the post kept.
-            eventPartId: (new FanContentRules($event))->partId($pending['event_part_id'] ?? null) ?: null,
+            eventPartId: $eventPartId,
             eventDate: $pending['event_date'] ?? null,
             user: $user,
             content: $content,
         ));
 
         if ($post instanceof AddFanContentRefused && $post->code === AddFanContentRefused::DROPPED) {
-            $landing = FanContentLanding::dropped($event, $pending['subdomain'], $pending['event_date'] ?? null);
+            $landing = FanContentLanding::dropped($event, $pending['subdomain'], $pending['event_date'] ?? null, $eventPartId);
 
             return new PendingFanContentFiled($landing->url, $landing->flash);
         }

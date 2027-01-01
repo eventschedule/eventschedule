@@ -95,19 +95,32 @@ class EventFanContentController extends Controller
     }
 
     /**
+     * Back to the page a post came from with the reason it was not taken, said where its form was, and
+     * with what was typed still in it. A photo has to be chosen again: a browser keeps no file.
+     */
+    private function refused(Request $request, string $kind, string $why): RedirectResponse
+    {
+        return redirect()->back()
+            ->withFragment(FanContentLanding::ANSWER)
+            ->withInput($request->only(['comment', 'youtube_url', 'guest_name', 'guest_email']))
+            ->with('error', $why)
+            ->with('fan_answer', ['kind' => $kind, 'part' => $request->input('event_part_id')]);
+    }
+
+    /**
      * Validate the name/email an anonymous visitor supplied for a fan-content submission.
      *
      * Returns the attributes to store on the new row, or a RedirectResponse to bail with.
-     * These forms have no per-field error display, so failures come back as a flash error
-     * the guest page already renders.
+     * These forms have no per-field error display, so a failure is answered where the form was
+     * (refused()).
      */
-    private function guestSubmitterAttributes(Request $request)
+    private function guestSubmitterAttributes(Request $request, string $kind)
     {
         // Honeypot. First, so submitPhoto bails before it writes the upload to temp.
         // This runs under exactly the condition that renders partials.fan-content-guest-fields,
         // so the field is always present when the check applies.
         if (HoneypotUtils::isTripped($request)) {
-            return redirect()->back()->withInput()->with('error', __('messages.invalid_request'));
+            return $this->refused($request, $kind, __('messages.invalid_request'));
         }
 
         $name = trim((string) $request->input('guest_name'));
@@ -116,18 +129,18 @@ class EventFanContentController extends Controller
         if ($name === '' || mb_strlen($name) > 255
             || $email === '' || mb_strlen($email) > 255
             || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return redirect()->back()->with('error', __('messages.fan_content_guest_details_required'));
+            return $this->refused($request, $kind, __('messages.fan_content_guest_details_required'));
         }
 
         // The operator's list (/admin/blocked): the address typed, its domain, or the network
         // posted from. The sentence says which of the two, as at sign-up (NotBlocklisted).
         if ($entry = Blocklist::postRefusal($email, $request)) {
-            return redirect()->back()->withInput()->with('error', __($entry->type === Blocklist::IP ? 'messages.fan_content_refused_address' : 'messages.signup_refused_email'));
+            return $this->refused($request, $kind, __($entry->type === Blocklist::IP ? 'messages.fan_content_refused_address' : 'messages.signup_refused_email'));
         }
 
         $turnstile = new ValidTurnstile;
         if (! $turnstile->passes('cf-turnstile-response', $request->input('cf-turnstile-response'))) {
-            return redirect()->back()->with('error', __('messages.turnstile_verification_failed'));
+            return $this->refused($request, $kind, __('messages.turnstile_verification_failed'));
         }
 
         return [
@@ -142,13 +155,13 @@ class EventFanContentController extends Controller
      *
      * @return array{Role, Event}|RedirectResponse
      */
-    private function postedTo(string $kind, $subdomain, $event_hash): array|RedirectResponse
+    private function postedTo(Request $request, string $kind, $subdomain, $event_hash): array|RedirectResponse
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+            return $this->refused($request, $kind, __('messages.not_authorized'));
         }
 
         $event_id = UrlUtils::decodeId($event_hash);
@@ -159,8 +172,8 @@ class EventFanContentController extends Controller
         return match ((new FanContentRules($event))->refusal($role, $subdomain, $kind, auth()->user(), $passwordGiven)) {
             null => [$role, $event],
             FanContentRules::NOT_FOUND => abort(404),
-            FanContentRules::NOT_TAKEN => redirect()->back()->with('error', __('messages.not_authorized')),
-            FanContentRules::PHOTO_LIMIT => redirect()->back()->with('error', __('messages.photo_limit_reached')),
+            FanContentRules::NOT_TAKEN => $this->refused($request, $kind, __('messages.not_authorized')),
+            FanContentRules::PHOTO_LIMIT => $this->refused($request, $kind, __('messages.photo_limit_reached')),
         };
     }
 
@@ -171,7 +184,7 @@ class EventFanContentController extends Controller
      *
      * @param  Closure(): array<string, string|null>  $waiting  what waits in the session until there is an account
      */
-    private function signedOutPoster(Request $request, Role $role, Closure $waiting): array|RedirectResponse
+    private function signedOutPoster(Request $request, string $kind, Role $role, Closure $waiting): array|RedirectResponse
     {
         if (auth()->check()) {
             return [];
@@ -181,7 +194,7 @@ class EventFanContentController extends Controller
             return $this->fanContentAuthRedirect($waiting());
         }
 
-        return $this->guestSubmitterAttributes($request);
+        return $this->guestSubmitterAttributes($request, $kind);
     }
 
     /** A post that waits for an account: what was posted ($content), and where. */
@@ -211,7 +224,7 @@ class EventFanContentController extends Controller
     {
         $eventPartId = (new FanContentRules($event))->partId($request->input('event_part_id'));
         if ($eventPartId === false) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+            return $this->refused($request, $kind, __('messages.not_authorized'));
         }
 
         $post = app(AddFanContent::class)->handle(new AddFanContentInput(
@@ -226,14 +239,14 @@ class EventFanContentController extends Controller
 
         // A comment dropped as spam is answered as one that waits for approval.
         if ($post instanceof AddFanContentRefused && $post->code === AddFanContentRefused::DROPPED) {
-            $landing = FanContentLanding::dropped($event, $subdomain, $request->input('event_date'));
+            $landing = FanContentLanding::dropped($event, $subdomain, $request->input('event_date'), $eventPartId);
 
             return redirect()->to($landing->url)->with($landing->flash);
         }
 
         // The same video (by its YouTube id) is already on the event, its part and on a series its date.
         if ($post instanceof AddFanContentRefused) {
-            return redirect()->back()->with('error', __('messages.video_already_submitted'));
+            return $this->refused($request, $kind, __('messages.video_already_submitted'));
         }
 
         $landing = FanContentLanding::of($post, $event, $subdomain, $gallery);
@@ -243,7 +256,7 @@ class EventFanContentController extends Controller
 
     public function submitVideo(EventVideoSubmitRequest $request, $subdomain, $event_hash)
     {
-        $to = $this->postedTo(FanContentRules::VIDEO, $subdomain, $event_hash);
+        $to = $this->postedTo($request, FanContentRules::VIDEO, $subdomain, $event_hash);
         if ($to instanceof RedirectResponse) {
             return $to;
         }
@@ -252,10 +265,10 @@ class EventFanContentController extends Controller
         // Store only the canonical watch URL so no guest-controlled query string is persisted
         $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl(trim($request->input('youtube_url')));
         if (! $youtubeUrl) {
-            return redirect()->back()->with('error', __('messages.invalid_youtube_url'));
+            return $this->refused($request, FanContentRules::VIDEO, __('messages.invalid_youtube_url'));
         }
 
-        $guest = $this->signedOutPoster($request, $role, fn () => $this->waitingPost($request, FanContentRules::VIDEO, $subdomain, $event_hash, [
+        $guest = $this->signedOutPoster($request, FanContentRules::VIDEO, $role, fn () => $this->waitingPost($request, FanContentRules::VIDEO, $subdomain, $event_hash, [
             'youtube_url' => $youtubeUrl,
         ]));
         if ($guest instanceof RedirectResponse) {
@@ -267,7 +280,7 @@ class EventFanContentController extends Controller
 
     public function submitComment(EventCommentSubmitRequest $request, $subdomain, $event_hash)
     {
-        $to = $this->postedTo(FanContentRules::COMMENT, $subdomain, $event_hash);
+        $to = $this->postedTo($request, FanContentRules::COMMENT, $subdomain, $event_hash);
         if ($to instanceof RedirectResponse) {
             return $to;
         }
@@ -275,7 +288,7 @@ class EventFanContentController extends Controller
 
         $comment = $request->input('comment');
 
-        $guest = $this->signedOutPoster($request, $role, fn () => $this->waitingPost($request, FanContentRules::COMMENT, $subdomain, $event_hash, [
+        $guest = $this->signedOutPoster($request, FanContentRules::COMMENT, $role, fn () => $this->waitingPost($request, FanContentRules::COMMENT, $subdomain, $event_hash, [
             'comment' => $comment,
         ]));
         if ($guest instanceof RedirectResponse) {
@@ -345,7 +358,7 @@ class EventFanContentController extends Controller
 
     public function submitPhoto(EventPhotoSubmitRequest $request, $subdomain, $event_hash)
     {
-        $to = $this->postedTo(FanContentRules::PHOTO, $subdomain, $event_hash);
+        $to = $this->postedTo($request, FanContentRules::PHOTO, $subdomain, $event_hash);
         if ($to instanceof RedirectResponse) {
             return $to;
         }
@@ -354,12 +367,12 @@ class EventFanContentController extends Controller
         $file = $request->file('photo');
         $extension = $this->photoExtension($file);
         if (! $extension) {
-            return redirect()->back()->with('error', __('messages.invalid_photo'));
+            return $this->refused($request, FanContentRules::PHOTO, __('messages.invalid_photo'));
         }
 
         // A visitor's name and address are checked before the upload is stored, so a bad submission
         // leaves no file behind.
-        $guest = $this->signedOutPoster($request, $role, function () use ($request, $subdomain, $event_hash, $file, $extension) {
+        $guest = $this->signedOutPoster($request, FanContentRules::PHOTO, $role, function () use ($request, $subdomain, $event_hash, $file, $extension) {
             $tempFilename = 'photo_'.Str::random(32).'.'.$extension;
             $file->storeAs('temp', $tempFilename);
 

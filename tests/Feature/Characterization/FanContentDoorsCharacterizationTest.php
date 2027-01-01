@@ -97,7 +97,7 @@ class FanContentDoorsCharacterizationTest extends TestCase
 
     private function assertRefused(TestResponse $response, string $message, string $kind): void
     {
-        $response->assertRedirect('/came-from')
+        $response->assertRedirect('/came-from#fan-post-answer')
             ->assertSessionHas('error', __('messages.'.$message))
             ->assertSessionMissing('message');
         $this->assertSame(0, $this->stored(), $kind);
@@ -233,7 +233,7 @@ class FanContentDoorsCharacterizationTest extends TestCase
         $this->assertSame(25, EventPhoto::count());
         $files = Storage::allFiles();
 
-        $this->send('photo', self::GUEST)->assertRedirect('/came-from')->assertSessionHas('error', __('messages.photo_limit_reached'));
+        $this->send('photo', self::GUEST)->assertRedirect('/came-from#fan-post-answer')->assertSessionHas('error', __('messages.photo_limit_reached'));
         $this->assertSame(25, EventPhoto::count());
         $this->assertSame($files, Storage::allFiles());
 
@@ -369,7 +369,7 @@ class FanContentDoorsCharacterizationTest extends TestCase
             $this->role->forceFill(['fan_content_require_account' => $account])->save();
 
             foreach (['<b></b>', '<img src=x> <br>'] as $comment) {
-                $this->send('comment', ['comment' => $comment] + self::GUEST)->assertRedirect('/came-from')->assertSessionHasErrors('comment');
+                $this->send('comment', ['comment' => $comment] + self::GUEST)->assertRedirect('/came-from#fan-post-answer')->assertSessionHasErrors('comment');
                 $this->assertSame(0, $this->stored());
                 $this->assertNull(session('pending_fan_content'));
             }

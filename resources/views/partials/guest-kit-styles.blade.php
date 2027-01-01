@@ -101,6 +101,10 @@
     .gk-note-ok { background: var(--gk-ok-bg); border-color: var(--gk-ok-line); color: var(--gk-ok); }
     .gk-note-warn { background: var(--gk-warn-bg); border-color: var(--gk-warn-line); color: var(--gk-warn); }
     .gk-note-bad { background: var(--gk-bad-bg); border-color: var(--gk-bad-line); color: var(--gk-bad); }
+    {{-- The answer to what a visitor sent, in the place of its form: brought to the middle of the
+         window by the address, and given the keyboard so that it is read out, not pressed. --}}
+    .gk-fan-answer { box-sizing: border-box; width: 100%; scroll-margin-top: 35vh; }
+    .gk-fan-answer:focus { outline: none; }
 
     {{-- No size or padding here: layouts/app forces both on every text field (the 16px that
          stops a phone zooming in), and a rule that cannot apply should not be written. --}}

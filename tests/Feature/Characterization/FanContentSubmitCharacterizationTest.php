@@ -110,7 +110,7 @@ class FanContentSubmitCharacterizationTest extends TestCase
             ->assertSessionHas('scroll_to', 'pending-video-'.$video->id);
 
         $this->submit('video', $role, $event, ['youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&feature=share'], $poster)
-            ->assertRedirect('/came-from')
+            ->assertRedirect('/came-from#fan-post-answer')
             ->assertSessionHas('error', __('messages.video_already_submitted'));
         $this->assertSame(1, EventVideo::count());
     }
@@ -188,7 +188,7 @@ class FanContentSubmitCharacterizationTest extends TestCase
         $this->assertNull(EventComment::sole()->event_date);
 
         $this->submit('comment', $role, $event, ['comment' => 'Foreign', 'event_part_id' => UrlUtils::encodeId($foreign->id)], $poster)
-            ->assertRedirect('/came-from')
+            ->assertRedirect('/came-from#fan-post-answer')
             ->assertSessionHas('error', __('messages.not_authorized'));
         $this->assertSame(1, EventComment::count());
     }

@@ -114,7 +114,7 @@ class FanContentSpamGuardTest extends TestCase
 
         foreach (['comment', 'video', 'photo'] as $kind) {
             $this->send($kind)
-                ->assertRedirect('/')
+                ->assertRedirect(url('/').'#fan-post-answer')
                 ->assertSessionHas('error', __('messages.signup_refused_email'));
         }
 

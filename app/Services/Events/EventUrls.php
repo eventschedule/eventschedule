@@ -84,7 +84,7 @@ final class EventUrls
 
     /**
      * Where a fan's video, comment or photo sends them back to: the occurrence the form posted
-     * (event_date), or its gallery.
+     * (event_date), or its gallery, at the answer that stands where the form was.
      *
      * The content is stored under that date, and the page lists the poster's pending items by
      * date, so this has to be that occurrence. getGuestUrl($subdomain), which every one of these
@@ -98,7 +98,7 @@ final class EventUrls
         $date = $this->event->days_of_week && Event::isOccurrenceDate($date)
             && $this->event->matchesDate($date, $this->event->scheduleTimezone()) ? $date : false;
 
-        return $gallery ? $this->getPhotoGalleryUrl($subdomain, $date) : $this->getGuestUrl($subdomain, $date);
+        return ($gallery ? $this->getPhotoGalleryUrl($subdomain, $date) : $this->getGuestUrl($subdomain, $date)).'#'.FanContentLanding::ANSWER;
     }
 
     /**
