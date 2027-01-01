@@ -404,7 +404,8 @@ class SendActivationNudges extends Command
             ->where('events.is_cancelled', false)
             ->where('events.created_at', '<=', now()->subHours(self::WINDOWS[$key]['min_hours']))
             ->hasUpcomingOccurrence()
-            ->orderBy('events.starts_at')
+            // One with no way in before one that takes registrations.
+            ->orderBy('events.rsvp_enabled')->orderBy('events.starts_at')
             ->first(['events.id']);
 
         if (! $event) {
@@ -566,7 +567,13 @@ class SendActivationNudges extends Command
             ->whereCanSellPaidTickets()
             ->whereHas('events', fn ($q) => $this->ownedEvents($this->publicEvents($q))
                 ->hasUpcomingOccurrence()
-                ->where('events.created_at', '<=', now()->subHours(self::WINDOWS['no_ticket_type']['min_hours'])))
+                ->where('events.created_at', '<=', now()->subHours(self::WINDOWS['no_ticket_type']['min_hours']))
+                // The dashboard's rule (NextSteps::offerTickets()): free entry on everything coming
+                // up is an answer, unless people asked to be told when tickets go on sale.
+                ->where(fn ($open) => $open->where('events.rsvp_enabled', false)
+                    ->orWhereExists(fn ($waiting) => $waiting->from('event_interests')
+                        ->whereColumn('event_interests.event_id', 'events.id')
+                        ->whereNotNull('event_interests.confirmed_at'))))
             // Any ticket type on any event this schedule owns counts as "they know how".
             ->whereDoesntHave('events', fn ($q) => $this->ownedEvents($q)
                 ->whereHas('tickets', fn ($t) => $t->where('tickets.is_deleted', false)))

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\SendActivationNudges;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\ActivationNudge;
 use App\Mail\SubscriptionTrialEnding;
 use App\Models\DismissedNextStep;
 use App\Models\Event;
+use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
@@ -118,6 +120,33 @@ class ActivationNudgeTest extends TestCase
 
         $this->assertSent('no_ticket_type');
         $this->assertQueuedTo($role->user->email);
+    }
+
+    /** Free entry on everything coming up is an answer, as it is on the dashboard. */
+    public function test_a_selling_schedule_whose_dates_take_registrations_is_left_alone_until_somebody_waits_to_buy(): void
+    {
+        $role = $this->createRole($this->owner());
+        $event = $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s'), 'rsvp_enabled' => true]);
+
+        $this->nudge('no_ticket_type');
+        $this->assertNothingSent();
+
+        EventInterest::create(['event_id' => $event->id, 'email' => 'waiting@example.test', 'token' => str_repeat('a', 40), 'confirm_token' => str_repeat('b', 40), 'confirmed_at' => now()]);
+        $this->nudge('no_ticket_type');
+        $this->assertSent('no_ticket_type');
+    }
+
+    public function test_a_selling_schedule_with_one_date_and_no_way_in_is_nudged_about_that_one(): void
+    {
+        $role = $this->createRole($this->owner());
+        $this->createEvent($role, ['starts_at' => now()->addDays(5)->format('Y-m-d H:i:s'), 'rsvp_enabled' => true, 'creator_role_id' => $role->id]);
+        $open = $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s'), 'creator_role_id' => $role->id]);
+
+        $this->nudge('no_ticket_type');
+
+        $this->assertSent('no_ticket_type');
+        $url = new \ReflectionMethod(SendActivationNudges::class, 'ticketsUrlFor');
+        $this->assertStringContainsString('/'.UrlUtils::encodeId($open->id).'#', $url->invoke(app(SendActivationNudges::class), $role, 'no_ticket_type'));
     }
 
     /** Once a ticket type exists there is nothing to ask for. */
