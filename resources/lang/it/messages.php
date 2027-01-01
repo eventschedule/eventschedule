@@ -6650,6 +6650,7 @@ return [
     'dash_registrations_count' => '{1} :count iscrizione|[0,*] :count iscrizioni',
     'recent_registrations' => 'Iscrizioni recenti',
     'federation_none_yet_why' => 'Un evento deve essere pubblico e in programma, e avere un\'immagine.',
+    'newsletter_to_people_team' => '{1}A · :count persona, il tuo team incluso|[0,*]A · :count persone, il tuo team incluso',
     'dash_new_last_7_days' => ':count negli ultimi 7 giorni',
     'dash_new_last_14_days' => ':count negli ultimi 14 giorni',
     'dash_new_last_30_days' => ':count negli ultimi 30 giorni',

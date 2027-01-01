@@ -6652,6 +6652,7 @@ return [
     'dash_registrations_count' => '{1} :count registreerimine|[0,*] :count registreerimist',
     'recent_registrations' => 'Hiljutised registreerimised',
     'federation_none_yet_why' => 'Sündmus peab olema avalik ja eelseisev ning sellel peab olema pilt.',
+    'newsletter_to_people_team' => '{1}Kellele · :count inimene, teie meeskond kaasa arvatud|[0,*]Kellele · :count inimest, teie meeskond kaasa arvatud',
     'dash_new_last_7_days' => ':count viimase 7 päeva jooksul',
     'dash_new_last_14_days' => ':count viimase 14 päeva jooksul',
     'dash_new_last_30_days' => ':count viimase 30 päeva jooksul',

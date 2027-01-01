@@ -6724,6 +6724,7 @@ return [
     'dash_registrations_count' => '{1} :count registration|[0,*] :count registrations',
     'recent_registrations' => 'Recent registrations',
     'federation_none_yet_why' => 'An event needs to be public and upcoming, and have an image.',
+    'newsletter_to_people_team' => '{1}To · :count person, your team included|[0,*]To · :count people, your team included',
     'dash_new_last_7_days' => ':count in the last 7 days',
     'dash_new_last_14_days' => ':count in the last 14 days',
     'dash_new_last_30_days' => ':count in the last 30 days',

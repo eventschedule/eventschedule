@@ -280,9 +280,10 @@ $builderProps = [
         'something_went_wrong' => __('messages.something_went_wrong'),
         'error_uploading_image' => __('messages.error_uploading_image'),
         'to' => __('messages.to'),
-        // "To · 1 person" over who it goes to (the 2026-11 redesign); :count is filled in the page.
-        'to_one' => trans_choice('messages.newsletter_to_people', 1, ['count' => ':count']),
-        'to_many' => trans_choice('messages.newsletter_to_people', 2, ['count' => ':count']),
+        // "To · 2 people, your team included" over who it goes to; :count is filled in the page. A
+        // schedule's own team gets every newsletter (NewsletterService), the site's does not.
+        'to_one' => trans_choice($isAdmin ? 'messages.newsletter_to_people' : 'messages.newsletter_to_people_team', 1, ['count' => ':count']),
+        'to_many' => trans_choice($isAdmin ? 'messages.newsletter_to_people' : 'messages.newsletter_to_people_team', 2, ['count' => ':count']),
         'subject_placeholder' => __('messages.newsletter_subject_placeholder', ['name' => $isAdmin ? config('app.name') : ($role->name ?? '')]),
         'inbox_subject' => __('messages.newsletter_inbox_subject'),
         'inbox_preview' => __('messages.newsletter_inbox_preview'),

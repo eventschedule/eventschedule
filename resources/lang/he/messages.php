@@ -6650,6 +6650,7 @@ return [
     'dash_registrations_count' => '{1} הרשמה אחת|[0,*] :count הרשמות',
     'recent_registrations' => 'הרשמות אחרונות',
     'federation_none_yet_why' => 'אירוע צריך להיות פומבי ועתידי, ועם תמונה.',
+    'newsletter_to_people_team' => '{1}אל · אדם אחד, כולל הצוות שלכם|[0,*]אל · :count אנשים, כולל הצוות שלכם',
     'dash_new_last_7_days' => ':count ב-7 הימים האחרונים',
     'dash_new_last_14_days' => ':count ב-14 הימים האחרונים',
     'dash_new_last_30_days' => ':count ב-30 הימים האחרונים',

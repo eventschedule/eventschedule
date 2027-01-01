@@ -6656,6 +6656,7 @@ return [
     'dash_registrations_count' => ':count inscription|:count inscriptions',
     'recent_registrations' => 'Inscriptions récentes',
     'federation_none_yet_why' => 'Un événement doit être public et à venir, et avoir une image.',
+    'newsletter_to_people_team' => '{1}À · :count personne, votre équipe comprise|[0,*]À · :count personnes, votre équipe comprise',
     'dash_new_last_7_days' => ':count ces 7 derniers jours',
     'dash_new_last_14_days' => ':count ces 14 derniers jours',
     'dash_new_last_30_days' => ':count ces 30 derniers jours',

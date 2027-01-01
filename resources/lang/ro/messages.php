@@ -6671,6 +6671,7 @@ return [
     'dash_registrations_count' => ':count înscriere|:count înscrieri|:count de înscrieri',
     'recent_registrations' => 'Înscrieri recente',
     'federation_none_yet_why' => 'Un eveniment trebuie să fie public și viitor și să aibă o imagine.',
+    'newsletter_to_people_team' => '{1}Către · 1 persoană, inclusiv echipa dumneavoastră|[0,*]Către · :count persoane, inclusiv echipa dumneavoastră',
     'dash_new_last_7_days' => ':count în ultimele 7 zile',
     'dash_new_last_14_days' => ':count în ultimele 14 zile',
     'dash_new_last_30_days' => ':count în ultimele 30 de zile',

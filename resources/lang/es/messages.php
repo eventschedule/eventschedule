@@ -6651,6 +6651,7 @@ return [
     'dash_registrations_count' => '{1} :count inscripción|[0,*] :count inscripciones',
     'recent_registrations' => 'Inscripciones recientes',
     'federation_none_yet_why' => 'Un evento debe ser público y futuro, y tener una imagen.',
+    'newsletter_to_people_team' => '{1}Para · :count persona, tu equipo incluido|[0,*]Para · :count personas, tu equipo incluido',
     'dash_new_last_7_days' => ':count en los últimos 7 días',
     'dash_new_last_14_days' => ':count en los últimos 14 días',
     'dash_new_last_30_days' => ':count en los últimos 30 días',

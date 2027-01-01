@@ -6651,6 +6651,7 @@ return [
     'dash_registrations_count' => '{1} :count Anmeldung|[0,*] :count Anmeldungen',
     'recent_registrations' => 'Letzte Anmeldungen',
     'federation_none_yet_why' => 'Eine Veranstaltung muss öffentlich sein, noch bevorstehen und ein Bild haben.',
+    'newsletter_to_people_team' => '{1}An · :count Person, Ihr Team eingeschlossen|[0,*]An · :count Personen, Ihr Team eingeschlossen',
     'dash_new_last_7_days' => ':count in den letzten 7 Tagen',
     'dash_new_last_14_days' => ':count in den letzten 14 Tagen',
     'dash_new_last_30_days' => ':count in den letzten 30 Tagen',

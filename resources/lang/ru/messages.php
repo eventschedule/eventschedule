@@ -6653,6 +6653,7 @@ return [
     'dash_registrations_count' => ':count регистрация|:count регистрации|:count регистраций',
     'recent_registrations' => 'Недавние регистрации',
     'federation_none_yet_why' => 'Событие должно быть публичным и предстоящим, и у него должно быть изображение.',
+    'newsletter_to_people_team' => '{1}Кому · 1 человек, включая вашу команду|[0,*]Кому · :count чел., включая вашу команду',
     'dash_new_last_7_days' => ':count за последние 7 дней',
     'dash_new_last_14_days' => ':count за последние 14 дней',
     'dash_new_last_30_days' => ':count за последние 30 дней',

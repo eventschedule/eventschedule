@@ -113,6 +113,8 @@ class NewsletterBuilderFlowTest extends TestCase
         // The two followers, and the schedule's own people, who always get a copy.
         $everyone = $this->actingAs($owner)->getJson(route('newsletter.audience', $this->param($role)))->assertOk();
         $this->assertSame(3, $everyone->json('count'));
+        // Which is said where the number stands.
+        $this->assertStringContainsString(':count people, your team included', $this->actingAs($owner)->get(route('newsletter.create', $this->param($role)))->assertOk()->getContent());
         $this->assertSame(__('messages.newsletter_audience_everyone', ['name' => 'Harbour Hall']), $everyone->json('label'));
         $this->assertNull($everyone->json('refusal'));
 

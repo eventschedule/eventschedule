@@ -6724,6 +6724,7 @@ return [
     'dash_registrations_count' => '{1} :count kayıt|[0,*] :count kayıt',
     'recent_registrations' => 'Son kayıtlar',
     'federation_none_yet_why' => 'Bir etkinliğin herkese açık ve yaklaşan olması ve bir görselinin bulunması gerekir.',
+    'newsletter_to_people_team' => '{1}Alıcı · :count kişi, ekibiniz dahil|[0,*]Alıcı · :count kişi, ekibiniz dahil',
     'dash_new_last_7_days' => 'Son 7 günde :count',
     'dash_new_last_14_days' => 'Son 14 günde :count',
     'dash_new_last_30_days' => 'Son 30 günde :count',

@@ -6651,6 +6651,7 @@ return [
     'dash_registrations_count' => ':count تسجيل|تسجيل واحد|تسجيلان|:count تسجيلات|:count تسجيلًا|:count تسجيل',
     'recent_registrations' => 'أحدث التسجيلات',
     'federation_none_yet_why' => 'يجب أن تكون الفعالية عامة وقادمة، وأن تكون لها صورة.',
+    'newsletter_to_people_team' => '{1}إلى · شخص واحد، بما في ذلك فريقك|[0,*]إلى · :count من الأشخاص، بما في ذلك فريقك',
     'dash_new_last_7_days' => ':count خلال آخر 7 أيام',
     'dash_new_last_14_days' => ':count خلال آخر 14 يومًا',
     'dash_new_last_30_days' => ':count خلال آخر 30 يومًا',

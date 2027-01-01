@@ -6653,6 +6653,7 @@ return [
     'dash_registrations_count' => '{1} :count aanmelding|[0,*] :count aanmeldingen',
     'recent_registrations' => 'Recente aanmeldingen',
     'federation_none_yet_why' => 'Een evenement moet openbaar en aankomend zijn en een afbeelding hebben.',
+    'newsletter_to_people_team' => '{1}Aan · :count persoon, je team inbegrepen|[0,*]Aan · :count personen, je team inbegrepen',
     'dash_new_last_7_days' => ':count in de afgelopen 7 dagen',
     'dash_new_last_14_days' => ':count in de afgelopen 14 dagen',
     'dash_new_last_30_days' => ':count in de afgelopen 30 dagen',

@@ -3107,6 +3107,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'pager_showing' => 'A mostrar :first a :last de :total resultados',
     'pager_next_page' => 'Página seguinte',
     'dash_tickets_count' => '{1} :count bilhete|[0,*] :count bilhetes',
+    'newsletter_to_people_team' => '{1}Para · :count pessoa, incluindo a sua equipa|[0,*]Para · :count pessoas, incluindo a sua equipa',
     'setup_guide_other_ways' => 'Outras formas de partilhar',
     'setup_guide_group_kicker' => 'Próximo passo · :count calendário|Próximo passo · :count calendários',
     // The Participants tab: a schedule's private booking details about the people on its events
