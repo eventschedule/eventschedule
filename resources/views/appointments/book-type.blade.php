@@ -376,7 +376,7 @@
                 </div>
                 <p class="gk-p-now-label">@{{ t.rescheduleCurrent }}</p>
                 <p class="gk-p-now-main">@{{ currentShownDate }}</p>
-                <p class="gk-p-now-sub">@{{ currentShownTime }} (@{{ tz }})</p>
+                <p class="gk-p-now-sub"><bdi dir="ltr">@{{ currentShownTime }} (@{{ tz }})</bdi></p>
             </div>
 
             {{-- The highest-risk moment in the flow: a confirmed booking is about to be released. --}}

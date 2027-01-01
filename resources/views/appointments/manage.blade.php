@@ -92,7 +92,8 @@
                 </svg>
                 <div class="gk-note-body">
                     @if ($state === 'pending')
-                        <p>{{ __('messages.appointments_rescheduled_pending_message', ['time' => $shown['time'], 'schedule' => $role?->name ?? '']) }}</p>
+                        {{-- Isolated (U+2066/U+2069): in a right-to-left sentence the two times changed places. --}}
+                        <p>{{ __('messages.appointments_rescheduled_pending_message', ['time' => "\u{2066}".$shown['time']."\u{2069}", 'schedule' => $role?->name ?? '']) }}</p>
                     @else
                         <p>{{ __('messages.appointments_rescheduled_message') }}</p>
                         <p style="margin-top: .25rem; font-size: .8125rem">{{ __('messages.update_your_calendar_note') }}</p>
