@@ -68,12 +68,12 @@
             <li><strong class="text-gray-900 dark:text-white">Upcoming or ongoing only.</strong> An event that has started but not finished still counts.</li>
             <li><strong class="text-gray-900 dark:text-white">Flyer required for the image.</strong> Only events that have their own flyer image are drawn. Events without one still appear in the text, which needs no artwork.</li>
             <li><strong class="text-gray-900 dark:text-white">Hidden events stay hidden.</strong> Draft and internal events, unlisted events, password-protected events and cancelled events are never included.</li>
-            <li><strong class="text-gray-900 dark:text-white">Up to 20 events.</strong> That is the ceiling; <strong>Number of events</strong> can lower it.</li>
+            <li><strong class="text-gray-900 dark:text-white">Up to 20 events.</strong> That is the ceiling; <strong>Number of events</strong> can lower it, and <strong>Choose the events</strong> decides which ones they are.</li>
             <li><strong class="text-gray-900 dark:text-white">A recurring event appears once, under its next date.</strong> It is placed by that date among your other events, and the image and the caption both show that date, even when the series began weeks ago. Today's date counts until it starts. A series with no date in the coming year is left out.</li>
             <li><strong class="text-gray-900 dark:text-white">Recurring events can be left out</strong> with <strong>Exclude recurring events</strong>, which affects both the image and the caption. The switch is offered once the schedule has a recurring event.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            The <strong>Events</strong> row holds the three settings that decide which events are used:
+            The <strong>Events</strong> row holds the settings that decide which events are used:
         </p>
         <div class="doc-table-wrap">
             <table class="doc-table">
@@ -96,9 +96,22 @@
                         <td><strong class="text-gray-900 dark:text-white">Exclude recurring events</strong></td>
                         <td>Leaves recurring events out of both the image and the caption.</td>
                     </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Choose the events</strong></td>
+                        <td>A list of the coming events with a flyer, to tick by hand. See below.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
+        <h3 id="choose-events" class="doc-subheading">Choosing the events by hand</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            <strong class="text-gray-900 dark:text-white">Choose the events</strong>, at the end of the Events row, lists up to 100 coming events that have a flyer, each with a small picture, its name and its date. All of them are ticked to begin with. Untick the ones you do not want and the next ones take their places, so picking 18 posters out of 30 events is a matter of unticking 12. A recurring event is one line, under its next date.
+        </p>
+        <ul class="doc-list mb-6">
+            <li><strong class="text-gray-900 dark:text-white">The count above the list</strong> says how many are on the image and how many it has room for. When more are ticked than fit, the earliest go on and the others are marked in the list, as are those the limit per performer or venue leaves out.</li>
+            <li><strong class="text-gray-900 dark:text-white">The choice stays right next week.</strong> What is remembered is what you took off: a new event with a flyer is added by itself, and an event that has passed drops out of the list.</li>
+            <li><strong class="text-gray-900 dark:text-white">It holds everywhere once you save:</strong> the download, the scheduled email, the public link and the caption. If you switch on <strong>Include every upcoming event</strong> in the Caption row, the caption also lists the events you took off the image.</li>
+        </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
             Every flyer also carries a QR code in its lower corner pointing at that event's page, so a printed or projected graphic still leads people to the listing. <strong>QR code on each flyer</strong>, under Dates and numbers, turns them off.
         </p>

@@ -897,7 +897,8 @@ final class BackupImporter
         $graphicSettings = $role->getAttributes()['graphic_settings'] ?? null;
         $graphicSettings = is_string($graphicSettings) ? json_decode($graphicSettings, true) : $graphicSettings;
         if (is_array($graphicSettings)) {
-            unset($graphicSettings['link_enabled'], $graphicSettings['link_key']);
+            // And the events taken off it are named by the ids they had there.
+            unset($graphicSettings['link_enabled'], $graphicSettings['link_key'], $graphicSettings['events_off']);
             $role->graphic_settings = $graphicSettings;
         } else {
             $role->graphic_settings = null;

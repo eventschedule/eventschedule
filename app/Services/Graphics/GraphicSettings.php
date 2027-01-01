@@ -2,6 +2,8 @@
 
 namespace App\Services\Graphics;
 
+use App\Utils\UrlUtils;
+
 /**
  * The bounds of what an Events graphic's settings may say, read from the request (the preview
  * takes them straight off its query string) or from the schedule's stored settings.
@@ -10,6 +12,12 @@ final class GraphicSettings
 {
     /** The border's colors; none is the default. 'accent' is the schedule's own. */
     public const BORDERS = ['black', 'white', 'accent'];
+
+    /** The most events one graphic holds. */
+    public const MOST_EVENTS = 20;
+
+    /** The most events that can be off the graphic at once. */
+    public const MOST_LEFT_OUT = 200;
 
     /** The layouts there are; anything else is the grid. */
     public static function resolveLayout(mixed $layout): mixed
@@ -28,10 +36,10 @@ final class GraphicSettings
     public static function resolveGraphicEventLimit(mixed $value): int
     {
         if ($value === null || $value === '') {
-            return 20;
+            return self::MOST_EVENTS;
         }
 
-        return min(20, max(1, (int) $value));
+        return min(self::MOST_EVENTS, max(1, (int) $value));
     }
 
     /**
@@ -66,5 +74,20 @@ final class GraphicSettings
         $value = (int) $value;
 
         return $value > 0 ? min(20, $value) : null;
+    }
+
+    /**
+     * The events taken off the graphic by hand, as ids: from encoded ids in a list (what is
+     * stored) or in one string with commas (the preview's query string). An id only ever takes an
+     * event OFF a list that is already the schedule's own, so another schedule's changes nothing.
+     *
+     * @return array<int, int>
+     */
+    public static function resolveLeftOut(mixed $value): array
+    {
+        $given = is_string($value) ? explode(',', $value) : (is_array($value) ? $value : []);
+        $ids = array_map(fn ($id) => is_string($id) ? (int) UrlUtils::decodeId(trim($id)) : 0, array_slice($given, 0, self::MOST_LEFT_OUT));
+
+        return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
     }
 }

@@ -593,6 +593,7 @@
                 .gfx .gfx-bar .event-save-actions .event-bar-save { flex: 1; }
             }
         </style>
+        @include('graphic.partials.posters-styles')
     </x-slot>
 
     @php
@@ -643,6 +644,7 @@
             'hours' => $hours,
             'urls' => [
                 'data' => route('event.generate_graphic_data', $subdomain),
+                'events' => route('event.graphic_events', $subdomain),
                 'save' => route('event.save_graphic_settings', $subdomain),
                 'ai' => route('event.graphic_ai_text', $subdomain),
                 'test' => route('event.graphic_test_email', $subdomain),
@@ -667,6 +669,7 @@
                 'email' => __('messages.graphic_row_email'),
                 'link' => __('messages.graphic_row_link'),
             ],
+            'posterWords' => \App\View\Schedules\GraphicEditor::posterWords(),
             'words' => [
                 'shape_auto' => __('messages.graphic_shape_auto_help'),
                 'shape_fitted' => __('messages.graphic_shape_fitted'),
@@ -680,6 +683,7 @@
                 'next' => __('messages.graphic_sum_next'),
                 'each' => __('messages.graphic_sum_per_schedule'),
                 'no_recurring' => __('messages.graphic_sum_no_recurring'),
+                'left_off' => __('messages.graphic_sum_left_off'),
                 'flyers_only' => __('messages.graphic_none'),
                 'date_overlay' => __('messages.graphic_sum_date_overlay'),
                 'date_above' => __('messages.graphic_sum_date_above'),
@@ -860,6 +864,8 @@
                             <x-toggle name="exclude_recurring" :label="__('messages.exclude_recurring_events')" v-model="s.exclude_recurring" />
                         </div>
                         @endif
+                        <graphic-posters v-if="postersOpened" v-model="s.events_off" :shown="shown" :limit="parseInt(s.event_count, 10) || {{ \App\Services\Graphics\GraphicSettings::MOST_EVENTS }}"
+                            :no-series="s.exclude_recurring" :busy="busy || img.state === 'loading'" :words="posterWords" :url="eventsUrl"></graphic-posters>
                     </div>
 
                     {{-- What is drawn on each flyer: nothing of it applies to the List layout. --}}
@@ -1214,6 +1220,13 @@
                         {{-- Only said while there is one: with flyers numbered the caption follows the image, and is empty too. --}}
                         <p v-if="cap.state === 'ready'" class="gfx-hint" style="text-align: center; margin-top: -0.5rem">{{ __('messages.graphic_noflyers_caption') }}</p>
                     </div>
+                    <div v-else-if="img.state === 'unchosen'" class="gfx-state">
+                        <div class="page-empty">
+                            <h3>{{ __('messages.graphic_unchosen_title') }}</h3>
+                            <p>{{ __('messages.graphic_unchosen_text') }}</p>
+                            <div class="page-actions"><button type="button" class="{{ $secondaryButton }}" @click="s.events_off = []">{{ __('messages.select_all') }}</button></div>
+                        </div>
+                    </div>
                     <div v-else-if="img.state === 'error'" class="gfx-state">
                         <div class="page-empty" role="alert">
                             <h3>{{ __('messages.graphic_error_title') }}</h3>
@@ -1241,7 +1254,7 @@
                          new picture is on its way, and that it has come, with its size. --}}
                     <p class="sr-only" role="status" aria-live="polite" v-text="spoken"></p>
 
-                    <div class="gfx-acts" v-if="img.state !== 'noflyers' && img.state !== 'error'">
+                    <div class="gfx-acts" v-if="['noflyers', 'unchosen', 'error'].indexOf(img.state) === -1">
                         <span class="gfx-note" :class="{ 'is-bad': note.bad }" role="status" v-text="note.text"></span>
                         {{-- Off while a picture is on its way, but still reachable by Tab (aria-disabled, not
                              disabled). One of them is the portal's brand button: Download where a mouse is

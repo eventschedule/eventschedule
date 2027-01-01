@@ -3346,4 +3346,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'form_cut_off_title' => 'Este formulário é demasiado grande',
     'form_cut_off' => 'Nada foi guardado: este formulário é maior do que o servidor aceita de uma só vez. Volte à página, onde o que escreveu ainda deve estar, remova algumas linhas ou ficheiros e guarde novamente.',
     'form_too_many_fields' => 'Nada foi enviado: este formulário tem :count campos e o servidor aceita :limit de uma só vez. O que escreveu continua nesta página. Remova algumas linhas e guarde novamente, ou peça a quem gere o servidor que aumente o max_input_vars do PHP.',
+    'graphic_choose_over' => 'Marcados, mas fora da imagem: :count. Os eventos mais próximos aparecem primeiro: desmarque alguns para dar lugar aos seguintes.',
+    'graphic_choose_help' => 'Os novos eventos com flyer entram sozinhos e os que já passaram saem. A legenda indica os mesmos eventos, a menos que inclua nela todos os eventos futuros.',
+    'graphic_unchosen_text' => 'Todos os eventos estão desmarcados. Marque os que pretende na imagem.',
 ]);

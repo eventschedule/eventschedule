@@ -20,6 +20,8 @@ use App\Services\GuestPages\ListWording;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
+use App\Utils\UrlUtils;
+use App\View\Schedules\GraphicChoices;
 use App\View\Schedules\GraphicPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -147,6 +149,8 @@ class GraphicController extends Controller
             'number_events' => 'boolean',
             'force_english' => 'boolean',
             'link_enabled' => 'boolean',
+            'events_off' => 'array|max:'.GraphicSettings::MOST_LEFT_OUT,
+            'events_off.*' => 'string|max:64',
         ];
     }
 
@@ -250,22 +254,10 @@ class GraphicController extends Controller
 
         // Generate image unless type=text
         if ($type !== 'text') {
-            $flyerEvents = $lineup->poster();
+            $response = $this->previewImage($lineup, fn ($events) => (new EventGraphicGenerator($role, $events, $layout, $directRegistration, $options))->generate());
 
-            if ($flyerEvents->isEmpty()) {
-                // Check if there are future events at all (just without flyers)
-                $errorKey = $lineup->hasUpcoming() ? 'no_events_with_flyers' : 'no_events_found';
-
-                if ($type === 'image') {
-                    return response()->json(['error' => __('messages.'.$errorKey), 'error_type' => $errorKey]);
-                }
-
-                $response['image_error'] = __('messages.'.$errorKey);
-                $response['image_error_type'] = $errorKey;
-            } else {
-                $generator = new EventGraphicGenerator($role, $flyerEvents, $layout, $directRegistration, $options);
-                $imageData = $generator->generate();
-                $response['image'] = base64_encode($imageData);
+            if ($type === 'image') {
+                return response()->json(isset($response['image']) ? $response : ['error' => $response['image_error'], 'error_type' => $response['image_error_type']]);
             }
         }
 
@@ -314,6 +306,39 @@ class GraphicController extends Controller
         return response()->json($response);
     }
 
+    /**
+     * The preview's picture and the events on it, which is how the page's list of events says
+     * which of the ticked ones found no room; or why there is no picture.
+     */
+    private function previewImage(GraphicEvents $lineup, \Closure $draw): array
+    {
+        $events = $lineup->poster();
+
+        if ($events->isEmpty()) {
+            // Check if there are future events at all (just without flyers)
+            $errorKey = $lineup->nothingChosen() ? 'graphic_unchosen_text' : ($lineup->hasUpcoming() ? 'no_events_with_flyers' : 'no_events_found');
+
+            return ['image_error' => __('messages.'.$errorKey), 'image_error_type' => $errorKey];
+        }
+
+        return [
+            'image' => base64_encode($draw($events)),
+            'shown' => $events->map(fn ($event) => UrlUtils::encodeId($event->id))->values()->all(),
+        ];
+    }
+
+    /** What the page's "Choose the events" lists (GraphicChoices). */
+    public function graphicEvents($subdomain)
+    {
+        $role = Role::subdomain($subdomain)->firstOrFail();
+
+        if (! auth()->user()->isActiveMember($subdomain)) {
+            return response()->json(['error' => __('messages.not_authorized')], 403);
+        }
+
+        return response()->json(['events' => GraphicChoices::for($role)]);
+    }
+
     /** The events the preview lists: what the page's controls say now, and nothing that is stored. */
     private function previewLineup(Request $request, Role $role): GraphicEvents
     {
@@ -322,6 +347,7 @@ class GraphicController extends Controller
             GraphicSettings::resolveGraphicEventLimit($request->get('event_count')),
             GraphicSettings::resolveMaxPerSchedule($request->get('max_per_schedule')),
             $request->boolean('exclude_recurring', false),
+            GraphicSettings::resolveLeftOut($request->get('events_off')),
         );
     }
 

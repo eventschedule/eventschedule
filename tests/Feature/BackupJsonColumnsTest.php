@@ -80,7 +80,7 @@ class BackupJsonColumnsTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->schedule($owner);
-        $role->graphic_settings = ['layout' => 'row', 'link_enabled' => true, 'link_key' => str_repeat('k', 40)];
+        $role->graphic_settings = ['layout' => 'row', 'link_enabled' => true, 'link_key' => str_repeat('k', 40), 'events_off' => ['abc']];
         $role->save();
 
         $restored = $this->import($owner, $this->export($owner, $role), $role);
@@ -88,6 +88,7 @@ class BackupJsonColumnsTest extends TestCase
         $this->assertSame('row', $restored->graphic_settings['layout']);
         $this->assertArrayNotHasKey('link_key', $restored->graphic_settings);
         $this->assertArrayNotHasKey('link_enabled', $restored->graphic_settings);
+        $this->assertArrayNotHasKey('events_off', $restored->graphic_settings);
         $this->assertFalse(GraphicLink::on($restored));
     }
 

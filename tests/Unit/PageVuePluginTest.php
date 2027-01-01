@@ -69,6 +69,20 @@ class PageVuePluginTest extends TestCase
         $this->assertStringContainsString('no entry /resources/js/pages/event-edit.js', $said);
     }
 
+    public function test_the_build_stops_for_each_page_that_is_mounted_by_the_global_build(): void
+    {
+        $chunk = fn (string $page, array $modules) => ['type' => 'chunk', 'fileName' => $page, 'isEntry' => true, 'facadeModuleId' => "/app/resources/js/pages/{$page}.js", 'modules' => (object) $modules, 'imports' => [], 'dynamicImports' => []];
+        $build = fn (array $form, array $graphic) => $this->node('
+            try {
+                tool.default().generateBundle.call({ error(message) { throw new Error(message); } }, {}, '.json_encode(['event-edit' => $chunk('event-edit', $form), 'graphic' => $chunk('graphic', $graphic)]).');
+                console.log("built");
+            } catch (e) { console.log(e.message); }');
+
+        $this->assertSame('built', $build([], []));
+        $this->assertStringContainsString("the event form's script would load npm's Vue", $build(self::VUE, []));
+        $this->assertStringContainsString("the Events graphic page's script would load npm's Vue", $build([], self::VUE));
+    }
+
     public function test_only_the_forms_own_folder_is_given_the_pages_vue(): void
     {
         $answers = json_decode($this->node('
@@ -77,13 +91,14 @@ class PageVuePluginTest extends TestCase
                 plugin.enforce,
                 plugin.resolveId("vue", "/app/resources/js/pages/event-edit/EventPolls.vue?vue&type=script&setup=true"),
                 plugin.resolveId("vue", "C:\\\\app\\\\resources\\\\js\\\\pages\\\\event-edit\\\\EventPolls.vue"),
+                plugin.resolveId("vue", "/app/resources/js/pages/graphic/GraphicPosters.vue"),
                 plugin.resolveId("vue", "/app/resources/js/components/ColorPicker.vue"),
                 plugin.resolveId("flatpickr", "/app/resources/js/pages/event-edit/EventPolls.vue"),
                 plugin.resolveId("vue", undefined),
             ]));
         '), true);
 
-        $this->assertSame(['pre', "\0page-vue", "\0page-vue", null, null, null], $answers);
+        $this->assertSame(['pre', "\0page-vue", "\0page-vue", "\0page-vue", null, null, null], $answers);
     }
 
     public function test_the_stand_in_is_the_pages_vue_and_says_so_when_it_is_missing(): void

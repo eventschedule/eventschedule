@@ -45,7 +45,7 @@ return [
     '/docs/creating-schedules' => '2026-12-31',
     '/docs/developer/api' => '2026-12-30',
     '/docs/developer/webhooks' => '2026-12-27',
-    '/docs/event-graphics' => '2026-12-31',
+    '/docs/event-graphics' => '2027-01-01',
     '/docs/getting-started' => '2026-12-25',
     '/docs/gift-cards' => '2026-12-29',
     '/docs/managing-schedules' => '2026-12-25',

@@ -1,5 +1,6 @@
 /**
- * The Vue of the event form's components (resources/js/pages/event-edit/*.vue).
+ * The Vue of the event form's components (resources/js/pages/event-edit/*.vue), and of the Events
+ * graphic page's (resources/js/pages/graphic/*.vue), which is mounted the same way.
  *
  * The form is one Vue app mounted by the GLOBAL build (public/js/vue.global.prod.js, a classic script
  * in the page's head), because its template is the page's own markup and the photo gallery and other
@@ -17,8 +18,10 @@
  */
 
 const PAGE_VUE = '\0page-vue';
-const FOLDER = '/resources/js/pages/event-edit/';
 const ENTRY = '/resources/js/pages/event-edit.js';
+/** Each page that is mounted by the global build: its script, whose components are in the folder of the same name. */
+const PAGES = { [ENTRY]: 'the event form', '/resources/js/pages/graphic.js': 'the Events graphic page' };
+const FOLDERS = Object.keys(PAGES).map((entry) => entry.replace(/\.js$/, '/'));
 
 const slashed = (id) => String(id).replaceAll('\\', '/');
 
@@ -58,7 +61,7 @@ export function pageVueModule(names) {
     return [
         'const PageVue = window.Vue;',
         'if (! PageVue) {',
-        '    throw new Error("The event form\'s components run on the page\'s own Vue (public/js/vue.global.prod.js), and window.Vue is not there: that script did not load, or no longer loads before resources/js/pages/event-edit.js.");',
+        '    throw new Error("This page\'s components run on the page\'s own Vue (public/js/vue.global.prod.js), and window.Vue is not there: that script did not load, or no longer loads before the page\'s own in resources/js/pages.");',
         '}',
         // Each read behind a call marked pure, so the names nobody imports leave the build.
         ...names.filter((name) => /^[A-Za-z_$][\w$]*$/.test(name) && name !== 'default')
@@ -71,19 +74,21 @@ export default function pageVue() {
         name: 'page-vue',
         enforce: 'pre',
         resolveId(id, importer) {
-            return id === 'vue' && importer && slashed(importer).includes(FOLDER) ? PAGE_VUE : null;
+            return id === 'vue' && importer && FOLDERS.some((folder) => slashed(importer).includes(folder)) ? PAGE_VUE : null;
         },
         async load(id) {
             return id === PAGE_VUE ? pageVueModule(Object.keys(await import('vue'))) : null;
         },
         generateBundle(options, bundle) {
-            const found = npmVueIn(bundle);
-            if (found.length) {
-                this.error(
-                    `the event form's script would load npm's Vue (${found.join(', ')}) beside the page's own. `
-                    + 'A component of it would mount and look right, and lose everything typed into it. '
-                    + 'Components of the form belong in resources/js/pages/event-edit/, where vue is the page\'s: see tools/vite-page-vue.mjs.'
-                );
+            for (const [entry, page] of Object.entries(PAGES)) {
+                const found = npmVueIn(bundle, entry);
+                if (found.length) {
+                    this.error(
+                        `${page}'s script would load npm's Vue (${found.join(', ')}) beside the page's own. `
+                        + 'A component of it would mount and look right, and lose everything typed into it. '
+                        + `Its components belong in ${entry.slice(1).replace(/\.js$/, '/')}, where vue is the page's: see tools/vite-page-vue.mjs.`
+                    );
+                }
             }
         },
     };

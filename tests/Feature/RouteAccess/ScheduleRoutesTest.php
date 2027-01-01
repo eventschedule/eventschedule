@@ -192,6 +192,7 @@ class ScheduleRoutesTest extends RouteAccessTestCase
             // The picture of what is on, and what the AI writes for it.
             'GET /{subdomain}/events-graphic' => $at(['gives' => 'graphic']),
             'GET /{subdomain}/events-graphic/data' => $at(['with' => ['type' => 'text', 'text_show_all' => 1], 'gives' => 'download_url']),
+            'GET /{subdomain}/events-graphic/events' => $at(['gives' => '"events"']),
             'GET /{subdomain}/events-graphic/list-preview' => $at(['with' => ['mode' => 'caption'], 'gives' => 'cards']),
             'GET /{subdomain}/events-graphic/download' => fn (World $at) => ['to' => ['subdomain' => $at->sub()], 'gives' => 'PNG', 'first' => fn () => self::flyer($at)],
             'GET /{subdomain}/events-graphic/settings' => $at(['gives' => 'is_enterprise']),

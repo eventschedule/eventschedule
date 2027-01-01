@@ -3,6 +3,7 @@
 namespace App\View\Schedules;
 
 use App\Models\Role;
+use App\Queries\Events\GraphicEvents;
 use App\Services\Events\Occurrences;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Graphics\GraphicLink;
@@ -39,6 +40,9 @@ final class GraphicPage
         // AI can rewrite the caption only where a key for it is set (the hosted install; a selfhoster's own).
         $aiReady = $isEnterprise && (config('services.google.gemini_key') || config('services.openai.api_key'));
         $pageSettings = self::pageSettings($role);
+        // Only the events still to come are said to be left off: what has passed is dropped here as a save would.
+        $pageSettings['events_off'] = GraphicEvents::leftOutToStore($role, $pageSettings['events_off']);
+        sort($pageSettings['events_off']);
         if (! $canEdit) {
             // The page's script reads every key, so a viewer's hold what a new schedule's would.
             $pageSettings = array_merge($pageSettings, array_intersect_key(self::pageSettings(new Role), array_flip(self::EDITORS_ONLY)));
@@ -104,6 +108,7 @@ final class GraphicPage
             'event_count' => (string) ($saved['event_count'] ?? ''),
             'max_per_schedule' => (string) ($saved['max_per_schedule'] ?? ''),
             'exclude_recurring' => (bool) ($saved['exclude_recurring'] ?? false),
+            'events_off' => array_values(array_filter((array) ($saved['events_off'] ?? []), 'is_string')),
             'date_position' => in_array($saved['date_position'] ?? '', ['overlay', 'above'], true) ? $saved['date_position'] : '',
             'date_style' => ($saved['date_style'] ?? '') === 'poster' ? 'poster' : '',
             'qr_codes' => (bool) ($saved['qr_codes'] ?? true),

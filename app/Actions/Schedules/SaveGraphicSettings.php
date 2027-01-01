@@ -3,6 +3,7 @@
 namespace App\Actions\Schedules;
 
 use App\Models\Role;
+use App\Queries\Events\GraphicEvents;
 use App\Services\Graphics\GraphicLink;
 
 /**
@@ -19,6 +20,10 @@ final class SaveGraphicSettings
         // request that does changes nothing, so a lapsed plan keeps its address for its return.
         if (! $role->isEnterprise()) {
             unset($sent['link_enabled']);
+        }
+
+        if (array_key_exists('events_off', $sent)) {
+            $sent['events_off'] = GraphicEvents::leftOutToStore($role, $sent['events_off']);
         }
 
         // Merge with existing settings to preserve defaults

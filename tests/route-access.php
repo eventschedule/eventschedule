@@ -531,6 +531,7 @@ return [
         'GET /{subdomain}/calendar-review' => 'editor',
         'GET /{subdomain}/events-graphic' => 'member',
         'GET /{subdomain}/events-graphic/data' => 'member',
+        'GET /{subdomain}/events-graphic/events' => 'member',
         'GET /{subdomain}/events-graphic/list-preview' => 'editor',
         'GET /{subdomain}/events-graphic/download' => 'member',
         'GET /{subdomain}/events-graphic/settings' => 'editor',

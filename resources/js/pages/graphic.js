@@ -10,6 +10,8 @@
 // loader among them: Vue is still the global build here) and before those two. The script was one
 // IIFE whose names were its own, so nothing here is read by name from outside.
 
+import GraphicPosters from './graphic/GraphicPosters.vue';
+
 const GraphicPageConfig = window.GraphicPageConfig;
 
     (function () {
@@ -37,7 +39,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
         };
         var groups = {
             look: ['layout', 'image_size', 'max_per_row', 'border'],
-            events: ['event_count', 'max_per_schedule', 'exclude_recurring'],
+            events: ['event_count', 'max_per_schedule', 'exclude_recurring', 'events_off'],
             flyers: ['date_position', 'date_style', 'overlay_text', 'qr_codes', 'number_events'],
             header: ['profile_image', 'header_text', 'footer_text'],
             caption: ['text_template', 'text_show_all', 'force_english', 'url_include_https', 'url_include_id', 'ai_prompt'],
@@ -46,7 +48,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
         };
         var words = boot.words;
 
-        Vue.createApp({
+        var app = Vue.createApp({
             data: function () {
                 return {
                     s: clone(boot.settings),
@@ -59,6 +61,12 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     linkCopied: false,
                     days: boot.days,
                     open: '',
+                    // The row's list is asked for when the row is first opened, and kept from then on.
+                    postersOpened: false,
+                    posterWords: boot.posterWords,
+                    eventsUrl: boot.urls.events,
+                    // The events on the picture, as the server drew it last.
+                    shown: null,
                     img: { state: 'loading', src: '', w: 0, h: 0, message: '' },
                     // state: loading, ready, none (nothing to write), error. Only a ready caption can be copied or shared.
                     cap: { state: 'loading', text: '', message: '', note: '', open: false, long: false, busy: false, height: 0 },
@@ -110,11 +118,11 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 imageKey: function () {
                     var s = this.s;
                     return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, s.number_events, s.qr_codes, s.border,
-                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.force_english, this.header.url, s.profile_image]);
+                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.profile_image]);
                 },
                 textKey: function () {
                     var s = this.s;
-                    return JSON.stringify([s.text_template, s.event_count, s.max_per_schedule, s.exclude_recurring, s.url_include_https, s.url_include_id,
+                    return JSON.stringify([s.text_template, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.url_include_https, s.url_include_id,
                         s.text_show_all, s.number_events, s.force_english]);
                 },
                 dirtyGroups: function () {
@@ -171,6 +179,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     var events = [words.next.replace(':count', s.event_count || '20')];
                     if (s.max_per_schedule) { events.push(words.each.replace(':count', s.max_per_schedule)); }
                     if (s.exclude_recurring) { events.push(words.no_recurring); }
+                    if (s.events_off.length) { events.push(words.left_off.replace(':count', s.events_off.length)); }
                     var flyers = this.flyerOptions ? [s.date_position === 'overlay' ? words.date_overlay : (s.date_position === 'above' ? words.date_above : words.flyers_only)] : [];
                     if (! s.qr_codes) { flyers.push(flyers.length ? words.no_qr : words.no_qr.charAt(0).toUpperCase() + words.no_qr.slice(1)); }
                     if (s.number_events) { flyers.push(flyers.length ? words.numbered : words.numbered.charAt(0).toUpperCase() + words.numbered.slice(1)); }
@@ -198,6 +207,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 },
             },
             watch: {
+                open: function (row) { if (row === 'events') { this.postersOpened = true; } },
                 imageKey: function () { this.later('image', 450); },
                 barOn: function (on, was) {
                     // When the bar goes, the keyboard goes back to where it was working.
@@ -234,6 +244,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     q.set('layout', s.layout);
                     q.set('type', type);
                     if (s.exclude_recurring) { q.set('exclude_recurring', '1'); }
+                    if (s.events_off.length) { q.set('events_off', s.events_off.join(',')); }
                     if (this.flyerOptions && s.date_position) { q.set('date_position', s.date_position); q.set('overlay_text', s.overlay_text); }
                     if (this.styledDate && s.date_style) { q.set('date_style', s.date_style); }
                     q.set('qr_codes', s.qr_codes ? '1' : '0');
@@ -286,12 +297,14 @@ const GraphicPageConfig = window.GraphicPageConfig;
                             self.img.state = 'error';
                             self.img.message = reason(result, '');
                         } else if (body.error) {
-                            self.img.state = body.error_type === 'no_events_found' ? 'empty' : 'noflyers';
+                            self.img.state = { no_events_found: 'empty', graphic_unchosen_text: 'unchosen' }[body.error_type] || 'noflyers';
+                            self.shown = [];
                             self.img.src = '';
                             self.img.w = 0;
                         } else {
                             // Kept as a file in memory with a short address: as a string it was
                             // megabytes, written into the page again on every keystroke.
+                            self.shown = body.shown || [];
                             var bytes = atob(body.image);
                             var raw = new Uint8Array(bytes.length);
                             for (var i = 0; i < bytes.length; i++) { raw[i] = bytes.charCodeAt(i); }
@@ -388,7 +401,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     ask(boot.urls.ai, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ text: this.cap.text, ai_prompt: s.ai_prompt, exclude_recurring: s.exclude_recurring, text_show_all: s.text_show_all,
+                        body: JSON.stringify({ text: this.cap.text, ai_prompt: s.ai_prompt, exclude_recurring: s.exclude_recurring, events_off: s.events_off.join(','), text_show_all: s.text_show_all,
                             event_count: s.event_count, max_per_schedule: s.max_per_schedule, number_events: s.number_events, force_english: s.force_english }),
                     }).then(function (result) {
                         if (late()) { return; }
@@ -464,7 +477,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     var out = {
                         layout: s.layout, image_size: s.image_size, max_per_row: s.max_per_row ? parseInt(s.max_per_row, 10) : null,
                         event_count: s.event_count ? parseInt(s.event_count, 10) : null, max_per_schedule: s.max_per_schedule ? parseInt(s.max_per_schedule, 10) : null,
-                        exclude_recurring: s.exclude_recurring, date_position: s.date_position || null, date_style: s.date_style || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
+                        exclude_recurring: s.exclude_recurring, events_off: s.events_off, date_position: s.date_position || null, date_style: s.date_style || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
                         profile_image: s.profile_image, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
                         force_english: s.force_english, url_include_https: s.url_include_https, url_include_id: s.url_include_id,
                     };
@@ -691,5 +704,8 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 this.loadImage();
                 this.loadText();
             },
-        }).mount('#graphic-app');
+        });
+        // On the page's own Vue (tools/vite-page-vue.mjs): npm's would look right and lose every change.
+        app.component('graphic-posters', GraphicPosters);
+        app.mount('#graphic-app');
     })();

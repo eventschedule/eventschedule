@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\Occurrences;
 use App\Services\Graphics\GraphicSettings;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -28,6 +29,9 @@ final class GraphicEvents
      */
     private const GRAPHIC_CANDIDATE_POOL = 200;
 
+    /** The most events the page offers to choose from: well past what one graphic holds. */
+    public const MOST_CHOICES = 100;
+
     /** How far ahead a series' next date may be and still be listed: the newsletter's year. */
     private const SERIES_HORIZON_DAYS = 366;
 
@@ -38,6 +42,8 @@ final class GraphicEvents
         private readonly int $eventLimit,
         private readonly ?int $maxPerSchedule,
         private readonly bool $excludeRecurring,
+        /** @var array<int, int> the events taken off the graphic by hand (GraphicSettings::resolveLeftOut()) */
+        private readonly array $leftOut = [],
     ) {}
 
     /** Under the choices the schedule has saved. */
@@ -50,7 +56,34 @@ final class GraphicEvents
             GraphicSettings::resolveGraphicEventLimit($settings['event_count'] ?? null),
             GraphicSettings::resolveMaxPerSchedule($settings['max_per_schedule'] ?? null),
             (bool) ($settings['exclude_recurring'] ?? false),
+            GraphicSettings::resolveLeftOut($settings['events_off'] ?? null),
         );
+    }
+
+    /**
+     * What the page offers to choose from: every coming event with a flyer, series included, in
+     * the graphic's order. What is stored is what was taken OFF, so an event added next week is on
+     * the graphic without being asked for, and one that has passed needs no tidying up.
+     *
+     * @return EloquentCollection<int, Event>
+     */
+    public static function choices(Role $role): EloquentCollection
+    {
+        return self::upcomingGraphicEvents($role, false, true, self::MOST_CHOICES);
+    }
+
+    /**
+     * The sent ids of events to leave off that are choices on this schedule, as they are stored:
+     * encoded, because the settings are handed back to the page. An event that is not this
+     * schedule's, was not accepted or has passed is dropped.
+     *
+     * @return array<int, string>
+     */
+    public static function leftOutToStore(Role $role, mixed $sent): array
+    {
+        $ids = GraphicSettings::resolveLeftOut($sent);
+
+        return $ids ? self::choices($role)->whereIn('id', $ids)->map(fn (Event $event) => UrlUtils::encodeId($event->id))->values()->all() : [];
     }
 
     /**
@@ -61,7 +94,7 @@ final class GraphicEvents
     public function poster(): Collection
     {
         return $this->poster ??= self::applyPerScheduleCap(
-            self::upcomingGraphicEvents($this->role, $this->excludeRecurring, true, $this->poolLimit()),
+            self::upcomingGraphicEvents($this->role, $this->excludeRecurring, true, $this->poolLimit(), $this->leftOut),
             $this->maxPerSchedule,
             $this->role
         )->take($this->eventLimit);
@@ -83,7 +116,8 @@ final class GraphicEvents
 
         if ($textShowAll) {
             // No take() here - "show all events" is exactly the option that lifts the count limit.
-            // The cap still applies; it is about which events, not how many.
+            // The cap still applies; it is about which events, not how many. So does what was taken
+            // off the image by hand: this option is for the events that are not on it.
             return self::applyPerScheduleCap(
                 self::upcomingGraphicEvents($this->role, $this->excludeRecurring), $this->maxPerSchedule, $this->role, $posterEvents
             );
@@ -91,7 +125,7 @@ final class GraphicEvents
 
         return self::takeWithPosterReserved(
             self::applyPerScheduleCap(
-                self::upcomingGraphicEvents($this->role, $this->excludeRecurring, false, $this->poolLimit()),
+                self::upcomingGraphicEvents($this->role, $this->excludeRecurring, false, $this->poolLimit(), $this->leftOut),
                 $this->maxPerSchedule,
                 $this->role,
                 $posterEvents
@@ -105,6 +139,12 @@ final class GraphicEvents
     public function hasUpcoming(): bool
     {
         return self::upcomingGraphicEvents($this->role, $this->excludeRecurring, false, 1)->isNotEmpty();
+    }
+
+    /** Whether the poster is empty only because every event with a flyer was taken off it. */
+    public function nothingChosen(): bool
+    {
+        return $this->leftOut && self::upcomingGraphicEvents($this->role, $this->excludeRecurring, true, 1)->isNotEmpty();
     }
 
     private function poolLimit(): int
@@ -138,13 +178,15 @@ final class GraphicEvents
      * Twice the number wanted is asked for, because a series moved past today can fall behind
      * events that were below the cut.
      *
+     * @param  array<int, int>  $leftOut  events not to list; left out of the query, so the next ones take their places
      * @return EloquentCollection<int, Event>
      */
-    public static function upcomingGraphicEvents(Role $role, bool $excludeRecurring = false, bool $flyersOnly = false, ?int $limit = null): EloquentCollection
+    public static function upcomingGraphicEvents(Role $role, bool $excludeRecurring = false, bool $flyersOnly = false, ?int $limit = null, array $leftOut = []): EloquentCollection
     {
         $narrow = fn ($query) => $query->with(['tickets', 'venue'])
             ->when($flyersOnly, fn ($q) => $q->whereNotNull('events.flyer_image_url')->where('events.flyer_image_url', '!=', ''))
-            ->when($excludeRecurring, fn ($q) => $q->whereNull('events.days_of_week'));
+            ->when($excludeRecurring, fn ($q) => $q->whereNull('events.days_of_week'))
+            ->when($leftOut, fn ($q) => $q->whereNotIn('events.id', $leftOut));
 
         // A series whose date today has begun moves to its next one, so it can fall below an
         // event past the rows fetched. Nothing unfetched is dated before the last fetched row
