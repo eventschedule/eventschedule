@@ -22,7 +22,7 @@
         </div>
     @else
         <!-- Manual unsubscribe form -->
-        <form method="POST" action="{{ route('role.unsubscribe') }}">
+        <form method="POST" action="{{ route('role.unsubscribe', request()->only('lang')) }}">
             @csrf
             <x-honeypot />
 

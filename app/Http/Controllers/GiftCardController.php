@@ -9,6 +9,7 @@ use App\Actions\GiftCards\RefundGiftCard;
 use App\Actions\GiftCards\SettleGiftCard;
 use App\Actions\GiftCards\SettleGiftCardInput;
 use App\Exceptions\BusinessException;
+use App\Http\Controllers\Traits\SpeaksGuestsLanguage;
 use App\Http\Requests\GiftCardPurchaseRequest;
 use App\Http\Sessions\PaymentReturns;
 use App\Models\Event;
@@ -24,6 +25,8 @@ use Stripe\StripeClient;
 
 class GiftCardController extends Controller
 {
+    use SpeaksGuestsLanguage;
+
     public function showPurchase($subdomain)
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
@@ -186,6 +189,8 @@ class GiftCardController extends Controller
         if (! $secret || ! hash_equals($giftCard->secret, $secret)) {
             abort(403);
         }
+
+        $this->speakGuestsLanguage(null, $giftCard->role);
 
         return view('gift-card.view', [
             'giftCard' => $giftCard,

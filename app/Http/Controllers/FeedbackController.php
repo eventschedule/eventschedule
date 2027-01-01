@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Traits\SpeaksGuestsLanguage;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\FeedbackNotification;
 use App\Models\Event;
@@ -22,36 +23,11 @@ use Illuminate\Validation\ValidationException;
 
 class FeedbackController extends Controller
 {
+    use SpeaksGuestsLanguage;
+
     public function show($eventId, $secret)
     {
-        $event = Event::findOrFail(UrlUtils::decodeId($eventId));
-        $sale = Sale::where('event_id', $event->id)->where('secret', $secret)->where('status', 'paid')->where('is_deleted', false)->firstOrFail();
-
-        $role = Role::where('subdomain', $sale->subdomain)->where('is_deleted', false)->first();
-        if (! $role) {
-            $event->loadMissing('roles');
-            $role = $event->role() ?? $event->roles->first();
-        }
-
-        if (! $role || ! $role->isPro()) {
-            abort(404);
-        }
-
-        if ($event->is_draft) {
-            abort(404);
-        }
-
-        if (! $event->isFeedbackEnabled($role)) {
-            abort(404);
-        }
-
-        // $sale->event_date is a venue-local calendar date, so the occurrence must be resolved
-        // in the venue's timezone. Without it the end instant lands a day early for any evening
-        // event west of UTC and the feedback page opens ~24h before the show.
-        $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-        if ($endDateTime->isFuture()) {
-            abort(404);
-        }
+        [$event, $sale, $role] = $this->resolveFeedback($eventId, $secret);
 
         $fonts = array_unique(array_filter([$role->font_family]));
 
@@ -64,15 +40,14 @@ class FeedbackController extends Controller
         return view('feedback.show', compact('event', 'sale', 'role', 'fonts'));
     }
 
-    public function store(Request $request, $eventId, $secret)
+    /**
+     * The secret link's event, purchase and schedule, and the page's language; 404 unless this
+     * event asks for feedback and has ended.
+     *
+     * @return array{0: Event, 1: Sale, 2: Role}
+     */
+    private function resolveFeedback($eventId, $secret): array
     {
-        // Honeypot. The page renders $errors->all(), so a ValidationException displays.
-        if (HoneypotUtils::isTripped($request)) {
-            throw ValidationException::withMessages([
-                'rating' => __('messages.invalid_request'),
-            ]);
-        }
-
         $event = Event::findOrFail(UrlUtils::decodeId($eventId));
         $sale = Sale::where('event_id', $event->id)->where('secret', $secret)->where('status', 'paid')->where('is_deleted', false)->firstOrFail();
 
@@ -85,6 +60,8 @@ class FeedbackController extends Controller
         if (! $role || ! $role->isPro()) {
             abort(404);
         }
+
+        $this->speakGuestsLanguage($sale->guestLanguage(), $role);
 
         if ($event->is_draft) {
             abort(404);
@@ -101,6 +78,20 @@ class FeedbackController extends Controller
         if ($endDateTime->isFuture()) {
             abort(404);
         }
+
+        return [$event, $sale, $role];
+    }
+
+    public function store(Request $request, $eventId, $secret)
+    {
+        // Honeypot. The page renders $errors->all(), so a ValidationException displays.
+        if (HoneypotUtils::isTripped($request)) {
+            throw ValidationException::withMessages([
+                'rating' => __('messages.invalid_request'),
+            ]);
+        }
+
+        [$event, $sale, $role] = $this->resolveFeedback($eventId, $secret);
 
         $existingFeedback = EventFeedback::where('sale_id', $sale->id)->first();
 

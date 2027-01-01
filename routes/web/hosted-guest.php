@@ -90,7 +90,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'awayForm'])->name('vendor_map.away')->middleware('throttle:30,1,vendor_spot_home');
         Route::post('/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'away'])->name('vendor_map.away.submit')->middleware('throttle:30,1,vendor_spot_home');
         Route::get('/request', [RoleGuestController::class, 'request'])->name('role.request');
-        Route::post('/follow', [RoleFollowController::class, 'follow'])->name('role.follow');
+        Route::post('/follow', [RoleFollowController::class, 'follow'])->name('role.follow')->middleware('page_language');
         Route::get('/follow', [RoleFollowController::class, 'followLanding']);
         // Claiming a schedule the app created while somebody entered an event, and the other
         // answer to the same page: this is not me. Registered ahead of the /{slug} catch-alls, and
@@ -110,7 +110,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         // other throttled route in this group - a visitor who just used the cart would arrive
         // pre-blocked. The real limit is the per-email one in the controller.
         Route::post('/audience/join', [RoleSubscriberController::class, 'store'])
-            ->name('role.audience.join')->middleware('throttle:5,1,audience_join');
+            ->name('role.audience.join')->middleware(['throttle:5,1,audience_join', 'page_language']);
         // The same join, posted from the signup form a schedule embeds on its OWN website
         // (?embed=true&form=subscribe, issue #125). A route of its own because it is CSRF-exempt
         // (bootstrap/app.php): inside a cross-site iframe the SameSite=lax session cookie is never
@@ -128,7 +128,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         // would arrive pre-blocked. The real limits are the per-email and per-event ones in the
         // controller, which an IP throttle cannot see.
         Route::post('/interest/join', [EventInterestController::class, 'store'])
-            ->name('event.interest.join')->middleware('throttle:5,1,event_interest_join');
+            ->name('event.interest.join')->middleware(['throttle:5,1,event_interest_join', 'page_language']);
         // Promotion click-through. Counted and billed here, then redirected, so the
         // advertiser only pays for clicks that actually left this page.
         //
@@ -143,31 +143,31 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/guest-add', [EventSubmissionController::class, 'showGuestImport'])->name('event.guest_import');
         Route::get('/guest-submit', [EventSubmissionController::class, 'showGuestSubmit'])->name('event.guest_submit');
         Route::get('/guest-submit/google', [EventSubmissionController::class, 'guestSubmitGoogle'])->name('event.guest_submit.google');
-        Route::post('/guest-add', [EventSubmissionController::class, 'guestImport'])->name('event.guest_import.store')->middleware('throttle:10,1,guest_add');
-        Route::post('/guest-add/check-email', [EventSubmissionController::class, 'checkEmail'])->name('event.check_email')->middleware('throttle:10,1,guest_add_email');
+        Route::post('/guest-add', [EventSubmissionController::class, 'guestImport'])->name('event.guest_import.store')->middleware(['throttle:10,1,guest_add', 'page_language']);
+        Route::post('/guest-add/check-email', [EventSubmissionController::class, 'checkEmail'])->name('event.check_email')->middleware(['throttle:10,1,guest_add_email', 'page_language']);
         // Named for the same reason the /claim routes are, and doubly so here: this is the SAME
         // controller method as sign_up.send_code, mailing the same code, and it was the one copy
         // left sharing the unprefixed per-IP bucket with every other throttled guest route on the
         // host. That pool mixes decay windows - /submit-comment is 20,60 - so one comment could
         // set an hour-long timer that then locked this out after five hits.
-        Route::post('/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware('throttle:5,1,guest_add_code');
+        Route::post('/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware(['throttle:5,1,guest_add_code', 'page_language']);
         Route::get('/booking-request', [BookingRequestController::class, 'showBookingRequest'])->name('event.booking_request');
-        Route::post('/booking-request', [BookingRequestController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
+        Route::post('/booking-request', [BookingRequestController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware(['throttle:10,1,booking_request', 'page_language']);
         // Appointments (Calendly-style booking). Registered before the /{slug} catch-alls below.
         Route::get('/book', [AppointmentController::class, 'showBook'])->name('appointments.book');
         Route::get('/book/{typeSlug}', [AppointmentController::class, 'showBookType'])->name('appointments.book_type');
-        Route::get('/book/{typeSlug}/slots', [AppointmentController::class, 'slots'])->name('appointments.slots')->middleware('throttle:60,1');
-        Route::post('/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
-        Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
-        Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
+        Route::get('/book/{typeSlug}/slots', [AppointmentController::class, 'slots'])->name('appointments.slots')->middleware(['throttle:60,1', 'page_language']);
+        Route::post('/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware(['throttle:10,1', 'page_language']);
+        Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware(['throttle:10,1', 'page_language']);
+        Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware(['throttle:20,1', 'page_language']);
         Route::get('/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube')->middleware('throttle:20,1');
         Route::post('/curate-event/{hash}', [EventListingController::class, 'curate'])->name('event.curate');
-        Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
-        Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
-        Route::post('/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
-        Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
-        Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
-        Route::post('/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
+        Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware(['throttle:10,60', 'page_language']);
+        Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware(['throttle:20,60,submit_comment', 'page_language']);
+        Route::post('/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware(['throttle:10,60,submit_photo', 'page_language']);
+        Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware(['throttle:30,60', 'page_language']);
+        Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware(['throttle:20,60', 'page_language']);
+        Route::post('/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware(['throttle:10,5', 'page_language']);
         Route::post('/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware(['throttle:20,1', 'page_language']);
         // Allocated seating, guest side. The hold token lives in the SESSION, never in the
         // payload, so one visitor cannot claim another's held seats by replaying a token.
@@ -183,12 +183,12 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/checkout/cancel/{sale_id}/{date}', [TicketCheckoutController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
         Route::get('/payment/success/{sale_id}', [TicketCheckoutController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
         Route::get('/payment/cancel/{sale_id}', [TicketCheckoutController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
-        Route::get('/gift-cards', [GiftCardController::class, 'showPurchase'])->name('gift_card.purchase');
-        Route::post('/gift-cards', [GiftCardController::class, 'purchase'])->name('gift_card.purchase.store')->middleware('throttle:10,1');
+        Route::get('/gift-cards', [GiftCardController::class, 'showPurchase'])->name('gift_card.purchase')->middleware('page_language');
+        Route::post('/gift-cards', [GiftCardController::class, 'purchase'])->name('gift_card.purchase.store')->middleware(['throttle:10,1', 'page_language']);
         Route::get('/gift-cards/success/{gift_card_id}', [GiftCardController::class, 'success'])->name('gift_card.success')->middleware(['throttle:100,1', 'page_language']);
-        Route::get('/gift-cards/cancel/{gift_card_id}', [GiftCardController::class, 'cancel'])->name('gift_card.cancel')->middleware('throttle:100,1');
+        Route::get('/gift-cards/cancel/{gift_card_id}', [GiftCardController::class, 'cancel'])->name('gift_card.cancel')->middleware(['throttle:100,1', 'page_language']);
         Route::get('/gift-cards/payment/success/{gift_card_id}', [GiftCardController::class, 'paymentUrlSuccess'])->name('gift_card.payment_url.success')->middleware('throttle:100,1');
-        Route::get('/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');
+        Route::get('/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware(['throttle:100,1', 'page_language']);
         Route::post('/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware(['throttle:20,1', 'page_language']);
         // iCal download for Apple Calendar
         Route::get('/{slug}/{id}/ical', [FeedController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
@@ -197,8 +197,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/feed/ical', [FeedController::class, 'icalFeed'])->name('feed.ical');
         Route::get('/feed/rss', [FeedController::class, 'rssFeed'])->name('feed.rss');
         // Carpool
-        Route::get('/carpool/{event_hash}', [CarpoolController::class, 'index'])->name('carpool.index');
-        Route::get('/carpool/{event_hash}/{date}', [CarpoolController::class, 'index'])->name('carpool.index_date')->where(['date' => '\d{4}-\d{2}-\d{2}']);
+        Route::get('/carpool/{event_hash}', [CarpoolController::class, 'index'])->name('carpool.index')->middleware('page_language:signed_out');
+        Route::get('/carpool/{event_hash}/{date}', [CarpoolController::class, 'index'])->name('carpool.index_date')->middleware('page_language:signed_out')->where(['date' => '\d{4}-\d{2}-\d{2}']);
         Route::post('/carpool/{event_hash}/agree', [CarpoolController::class, 'agreeDisclaimer'])->name('carpool.agree_disclaimer')->middleware('throttle:5,1');
         Route::post('/carpool/{event_hash}/offer', [CarpoolController::class, 'storeOffer'])->name('carpool.store_offer')->middleware('throttle:10,60');
         Route::post('/carpool/{event_hash}/offer/{offer_hash}/cancel', [CarpoolController::class, 'cancelOffer'])->name('carpool.cancel_offer')->middleware('throttle:10,1');

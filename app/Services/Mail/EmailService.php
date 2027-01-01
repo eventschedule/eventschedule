@@ -256,13 +256,17 @@ class EmailService
             }
         }
 
+        // The schedule's, as the page the card was bought on and the one this mail opens: whatever
+        // makes a card active is no reader of it (its organizer, or a payment webhook).
+        $language = is_valid_language_code($role->language_code) ? $role->language_code : app()->getLocale();
+
         try {
             if (! $this->isTestEmail($giftCard->recipient_email)) {
                 SendQueuedEmail::dispatch(
                     new GiftCardRecipient($giftCard, $role),
                     $giftCard->recipient_email,
                     $role->id,
-                    app()->getLocale()
+                    $language
                 )->onQueue(UrgentQueue::open());
             }
 
@@ -277,7 +281,7 @@ class EmailService
                     new GiftCardReceipt($giftCard, $role),
                     $giftCard->purchaser_email,
                     $role->id,
-                    app()->getLocale()
+                    $language
                 )->onQueue(UrgentQueue::open());
             }
 

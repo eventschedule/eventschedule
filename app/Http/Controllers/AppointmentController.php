@@ -6,6 +6,7 @@ use App\Actions\Appointments\BookingCancelledBy;
 use App\Actions\Appointments\CancelBooking;
 use App\Exceptions\BusinessException;
 use App\Exceptions\EventCreationLimitException;
+use App\Http\Controllers\Traits\SpeaksGuestsLanguage;
 use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Http\Sessions\PaymentReturns;
 use App\Models\AppointmentType;
@@ -41,6 +42,7 @@ use Stripe\StripeClient;
 class AppointmentController extends Controller
 {
     use ReschedulesAppointments;
+    use SpeaksGuestsLanguage;
     use SpeaksRequestLanguage;
 
     public function __construct(protected AppointmentService $appointments) {}
@@ -594,6 +596,8 @@ class AppointmentController extends Controller
             ->where('secret', $secret)
             ->where('is_deleted', false)
             ->firstOrFail();
+
+        $this->speakGuestsLanguage($sale->guestLanguage(), $event->creatorRole);
 
         return [$event, $sale];
     }

@@ -35,6 +35,8 @@ class RoleUnsubscribeController extends Controller
 
     public function unsubscribe(Request $request, StopScheduleMail $stopScheduleMail)
     {
+        $this->applyUnsubscribeLocale($request);
+
         if ($request->has('sig')) {
             // Link-based unsubscription (from email) - verify HMAC
             $email = $this->signedUnsubscribeEmail($request);
@@ -61,7 +63,7 @@ class RoleUnsubscribeController extends Controller
         // A session flag, not ?email=: the view used to treat the mere presence of ?email= as
         // success, so every unsigned footer link that carried one reported an unsubscribe that
         // never happened.
-        return redirect()->route('role.show_unsubscribe')->with('role_unsubscribed', true);
+        return redirect()->route('role.show_unsubscribe', $request->only('lang'))->with('role_unsubscribed', true);
     }
 
     /**
