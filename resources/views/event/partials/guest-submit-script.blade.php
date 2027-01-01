@@ -1039,7 +1039,7 @@
             // The date and time as the picker shows them, for the confirmation card.
             sentWhen() {
                 const picker = this.pickers.date;
-                const d = picker && picker.selectedDates[0] ? picker.formatDate(picker.selectedDates[0], 'M j, Y') : this.event.event_date;
+                const d = picker && picker.selectedDates[0] ? new Intl.DateTimeFormat(window.appLocale || undefined, { year: 'numeric', month: 'short', day: 'numeric', numberingSystem: 'latn' }).format(picker.selectedDates[0]) : this.event.event_date;
                 return [d, this.timeText.start].filter(Boolean).join(' · ');
             },
 

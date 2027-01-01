@@ -542,7 +542,7 @@
 
             sentWhen() {
                 const picker = this.pickers.date;
-                const d = picker && picker.selectedDates[0] ? picker.formatDate(picker.selectedDates[0], 'M j, Y') : this.event.event_date;
+                const d = picker && picker.selectedDates[0] ? new Intl.DateTimeFormat(window.appLocale || undefined, { year: 'numeric', month: 'short', day: 'numeric', numberingSystem: 'latn' }).format(picker.selectedDates[0]) : this.event.event_date;
                 let times = [this.timeText.start, this.timeText.end].filter(Boolean).join(' - ');
                 // Whose clock, where the visitor's own reads differently.
                 if (times && this.timezoneMismatch) times += ' (' + this.zoneName(this.scheduleTimezone) + ')';
