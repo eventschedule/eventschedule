@@ -15,7 +15,7 @@
             .import-shell .page-filters { margin: 0 0 1rem; }
             .import-shell .page-filter select { min-width: 14rem; }
             /* The two ways in (type them, or bring a file) are the kit's tabs, inside the card. */
-            .import-tabs.ap-tabs-wrap { margin: 0; padding: 0 1.25rem; }
+            .import-tabs.ap-tabs-wrap { margin: 0; padding: 1rem 1.25rem 0; }
             .import-pane { padding: 1.25rem; }
             .import-sheet { width: 100%; }
             .import-sheet th { padding: 0 0.5rem 0.5rem 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-align: start; text-transform: uppercase; white-space: nowrap; color: rgb(var(--ap-ink-3)); }
