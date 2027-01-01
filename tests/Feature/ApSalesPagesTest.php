@@ -73,6 +73,14 @@ class ApSalesPagesTest extends TestCase
         return $this->actingAs($user)->get(route('sales', $query))->assertOk()->getContent();
     }
 
+    /** On a phone an order is a stack of lines, and its total stood alone at the far edge. */
+    public function test_an_orders_total_starts_its_line_on_a_phone(): void
+    {
+        $view = file_get_contents(resource_path('views/ticket/sales.blade.php'));
+
+        $this->assertMatchesRegularExpression('/@media \(max-width: \d+px\) \{.*?\.sales-list td\.c-total \{\s*text-align: start;/s', $view);
+    }
+
     public function test_the_page_opens_with_one_title_row_and_draws_each_order_once(): void
     {
         [$owner] = $this->scheduleWithASale();

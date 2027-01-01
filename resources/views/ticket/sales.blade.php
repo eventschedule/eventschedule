@@ -556,6 +556,9 @@
               .sales-list .c-total {
                 order: 1;
               }
+              .sales-list td.c-total {
+                text-align: start;
+              }
               .sales-list .c-total .event-chip {
                 display: inline-block;
                 margin: 0;
