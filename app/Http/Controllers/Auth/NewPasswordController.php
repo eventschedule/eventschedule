@@ -50,9 +50,7 @@ class NewPasswordController extends Controller
         // Carried out of the closure: Password::reset() hands back a status string and nothing
         // else, and the sign-in below needs the model. Captured by reference rather than re-queried
         // so it is the same instance the closure just wrote.
-        $claimed = null;
-        $resetUser = null;
-        $first = false;
+        $claimed = $resetUser = $first = null;
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the

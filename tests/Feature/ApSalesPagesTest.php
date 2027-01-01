@@ -78,7 +78,7 @@ class ApSalesPagesTest extends TestCase
     {
         $view = file_get_contents(resource_path('views/ticket/sales.blade.php'));
 
-        $this->assertMatchesRegularExpression('/@media \(max-width: \d+px\) \{.*?\.sales-list td\.c-total \{\s*text-align: start;/s', $view);
+        $this->assertMatchesRegularExpression('/@media \(max-width: [\d.]+px\) \{.*?\.sales-list td\.c-total \{\s*text-align: start;/s', $view);
     }
 
     public function test_the_page_opens_with_one_title_row_and_draws_each_order_once(): void
