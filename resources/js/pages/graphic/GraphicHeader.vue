@@ -60,7 +60,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import HeaderAdd from './HeaderAdd.vue';
 import HeaderItem from './HeaderItem.vue';
-import { addToRow, boxOf, contrast, inRow, moved, place, placeText, plain, refit, sized, snap, stripColor, underLine } from './header-design.js';
+import { addToRow, boxOf, contrast, inRow, moved, place, placeText, plain, refit, sized, snap, stripColor, underLine, spoken } from './header-design.js';
 
 const props = defineProps({
     modelValue: { type: Object, required: true },
@@ -110,7 +110,7 @@ const changed = () => open.value && ! same(draft.value, props.modelValue);
 const keyed = (design) => Object.assign(JSON.parse(JSON.stringify(design)), { items: design.items.map((item) => Object.assign({}, item, { key: ++keys })) });
 
 function nameOf(item) {
-    if (item.kind === 'text') { return item.text.replace(/\*/g, '') || props.words.text; }
+    if (item.kind === 'text') { return spoken(item.text, props.tokens, logos.dates) || props.words.text; }
     return item.kind === 'strip' ? props.words.strip : (item.name || props.words.picture);
 }
 

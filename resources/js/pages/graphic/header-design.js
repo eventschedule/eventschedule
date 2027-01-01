@@ -299,6 +299,11 @@ export function stripColor(header, letters) {
     return contrast(dark, header) < 1.15 || contrast(light, letters) > contrast(dark, letters) ? light : dark;
 }
 
+/** A line as it reads today, to name it by: the codes are in its field, where they are written. */
+export function spoken(text, tokens, dates) {
+    return tokens.reduce((line, { token, value, label }) => line.replaceAll(token, value || dates[token] || label), text.replace(/\*/g, ''));
+}
+
 /**
  * A line with the words from `from` to `to` of it between stars, or without theirs when they all had
  * them already. A variable is taken whole, and nothing chosen is the word at the cursor.

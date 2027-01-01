@@ -174,4 +174,20 @@ class HeaderDesignScriptTest extends TestCase
             say([place.x - place.width / 2 < a.x, place.x + place.width / 2 > b.x + b.w, ...said, d.stripUnder(design.items[3], design) === strip]);
         JS));
     }
+
+    public function test_a_line_is_named_by_what_it_reads_today(): void
+    {
+        $this->assertSame(['Out Friday 01/01', 'Name {year}'], $this->node(<<<'JS'
+            const tokens = [{ token: '{day_pad}/{month_pad}', label: 'Today', value: '01/01' }, { token: '{day_name}', label: 'Day', value: '' }, { token: '{schedule_name}', label: 'Name', value: '' }];
+            say([d.spoken('*Out* {day_name} {day_pad}/{month_pad}', tokens, { '{day_name}': 'Friday' }), d.spoken('{schedule_name} {year}', tokens, {})]);
+        JS));
+    }
+
+    public function test_the_first_logo_is_the_right_one_where_people_read_from_the_right(): void
+    {
+        $this->assertSame([true, false], $this->node(<<<'JS'
+            const first = (rtl) => { const design = start(logo(1, true), logo(2, true)); d.arrange(design, design.items, box(design), rtl); return design.items[0].x > design.items[1].x; };
+            say([first(true), first(false)]);
+        JS));
+    }
 }
