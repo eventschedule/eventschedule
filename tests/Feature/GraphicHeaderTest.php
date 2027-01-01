@@ -331,6 +331,21 @@ class GraphicHeaderTest extends TestCase
         $this->assertCount(1, Storage::files('public'));
     }
 
+    public function test_a_small_file_that_holds_a_huge_picture_is_not_opened(): void
+    {
+        // 72 megapixels of one color, in black and white: a real picture in a file of a few KB.
+        $chunk = fn (string $type, string $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+        $png = "\x89PNG\r\n\x1a\n".$chunk('IHDR', pack('NNCCCCC', 9000, 8000, 1, 0, 0, 0, 0))
+            .$chunk('IDAT', gzcompress(str_repeat("\0", (1 + 9000 / 8) * 8000), 9)).$chunk('IEND', '');
+        $this->assertLessThan(20000, strlen($png));
+        $this->assertSame([9000, 8000], array_slice(getimagesizefromstring($png), 0, 2));
+
+        foreach (['0', '1'] as $background) {
+            $this->actingAs($this->owner)->post($this->to('graphic_header_pictures'), ['picture' => UploadedFile::fake()->createWithContent('a.png', $png), 'background' => $background], ['Accept' => 'application/json'])->assertStatus(422);
+        }
+        $this->assertSame([], Storage::files('public'));
+    }
+
     public function test_the_logos_on_offer_are_its_own_and_its_coming_venues(): void
     {
         $this->png('#0000ff', 80, 80)->storeAs('public', 'own.png');
