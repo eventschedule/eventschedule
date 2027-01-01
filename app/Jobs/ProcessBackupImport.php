@@ -108,16 +108,22 @@ class ProcessBackupImport implements ShouldQueue
             Storage::disk('local')->delete($filePath);
             $job->update(['file_path' => null]);
 
-            // Send email report
-            Mail::to($job->user->email)->locale($locale)->send(
-                new BackupImportComplete($report)
-            );
+            // Telling the user is not part of the import, so it has a catch of its own, as the
+            // export's has: the schedules are in, and "Import failed. Please try again." because a
+            // mail server did not answer had them imported a second time.
+            try {
+                Mail::to($job->user->email)->locale($locale)->send(
+                    new BackupImportComplete($report)
+                );
 
-            OneSignalService::pushToUser($job->user, [
-                'title_key' => 'messages.push_backup_import_title',
-                'body_key' => 'messages.push_backup_import_body',
-                'url' => app_url(route('profile.edit', [], false)).'#section-backup',
-            ], null);
+                OneSignalService::pushToUser($job->user, [
+                    'title_key' => 'messages.push_backup_import_title',
+                    'body_key' => 'messages.push_backup_import_body',
+                    'url' => app_url(route('profile.edit', [], false)).'#section-backup',
+                ], null);
+            } catch (\Throwable $notificationFailure) {
+                report($notificationFailure);
+            }
 
         } catch (\Exception $e) {
             report($e);
