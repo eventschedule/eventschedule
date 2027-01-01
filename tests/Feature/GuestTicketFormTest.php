@@ -179,7 +179,7 @@ class GuestTicketFormTest extends TestCase
         // A refusal can carry an event's name, and this is inside the form's Vue mount.
         $html = $this->withSession(['error' => 'No room at {{ 7 * 7 }}'])->get($url)->assertOk()->getContent();
         $form = substr($html, strpos($html, 'id="ticket-selector"'));
-        $this->assertSame(1, preg_match('/<div v-pre class="[^"]*">\s*No room at \{\{ 7 \* 7 \}\}\s*<\/div>/', $form));
+        $this->assertSame(1, preg_match('/<div v-pre role="alert" class="[^"]*">\s*No room at \{\{ 7 \* 7 \}\}\s*<\/div>/', $form));
 
         // What the server refused about a field is below the tickets now, so the first of it is
         // handed to the bar, with the field to bring into view.
@@ -200,6 +200,32 @@ class GuestTicketFormTest extends TestCase
         $html = $this->flushSession()->withSession(['errors' => $errors, '_old_input' => ['event_id' => 'abc'], 'cart_submitted' => true])->get($url)->assertOk()->getContent();
         $this->assertStringNotContainsString('this.say("The password', $html);
         $this->assertStringNotContainsString('this.say("The password', $this->flushSession()->get($url)->getContent(), 'and only then');
+    }
+
+    /** A phone showed it three times on a sign-up: a toast, and a line under the last field. */
+    public function test_a_refusal_is_said_once_at_the_top_of_the_form_it_belongs_to(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $tickets = $this->createEvent($role, ['tickets_enabled' => true, 'creator_role_id' => $role->id]);
+        $this->createTicket($tickets, ['price' => 10, 'quantity' => 5]);
+        $signUp = $this->createEvent($role, ['rsvp_enabled' => true, 'creator_role_id' => $role->id]);
+        $toast = 'text: "Already on the list."';
+
+        foreach ([[$tickets, 'tickets', 'id="ticket-selector"'], [$signUp, 'rsvp', 'id="rsvp-form"']] as [$event, $form, $mount]) {
+            $url = $event->fresh()->getGuestUrl($role->subdomain).'?'.$form.'=true';
+            $own = ['error' => 'Already on the list.', '_old_input' => ['event_id' => 'abc', 'name' => 'Sam']];
+
+            $html = $this->flushSession()->withSession($own)->get($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString($toast, $html, $form);
+            $this->assertSame(1, substr_count($html, 'role="alert" class="gk-note gk-note-bad mb-6">Already on the list.'), $form);
+            $note = strpos($html, 'gk-note-bad mb-6">Already');
+            $this->assertGreaterThan(strpos($html, $mount), $note, $form);
+            $this->assertLessThan(strpos($html, 'name="name"'), $note, $form.': above the first field');
+
+            // Somebody else's refusal (a cart's, a fan's video) leaves the form closed, so it is toasted.
+            $html = $this->flushSession()->withSession(['error' => 'Already on the list.'])->get(strtok($url, '?'))->assertOk()->getContent();
+            $this->assertStringContainsString($toast, $html, $form);
+        }
     }
 
     public function test_the_bar_fits_the_embed_and_the_sign_up_form_hides_its_message_until_it_has_one(): void

@@ -142,6 +142,8 @@
         <input type="hidden" name="lang" value="{{ $role->displayLanguageCode() }}">
         @endisset
 
+        @include('event.partials.form-refusal')
+
         @if ($event->rsvp_limit)
         @php $remaining = (new \App\Queries\Events\EventStock($event))->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()); @endphp
         <div class="mb-6 text-sm gk-rsvp-mute">
@@ -419,13 +421,6 @@
             <input type="hidden" name="cf-turnstile-response" :value="turnstileToken">
             <x-input-error :messages="$errors->get('cf-turnstile-response')" class="mt-2" />
         </div>
-
-        @if (session('error'))
-        {{-- v-pre: this is inside the form's Vue mount, and a refusal can name an event. --}}
-        <div v-pre class="mb-6 gk-note gk-note-bad">
-            {{ session('error') }}
-        </div>
-        @endif
 
         {{-- Said in the page, where a browser alert box used to be. The cloak rule is this
              file's own: no other reaches this form, and without it the box was on screen,

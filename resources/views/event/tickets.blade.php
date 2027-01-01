@@ -1569,13 +1569,7 @@
              (Sale::guestReads() takes only this schedule's two languages). --}}
         <input type="hidden" name="lang" value="{{ $role->displayLanguageCode() }}">
 
-        @if (session('error'))
-        {{-- v-pre: a refusal can name an event (TicketCheckoutController::refuseCartLeg()), and this is
-             inside the form's Vue mount, where a name holding a mustache would be compiled. --}}
-        <div v-pre class="gk-note gk-note-bad mb-6">
-            {{ session('error') }}
-        </div>
-        @endif
+        @include('event.partials.form-refusal')
 
         {{-- Nothing can be bought right now: every ticket is sold, or none is inside its sales
              window. The total and the button row below are hidden in that state, so without this
