@@ -127,22 +127,13 @@ class GridDesign extends AbstractEventDesign
 
     /**
      * Add date overlay on top of the flyer image
-     * Semi-transparent dark background with white text
+     * White on a semi-transparent dark band, or the date's own color (dateOnFlyer())
      */
     protected function addDateOverlay(Event $event, int $x, int $y): void
     {
         $text = $this->getOverlayText($event);
 
-        // Create semi-transparent dark background at top of flyer
-        $bgColor = imagecolorallocatealpha($this->im, 0, 0, 0, 50); // ~60% opacity
-        imagefilledrectangle(
-            $this->im,
-            $x,
-            $y,
-            $x + self::FLYER_WIDTH,
-            $y + self::DATE_OVERLAY_HEIGHT,
-            $bgColor
-        );
+        $color = $this->dateOnFlyer($x, $y, self::FLYER_WIDTH, self::DATE_OVERLAY_HEIGHT);
 
         // Calculate text position (centered)
         // Use getSmartFontPath for consistent font selection with addText()
@@ -153,13 +144,12 @@ class GridDesign extends AbstractEventDesign
         $textX = $x + (self::FLYER_WIDTH - $textWidth) / 2 - $leftOffset;
         $textY = $y + 10; // Padding from top
 
-        // Add white text
-        $this->addText($text, (int) $textX, $textY, $fontSize, $this->c['white'], 'bold');
+        $this->addText($text, (int) $textX, $textY, $fontSize, $color, 'bold');
     }
 
     /**
      * Add date bar above the flyer (separate from flyer image)
-     * Solid dark background with white text
+     * White on a solid dark bar, or the date's own color, on a shade of the bar it reads on
      */
     protected function addDateAbove(Event $event, int $x, int $y): void
     {
@@ -175,6 +165,9 @@ class GridDesign extends AbstractEventDesign
             $y + self::DATE_BAR_HEIGHT,
             $bgColor
         );
+        if (($color = $this->dateColor()) !== null) {
+            $this->shadeBehind($x, $y, self::FLYER_WIDTH + 1, self::DATE_BAR_HEIGHT + 1, $color);
+        }
 
         // Calculate text position (centered)
         // Use getSmartFontPath for consistent font selection with addText()
@@ -185,8 +178,7 @@ class GridDesign extends AbstractEventDesign
         $textX = $x + (self::FLYER_WIDTH - $textWidth) / 2 - $leftOffset;
         $textY = $y + 8; // Padding from top
 
-        // Add white text
-        $this->addText($text, (int) $textX, $textY, $fontSize, $this->c['white'], 'bold');
+        $this->addText($text, (int) $textX, $textY, $fontSize, $color ?? $this->c['white'], 'bold');
     }
 
     /**

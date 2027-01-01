@@ -9851,4 +9851,8 @@ return [
     'graphic_header_bad_picture' => 'No se ha podido usar esta imagen. Puede que sea demasiado grande o que no sea JPG, PNG, GIF ni WebP.',
     'graphic_sum_built' => 'cabecera creada aquí',
     'graphic_header_undo' => 'Deshacer',
+    'graphic_color_other' => 'Otro color',
+    'graphic_date_color' => 'Color de la fecha',
+    'graphic_date_color_help' => 'Detrás de la fecha se pone un tono claro u oscuro solo donde costaría leerla sin él.',
+    'graphic_border_color' => 'Color del borde',
 ];

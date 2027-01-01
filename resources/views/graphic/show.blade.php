@@ -825,7 +825,9 @@
                         @foreach (['' => 'graphic_none', 'black' => 'graphic_border_black', 'white' => 'graphic_border_white', 'accent' => 'accent_color'] as $border => $borderLabel)
                         <label class="gfx-opt"><input type="radio" class="sr-only" name="border" value="{{ $border }}" v-model="s.border"><span>{{ __('messages.'.$borderLabel) }}</span></label>
                         @endforeach
+                        <label class="gfx-opt"><input type="radio" class="sr-only" name="border" value="other" :checked="otherBorder" @change="s.border = lastBorder"><span>{{ __('messages.graphic_color_other') }}</span></label>
                     </div>
+                    <color-field v-if="otherBorder" id="gfx-border-color" class="gfx-own-color" v-model="s.border" label="{{ __('messages.graphic_border_color') }}"></color-field>
                     <p class="gfx-hint" id="gfx-border-tip" v-if="s.border">{{ __('messages.graphic_border_help') }}</p>
                 </div>
             </div>
@@ -905,6 +907,10 @@
                                 <label class="gfx-opt"><input type="radio" class="sr-only" name="date_style" value="poster" v-model="s.date_style"><span>{{ __('messages.graphic_date_style_poster') }}</span></label>
                             </div>
                             <p class="gfx-hint" id="gfx-date-style-tip">{{ __('messages.graphic_date_style_help') }}</p>
+                        </div>
+                        <div class="gfx-field" v-if="datesDrawn">
+                            <color-field id="gfx-date-color" v-model="s.date_color" label="{{ __('messages.graphic_date_color') }}" none="{{ __('messages.automatic') }}"></color-field>
+                            <p class="gfx-hint">{{ __('messages.graphic_date_color_help') }}</p>
                         </div>
                         <div class="gfx-field">
                             <div class="gfx-switch">

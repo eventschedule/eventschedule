@@ -543,22 +543,13 @@ class RowDesign extends AbstractEventDesign
 
     /**
      * Add date overlay on top of the flyer image
-     * Semi-transparent dark background with white text
+     * White on a semi-transparent dark band, or the date's own color (dateOnFlyer())
      */
     protected function addDateOverlay(Event $event, int $x, int $y, int $width): void
     {
         $text = $this->getOverlayText($event);
 
-        // Create semi-transparent dark background at top of flyer
-        $bgColor = imagecolorallocatealpha($this->im, 0, 0, 0, 50); // ~60% opacity
-        imagefilledrectangle(
-            $this->im,
-            $x,
-            $y,
-            $x + $width,
-            $y + self::DATE_OVERLAY_HEIGHT,
-            $bgColor
-        );
+        $color = $this->dateOnFlyer($x, $y, $width, self::DATE_OVERLAY_HEIGHT);
 
         // Calculate text position (centered)
         // Use getSmartFontPath for consistent font selection with addText()
@@ -569,18 +560,23 @@ class RowDesign extends AbstractEventDesign
         $textX = $x + ($width - $textWidth) / 2 - $leftOffset;
         $textY = $y + 10; // Padding from top
 
-        // Add white text
-        $this->addText($text, (int) $textX, $textY, $fontSize, $this->c['white'], 'bold');
+        $this->addText($text, (int) $textX, $textY, $fontSize, $color, 'bold');
     }
 
     /**
      * The date above its flyer: large, on the background itself, in the schedule's own font color
-     * where that can be read there and in black or white where it cannot.
+     * where that can be read there and in black or white where it cannot; or in the color chosen for
+     * it, on a shade where the background needs one.
      */
     protected function addDateAbove(Event $event, int $x, int $y, int $width): void
     {
         $text = $this->sanitizeText($this->getOverlayText($event));
-        $color = $this->readableOn($x, $y, $width, self::DATE_LINE_HEIGHT);
+        $color = $this->dateColor();
+        if ($color === null) {
+            $color = $this->readableOn($x, $y, $width, self::DATE_LINE_HEIGHT);
+        } else {
+            $this->shadeBehind($x, $y, $width, self::DATE_LINE_HEIGHT, $color);
+        }
 
         if ($this->getOption('date_style') === 'poster'
             && PosterLettering::draw($this->im, $text, $x, $y, $width, self::DATE_LINE_HEIGHT, self::POSTER_DIGIT_HEIGHT, $color)) {
@@ -635,18 +631,6 @@ class RowDesign extends AbstractEventDesign
         }
 
         return $dark ? $this->c['black'] : $this->c['white'];
-    }
-
-    /** WCAG's relative luminance of a color, 0 to 1. */
-    private function luminance(int $color): float
-    {
-        $channel = function (int $value): float {
-            $value /= 255;
-
-            return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
-        };
-
-        return 0.2126 * $channel(($color >> 16) & 0xFF) + 0.7152 * $channel(($color >> 8) & 0xFF) + 0.0722 * $channel($color & 0xFF);
     }
 
     /** A header made for these rows is as wide as they are: up to a quarter of that tall, it is drawn whole. */

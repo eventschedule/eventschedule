@@ -9924,4 +9924,8 @@ return [
     'graphic_header_bad_picture' => 'This picture could not be used. It may be too large, or not a JPG, PNG, GIF or WebP.',
     'graphic_sum_built' => 'Built header',
     'graphic_header_undo' => 'Undo',
+    'graphic_color_other' => 'Another color',
+    'graphic_date_color' => 'Color of the date',
+    'graphic_date_color_help' => 'A light or dark shade goes behind the date only where it would be hard to read without one.',
+    'graphic_border_color' => 'Color of the border',
 ];

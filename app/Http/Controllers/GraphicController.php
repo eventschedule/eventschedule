@@ -135,8 +135,9 @@ class GraphicController extends Controller
             'exclude_recurring' => 'boolean',
             'date_position' => 'nullable|in:overlay,above',
             'date_style' => 'nullable|in:poster',
+            'date_color' => 'nullable|hex_color|size:7',
             'qr_codes' => 'boolean',
-            'border' => 'nullable|in:'.implode(',', GraphicSettings::BORDERS),
+            'border' => ['nullable', 'string', 'regex:/^('.implode('|', GraphicSettings::BORDERS).'|#[0-9a-fA-F]{6})$/D'],
             'event_count' => 'nullable|integer|min:1|max:20',
             'max_per_row' => 'nullable|integer|min:1|max:20',
             'max_per_schedule' => 'nullable|integer|min:1|max:20',
@@ -353,6 +354,7 @@ class GraphicController extends Controller
         return [
             'date_position' => $flyerLayout ? ($request->get('date_position') ?: null) : null,
             'date_style' => $request->get('date_style') ?: null,
+            'date_color' => $request->get('date_color') ?: null,
             'qr_codes' => $request->has('qr_codes')
                 ? $request->boolean('qr_codes')
                 : (bool) ($graphicSettings['qr_codes'] ?? true),

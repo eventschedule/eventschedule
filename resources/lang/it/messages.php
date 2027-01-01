@@ -9850,4 +9850,8 @@ return [
     'graphic_header_bad_picture' => 'Non è stato possibile usare questa immagine. Potrebbe essere troppo grande, o non essere JPG, PNG, GIF o WebP.',
     'graphic_sum_built' => 'intestazione creata qui',
     'graphic_header_undo' => 'Annulla l\'ultima azione',
+    'graphic_color_other' => 'Un altro colore',
+    'graphic_date_color' => 'Colore della data',
+    'graphic_date_color_help' => 'Dietro la data compare una tinta chiara o scura solo dove altrimenti sarebbe difficile da leggere.',
+    'graphic_border_color' => 'Colore del bordo',
 ];

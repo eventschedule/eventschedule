@@ -9851,4 +9851,8 @@ return [
     'graphic_header_bad_picture' => 'Dieses Bild konnte nicht verwendet werden. Es ist vielleicht zu groß oder kein JPG, PNG, GIF oder WebP.',
     'graphic_sum_built' => 'gestalteter Kopfbereich',
     'graphic_header_undo' => 'Rückgängig',
+    'graphic_color_other' => 'Andere Farbe',
+    'graphic_date_color' => 'Farbe des Datums',
+    'graphic_date_color_help' => 'Hinter das Datum kommt nur dort ein heller oder dunkler Ton, wo es sonst schwer zu lesen wäre.',
+    'graphic_border_color' => 'Farbe des Rahmens',
 ];

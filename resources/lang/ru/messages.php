@@ -9853,4 +9853,8 @@ return [
     'graphic_header_bad_picture' => 'Это изображение не удалось использовать. Возможно, оно слишком большое или это не JPG, PNG, GIF или WebP.',
     'graphic_sum_built' => 'собранная шапка',
     'graphic_header_undo' => 'Отменить действие',
+    'graphic_color_other' => 'Другой цвет',
+    'graphic_date_color' => 'Цвет даты',
+    'graphic_date_color_help' => 'Светлый или тёмный тон появляется за датой только там, где без него её трудно прочитать.',
+    'graphic_border_color' => 'Цвет рамки',
 ];

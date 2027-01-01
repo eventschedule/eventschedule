@@ -19,6 +19,18 @@ final class GraphicSettings
     /** The most events that can be off the graphic at once. */
     public const MOST_LEFT_OUT = 200;
 
+    /** A color of the owner's own as '#rrggbb' in small letters, or null for anything else. */
+    public static function resolveColor(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-f]{6}$/i', $value) ? strtolower($value) : null;
+    }
+
+    /** The border: one of the named colors, any other as '#rrggbb', or null for none. */
+    public static function resolveBorder(mixed $value): ?string
+    {
+        return in_array($value, self::BORDERS, true) ? $value : self::resolveColor($value);
+    }
+
     /** The layouts there are; anything else is the grid. */
     public static function resolveLayout(mixed $layout): mixed
     {

@@ -176,7 +176,7 @@
         </p>
 
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            <strong>Border</strong>, below the shapes, puts a black, white or accent-colored border around the whole graphic, with a thinner line of it under the header image. It is off unless you choose one.
+            <strong>Border</strong>, below the shapes, puts a black, white or accent-colored border around the whole graphic, with a thinner line of it under the header image. <strong>Another color</strong> opens a color picker for any other. It is off unless you choose one.
         </p>
 
         <h3 id="dates-and-numbers" class="doc-subheading">Dates and numbers</h3>
@@ -199,6 +199,10 @@
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Lettering of the date</strong></td>
                         <td>Appears for Rows with the date above the flyer. <strong>Plain</strong> is a clear bold face. <strong>Poster</strong> is heavy, narrow and a little worn, like a printed event board; it is for Latin and Hebrew letters, and other scripts stay plain.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Color of the date</strong></td>
+                        <td>Any color, from the picker or typed as <code class="doc-inline-code">#d6a326</code>. <strong>Automatic</strong> keeps the layout's own. Where the color would be hard to read on what is behind it, a light or dark shade is put there, only as strong as it needs to be. In List it colors the line with the date and time.</td>
                     </tr>
                     <tr>
                         <td><strong class="text-gray-900 dark:text-white">Text instead of the date</strong></td>

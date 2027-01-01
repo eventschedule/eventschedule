@@ -10,6 +10,7 @@
 // loader among them: Vue is still the global build here) and before those two. The script was one
 // IIFE whose names were its own, so nothing here is read by name from outside.
 
+import ColorField from './graphic/ColorField.vue';
 import GraphicHeader from './graphic/GraphicHeader.vue';
 import GraphicPosters from './graphic/GraphicPosters.vue';
 
@@ -41,7 +42,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
         var groups = {
             look: ['layout', 'image_size', 'max_per_row', 'border'],
             events: ['event_count', 'max_per_schedule', 'exclude_recurring', 'events_off'],
-            flyers: ['date_position', 'date_style', 'overlay_text', 'qr_codes', 'number_events'],
+            flyers: ['date_position', 'date_style', 'date_color', 'overlay_text', 'qr_codes', 'number_events'],
             header: ['header_design', 'profile_image', 'header_text', 'footer_text'],
             caption: ['text_template', 'text_show_all', 'force_english', 'url_include_https', 'url_include_id', 'ai_prompt'],
             email: ['enabled', 'frequency', 'send_days', 'send_day', 'send_hour', 'recipient_emails'],
@@ -66,6 +67,8 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     postersOpened: false,
                     posterWords: boot.posterWords,
                     eventsUrl: boot.urls.events,
+                    // What "Another color" goes back to after one of the named ones was tried.
+                    lastBorder: /^#/.test(boot.settings.border) ? boot.settings.border : '#808080',
                     headerEditor: boot.headerEditor,
                     // The events on the picture, as the server drew it last.
                     shown: null,
@@ -99,6 +102,9 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     return { event_count: s.event_count, max_per_schedule: s.max_per_schedule, exclude_recurring: s.exclude_recurring ? '1' : '0', events_off: s.events_off.join(','), force_english: s.force_english ? '1' : '0' };
                 },
                 flyerOptions: function () { return this.s.layout !== 'list'; },
+                // List writes the date beside the flyer, so it always has one to color.
+                datesDrawn: function () { return this.s.layout === 'list' || !! this.s.date_position; },
+                otherBorder: function () { return this.s.border.charAt(0) === '#'; },
                 styledDate: function () { return this.s.layout === 'row' && this.s.date_position === 'above'; },
                 // Nothing of a picture can be taken while it is loading or being replaced.
                 off: function () { return this.img.state !== 'ready' || this.busy; },
@@ -126,7 +132,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 // of them asks for that one again, and nothing else does.
                 imageKey: function () {
                     var s = this.s;
-                    return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, s.number_events, s.qr_codes, s.border,
+                    return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, this.datesDrawn ? s.date_color : '', s.number_events, s.qr_codes, s.border,
                         s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.header_design, s.profile_image]);
                 },
                 textKey: function () {
@@ -217,6 +223,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
             },
             watch: {
                 open: function (row) { if (row === 'events') { this.postersOpened = true; } },
+                's.border': function (border) { if (this.otherBorder) { this.lastBorder = border; } },
                 imageKey: function () { this.later('image', 450); },
                 barOn: function (on, was) {
                     // When the bar goes, the keyboard goes back to where it was working.
@@ -262,6 +269,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     if (s.events_off.length) { q.set('events_off', s.events_off.join(',')); }
                     if (this.flyerOptions && s.date_position) { q.set('date_position', s.date_position); q.set('overlay_text', s.overlay_text); }
                     if (this.styledDate && s.date_style) { q.set('date_style', s.date_style); }
+                    if (this.datesDrawn && s.date_color) { q.set('date_color', s.date_color); }
                     q.set('qr_codes', s.qr_codes ? '1' : '0');
                     if (s.border) { q.set('border', s.border); }
                     if (this.flyerOptions && s.max_per_row) { q.set('max_per_row', s.max_per_row); }
@@ -493,7 +501,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     var out = {
                         layout: s.layout, image_size: s.image_size, max_per_row: s.max_per_row ? parseInt(s.max_per_row, 10) : null,
                         event_count: s.event_count ? parseInt(s.event_count, 10) : null, max_per_schedule: s.max_per_schedule ? parseInt(s.max_per_schedule, 10) : null,
-                        exclude_recurring: s.exclude_recurring, events_off: s.events_off, date_position: s.date_position || null, date_style: s.date_style || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
+                        exclude_recurring: s.exclude_recurring, events_off: s.events_off, date_position: s.date_position || null, date_style: s.date_style || null, date_color: s.date_color || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
                         profile_image: s.profile_image, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
                         force_english: s.force_english, url_include_https: s.url_include_https, url_include_id: s.url_include_id,
                     };
@@ -725,6 +733,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
             },
         });
         // On the page's own Vue (tools/vite-page-vue.mjs): npm's would look right and lose every change.
+        app.component('color-field', ColorField);
         app.component('graphic-posters', GraphicPosters);
         app.component('graphic-header', GraphicHeader);
         app.mount('#graphic-app');

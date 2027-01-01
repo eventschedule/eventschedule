@@ -9924,4 +9924,8 @@ return [
     'graphic_header_bad_picture' => 'Bu görsel kullanılamadı. Çok büyük olabilir ya da JPG, PNG, GIF veya WebP değildir.',
     'graphic_sum_built' => 'burada oluşturulmuş üst bölüm',
     'graphic_header_undo' => 'Geri al',
+    'graphic_color_other' => 'Başka bir renk',
+    'graphic_date_color' => 'Tarihin rengi',
+    'graphic_date_color_help' => 'Tarihin arkasına yalnızca onsuz zor okunacağı yerlerde açık ya da koyu bir ton konur.',
+    'graphic_border_color' => 'Çerçevenin rengi',
 ];

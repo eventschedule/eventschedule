@@ -3363,4 +3363,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'graphic_header_full' => 'Foram adicionadas demasiadas imagens num só dia. As que não são usadas desaparecem sozinhas; tente novamente amanhã.',
     'graphic_header_bad_picture' => 'Não foi possível usar esta imagem. Pode ser demasiado grande ou não ser JPG, PNG, GIF ou WebP.',
     'graphic_header_undo' => 'Anular',
+    'graphic_date_color_help' => 'Só aparece um tom claro ou escuro atrás da data onde seria difícil lê-la sem ele.',
+    'graphic_border_color' => 'Cor da moldura',
 ]);

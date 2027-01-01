@@ -9851,4 +9851,8 @@ return [
     'graphic_header_bad_picture' => 'تعذّر استخدام هذه الصورة. قد تكون كبيرة جدًا، أو ليست بصيغة JPG أو PNG أو GIF أو WebP.',
     'graphic_sum_built' => 'رأس مُنشأ',
     'graphic_header_undo' => 'تراجع',
+    'graphic_color_other' => 'لون آخر',
+    'graphic_date_color' => 'لون التاريخ',
+    'graphic_date_color_help' => 'يوضع ظل فاتح أو داكن خلف التاريخ فقط حيث تصعب قراءته من دونه.',
+    'graphic_border_color' => 'لون الإطار',
 ];

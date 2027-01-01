@@ -566,7 +566,13 @@ class ListDesign extends AbstractEventDesign
         // Date and time
         if ($event->starts_at) {
             $dateTime = $this->formatEventDateTime($event);
-            $this->addText($dateTime, $textStartX, $textStartY, self::DATE_FONT_SIZE, $this->c['black'], 'regular', $isRtl);
+            if (($color = $this->dateColor()) !== null) {
+                $fontPath = $this->getSmartFontPath($dateTime, 'regular');
+                $width = (int) ceil($this->getTextWidth($dateTime, self::DATE_FONT_SIZE, $fontPath)) + 12;
+                $tall = (int) ceil($this->getTextHeight($dateTime, self::DATE_FONT_SIZE, $fontPath)) + 10;
+                $this->shadeBehind($this->rtl ? $textStartX - $width + 6 : $textStartX - 6, $textStartY - 5, $width, $tall, $color);
+            }
+            $this->addText($dateTime, $textStartX, $textStartY, self::DATE_FONT_SIZE, $color ?? $this->c['black'], 'regular', $isRtl);
         }
     }
 

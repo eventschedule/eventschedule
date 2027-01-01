@@ -9850,4 +9850,8 @@ return [
     'graphic_header_bad_picture' => 'לא ניתן להשתמש בתמונה הזו. ייתכן שהיא גדולה מדי, או שאינה JPG, PNG, GIF או WebP.',
     'graphic_sum_built' => 'כותרת שנבנתה כאן',
     'graphic_header_undo' => 'ביטול הפעולה האחרונה',
+    'graphic_color_other' => 'צבע אחר',
+    'graphic_date_color' => 'צבע התאריך',
+    'graphic_date_color_help' => 'גוון בהיר או כהה מופיע מאחורי התאריך רק במקום שבו יהיה קשה לקרוא אותו בלעדיו.',
+    'graphic_border_color' => 'צבע המסגרת',
 ];

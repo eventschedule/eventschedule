@@ -9853,4 +9853,8 @@ return [
     'graphic_header_bad_picture' => 'Deze afbeelding kon niet worden gebruikt. Misschien is ze te groot, of geen JPG, PNG, GIF of WebP.',
     'graphic_sum_built' => 'zelfgemaakte header',
     'graphic_header_undo' => 'Ongedaan maken',
+    'graphic_color_other' => 'Andere kleur',
+    'graphic_date_color' => 'Kleur van de datum',
+    'graphic_date_color_help' => 'Achter de datum komt alleen een lichte of donkere tint waar die anders moeilijk te lezen zou zijn.',
+    'graphic_border_color' => 'Kleur van de rand',
 ];

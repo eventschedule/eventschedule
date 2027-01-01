@@ -68,6 +68,7 @@
     .gfx-color-well.is-none { background: linear-gradient(to top right, transparent calc(50% - 1px), #dc2626 calc(50% - 1px), #dc2626 calc(50% + 1px), transparent calc(50% + 1px)), rgb(var(--ap-surface)); }
     .gfx-color-well.is-none::-webkit-color-swatch { opacity: 0; }
     .gfx-color-well.is-none::-moz-color-swatch { opacity: 0; }
+    .gfx-own-color { margin-top: 0.75rem; }
     .gfx-color .gfx-color-row .gfx-color-hex { width: 6.75rem; flex: none; }
 
     @media (max-width: 767px) {

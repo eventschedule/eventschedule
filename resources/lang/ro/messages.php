@@ -9871,4 +9871,8 @@ return [
     'graphic_header_bad_picture' => 'Imaginea nu a putut fi folosită. Poate fi prea mare sau nu este JPG, PNG, GIF ori WebP.',
     'graphic_sum_built' => 'antet creat aici',
     'graphic_header_undo' => 'Anulează ultima acțiune',
+    'graphic_color_other' => 'Altă culoare',
+    'graphic_date_color' => 'Culoarea datei',
+    'graphic_date_color_help' => 'În spatele datei apare o nuanță deschisă sau închisă doar acolo unde altfel ar fi greu de citit.',
+    'graphic_border_color' => 'Culoarea chenarului',
 ];

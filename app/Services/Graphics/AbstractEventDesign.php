@@ -244,8 +244,99 @@ abstract class AbstractEventDesign
             'black' => 0x000000,
             'white' => 0xFFFFFF,
             'accent' => $this->c['accent'],
-            default => null,
+            default => $this->chosenColor('border'),
         };
+    }
+
+    /** The color chosen for the dates (option 'date_color'), or null for the design's own. */
+    protected function dateColor(): ?int
+    {
+        return $this->chosenColor('date_color');
+    }
+
+    private function chosenColor(string $option): ?int
+    {
+        $color = GraphicSettings::resolveColor($this->getOption($option));
+
+        return $color === null ? null : (int) hexdec(substr($color, 1));
+    }
+
+    /** The band behind a date on its flyer, and the color the date is written in there. */
+    protected function dateOnFlyer(int $x, int $y, int $width, int $height): int
+    {
+        if (($color = $this->dateColor()) !== null) {
+            $this->shadeBehind($x, $y, $width + 1, $height + 1, $color, 0.6);
+
+            return $color;
+        }
+
+        $band = imagecolorallocatealpha($this->im, 0, 0, 0, 50); // ~60% opacity
+        imagefilledrectangle($this->im, $x, $y, $x + $width, $y + $height, $band);
+
+        return $this->c['white'];
+    }
+
+    /**
+     * Put black or white behind a date in a chosen color: the one that needs less to make the date
+     * readable (4.5 to 1), and only as much of it as that takes. One of the two always does, for any
+     * color there is. $least is the strength, 0 to 1, a band has whether the date needs it or not.
+     */
+    protected function shadeBehind(int $x, int $y, int $width, int $height, int $ink, float $least = 0.0): void
+    {
+        $grounds = [];
+        for ($atY = max(0, $y); $atY < min($y + $height, imagesy($this->im)); $atY += 5) {
+            for ($atX = max(0, $x); $atX < min($x + $width, imagesx($this->im)); $atX += 8) {
+                $ground = imagecolorat($this->im, $atX, $atY) & 0xFFFFFF;
+                $grounds[$ground] = $this->luminance($ground);
+            }
+        }
+        if ($grounds === []) {
+            return;
+        }
+        asort($grounds);
+        $ink = $this->luminance($ink);
+        // Black is asked about the lightest place, white about the darkest
+        $black = $this->strengthNeeded((int) array_key_last($grounds), 0, $ink, $least);
+        $white = $this->strengthNeeded((int) array_key_first($grounds), 255, $ink, $least);
+        [$shade, $strength] = $black <= $white ? [0, $black] : [255, $white];
+        if ($strength <= 0.0) {
+            return;
+        }
+
+        $color = imagecolorallocatealpha($this->im, $shade, $shade, $shade, (int) round(127 * (1 - min(1.0, $strength))));
+        imagefilledrectangle($this->im, $x, $y, $x + $width - 1, $y + $height - 1, $color);
+    }
+
+    /** How much of a shade (0 black, 255 white) over this ground an ink needs; 2 when all of it is not enough. */
+    private function strengthNeeded(int $ground, int $shade, float $ink, float $least): float
+    {
+        // In the steps GD has, so what is worked out here is what is drawn
+        for ($clear = (int) round(127 * (1 - $least)); $clear >= 0; $clear = $clear > 0 ? max(0, $clear - 6) : -1) {
+            $strength = 1 - ($clear / 127);
+            $mixed = 0;
+            foreach ([16, 8, 0] as $channel) {
+                $mixed |= (int) round((($ground >> $channel) & 0xFF) * (1 - $strength) + $shade * $strength) << $channel;
+            }
+            $under = $this->luminance($mixed);
+            $contrast = $shade === 0 ? ($ink + 0.05) / ($under + 0.05) : ($under + 0.05) / ($ink + 0.05);
+            if ($contrast >= 4.55) {
+                return $strength;
+            }
+        }
+
+        return 2.0;
+    }
+
+    /** WCAG's relative luminance of a color, 0 to 1. */
+    protected function luminance(int $color): float
+    {
+        $channel = function (int $value): float {
+            $value /= 255;
+
+            return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        };
+
+        return 0.2126 * $channel(($color >> 16) & 0xFF) + 0.7152 * $channel(($color >> 8) & 0xFF) + 0.0722 * $channel($color & 0xFF);
     }
 
     /**

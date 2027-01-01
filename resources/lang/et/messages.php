@@ -9852,4 +9852,8 @@ return [
     'graphic_header_bad_picture' => 'Seda pilti ei saanud kasutada. See võib olla liiga suur või pole JPG, PNG, GIF ega WebP.',
     'graphic_sum_built' => 'koostatud päis',
     'graphic_header_undo' => 'Võta tagasi',
+    'graphic_color_other' => 'Muu värv',
+    'graphic_date_color' => 'Kuupäeva värv',
+    'graphic_date_color_help' => 'Kuupäeva taha tuleb hele või tume toon ainult seal, kus seda oleks muidu raske lugeda.',
+    'graphic_border_color' => 'Raami värv',
 ];

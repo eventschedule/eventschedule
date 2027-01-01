@@ -26,6 +26,7 @@ final class SavedGraphic
             'date_position' => $flyerLayout ? ($settings['date_position'] ?? null) : null,
             'date_style' => $settings['date_style'] ?? null,
             'qr_codes' => (bool) ($settings['qr_codes'] ?? true),
+            'date_color' => $settings['date_color'] ?? null,
             'border' => $settings['border'] ?? null,
             'max_per_row' => $flyerLayout ? GraphicSettings::resolveMaxPerRow($settings['max_per_row'] ?? null) : null,
             'image_size' => $settings['image_size'] ?? null,

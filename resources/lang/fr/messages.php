@@ -9856,4 +9856,8 @@ return [
     'graphic_header_bad_picture' => 'Cette image n\'a pas pu être utilisée. Elle est peut-être trop grande, ou n\'est pas au format JPG, PNG, GIF ou WebP.',
     'graphic_sum_built' => 'en-tête composé ici',
     'graphic_header_undo' => 'Annuler la dernière action',
+    'graphic_color_other' => 'Une autre couleur',
+    'graphic_date_color' => 'Couleur de la date',
+    'graphic_date_color_help' => 'Une teinte claire ou foncée est placée derrière la date uniquement là où elle serait difficile à lire.',
+    'graphic_border_color' => 'Couleur de la bordure',
 ];
