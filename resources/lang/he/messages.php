@@ -415,6 +415,8 @@ return [
     'event_created_guest' => 'האירוע נוצר בהצלחה! עכשיו תוכל לראות אותו בלוח הזמנים.',
     'booking_request' => 'בקשת הזמנה',
     'event_request_kind' => 'בקשה להוספת אירוע',
+    'newsletter_no_subject' => 'עדיין בלי נושא',
+    'dash_activity_booking' => 'הזמנה',
     'booking_request_submitted' => 'בקשת ההזמנה שלך נשלחה.',
     'logged_in_as' => 'מחובר כ',
     'sold' => 'נמכר',

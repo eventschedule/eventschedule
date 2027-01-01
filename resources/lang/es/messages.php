@@ -911,6 +911,8 @@ return [
     'event_created_guest' => '¡Evento creado exitosamente! Ahora puedes verlo en el horario.',
     'booking_request' => 'Solicitud de Reserva',
     'event_request_kind' => 'Solicitud de evento',
+    'newsletter_no_subject' => 'Aún sin asunto',
+    'dash_activity_booking' => 'Reserva',
     'booking_request_submitted' => 'Tu solicitud de reserva ha sido enviada.',
     'logged_in_as' => 'Conectado como',
     'sold' => 'Vendido',

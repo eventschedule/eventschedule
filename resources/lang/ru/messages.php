@@ -260,6 +260,8 @@ return [
     'event_created_guest' => 'Событие успешно создано! Теперь вы можете просмотреть его в расписании.',
     'booking_request' => 'Запрос на бронирование',
     'event_request_kind' => 'Заявка на событие',
+    'newsletter_no_subject' => 'Пока без темы',
+    'dash_activity_booking' => 'Бронирование',
     'booking_request_submitted' => 'Ваш запрос на бронирование отправлен.',
     'logged_in_as' => 'Вы вошли как',
     'create_event' => 'Создать событие',

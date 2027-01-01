@@ -796,6 +796,8 @@ return [
     'event_created_guest' => 'Veranstaltung erfolgreich erstellt! Sie können sie jetzt im Zeitplan ansehen.',
     'booking_request' => 'Buchungsanfrage',
     'event_request_kind' => 'Event-Anfrage',
+    'newsletter_no_subject' => 'Noch kein Betreff',
+    'dash_activity_booking' => 'Buchung',
     'booking_request_submitted' => 'Ihre Buchungsanfrage wurde eingereicht.',
     'logged_in_as' => 'Angemeldet als',
     'sold' => 'Verkauft',

@@ -45,7 +45,7 @@
                 $second = collect([
                     $row['type'] === 'sale' ? null : $kind['label'],
                     $row['who'] ?? null,
-                    $row['type'] === 'sale' ? trans_choice($row['registration'] ? 'messages.dash_registrations_count' : 'messages.dash_tickets_count', $row['quantity'], ['count' => number_format($row['quantity'])]) : null,
+                    $row['type'] === 'sale' ? ($row['booking'] ? __('messages.dash_activity_booking') : trans_choice($row['registration'] ? 'messages.dash_registrations_count' : 'messages.dash_tickets_count', $row['quantity'], ['count' => number_format($row['quantity'])])) : null,
                     $row['type'] === 'newsletter' ? __('messages.dash_sent_to', ['count' => number_format($row['sent'])]) : null,
                     $row['schedule'] ?? null,
                     $row['at']->diffForHumans(['short' => true]),

@@ -914,6 +914,8 @@ return [
     'event_created_guest' => 'Événement créé avec succès ! Vous pouvez maintenant le voir dans le programme.',
     'booking_request' => 'Demande de réservation',
     'event_request_kind' => 'Demande d\'événement',
+    'newsletter_no_subject' => 'Pas encore d\'objet',
+    'dash_activity_booking' => 'Réservation',
     'booking_request_submitted' => 'Votre demande de réservation a été soumise.',
     'logged_in_as' => 'Connecté en tant que',
     'sold' => 'Vendu',

@@ -259,6 +259,8 @@ return [
     'event_created_guest' => 'Etkinlik oluşturuldu! Artık programda görüntüleyebilirsiniz.',
     'booking_request' => 'Rezervasyon isteği',
     'event_request_kind' => 'Etkinlik isteği',
+    'newsletter_no_subject' => 'Henüz konu yok',
+    'dash_activity_booking' => 'Rezervasyon',
     'booking_request_submitted' => 'Rezervasyon isteğiniz gönderildi.',
     'logged_in_as' => 'Giriş yapan:',
     'create_event' => 'Etkinlik oluştur',

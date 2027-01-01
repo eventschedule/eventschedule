@@ -794,6 +794,8 @@ return [
     'event_created_guest' => 'تم إنشاء الحدث بنجاح! يمكنك الآن مشاهدته في الجدول الزمني.',
     'booking_request' => 'طلب حجز',
     'event_request_kind' => 'طلب إضافة فعالية',
+    'newsletter_no_subject' => 'بدون موضوع بعد',
+    'dash_activity_booking' => 'حجز',
     'booking_request_submitted' => 'تم إرسال طلب الحجز الخاص بك.',
     'logged_in_as' => 'مسجل الدخول باسم',
     'sold' => 'تم البيع',

@@ -518,6 +518,7 @@ class HomeDashboard
             $rows->push([
                 'type' => 'sale',
                 'registration' => $sale->isRsvp(),
+                'booking' => $sale->event?->appointment_type_id !== null,
                 'title' => (string) ($sale->event?->name ?: __('messages.realtime_deleted_event')),
                 'who' => trim((string) $sale->name) ?: null,
                 // The whole purchase, and tickets only: an add-on (parking) is not a ticket.

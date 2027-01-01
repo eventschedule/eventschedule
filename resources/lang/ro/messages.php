@@ -260,6 +260,8 @@ return [
     'event_created_guest' => 'Eveniment creat cu succes! Acum îl puteți vedea în program.',
     'booking_request' => 'Cerere de Rezervare',
     'event_request_kind' => 'Cerere de eveniment',
+    'newsletter_no_subject' => 'Încă fără subiect',
+    'dash_activity_booking' => 'Rezervare',
     'booking_request_submitted' => 'Cererea dumneavoastră de rezervare a fost trimisă.',
     'logged_in_as' => 'Conectat ca',
     'create_event' => 'Creează Eveniment',

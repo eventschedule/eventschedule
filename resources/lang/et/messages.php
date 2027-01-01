@@ -260,6 +260,8 @@ return [
     'event_created_guest' => 'Sündmus edukalt loodud! Nüüd saate seda ajakavast vaadata.',
     'booking_request' => 'Broneerimispäring',
     'event_request_kind' => 'Sündmuse päring',
+    'newsletter_no_subject' => 'Teema puudub',
+    'dash_activity_booking' => 'Broneering',
     'booking_request_submitted' => 'Teie broneerimispäring on esitatud.',
     'logged_in_as' => 'Sisse logitud kui',
     'create_event' => 'Loo sündmus',

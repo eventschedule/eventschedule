@@ -64,7 +64,7 @@
                     @endphp
                     <tr class="news-repeat-row">
                         <td class="c-main c-strong">
-                            <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link"><bdi>{{ $newsletter->subject }}</bdi></a>
+                            <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link"><bdi>{{ filled($newsletter->subject) ? $newsletter->subject : __('messages.newsletter_no_subject') }}</bdi></a>
                         </td>
                         <td>
                             <span class="event-status is-info">{{ __('messages.newsletter_status_repeating_' . $newsletter->repeatEvery()) }}</span>
@@ -78,7 +78,7 @@
                         <td class="c-num" data-label="{{ __('messages.open_rate') }}"></td>
                         <td class="c-num" data-label="{{ __('messages.click_rate') }}"></td>
                         <td class="c-date" data-label="{{ __('messages.created') }}">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
-                        <td class="c-actions">
+                        <td class="c-actions is-three">
                             <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link">{{ __('messages.edit') }}</a>
                             <form method="POST" action="{{ route('newsletter.clone', ['hash' => $hash, 'role_id' => $roleParam]) }}">
                                 @csrf
@@ -106,7 +106,7 @@
                     @endphp
                     <tr @class(['news-variant-row' => $newsletter !== $listed])>
                         <td class="c-main c-strong">
-                            <a href="{{ $wasSent ? route('newsletter.stats', ['hash' => $hash, 'role_id' => $roleParam]) : route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link"><bdi>{{ $newsletter->subject }}</bdi></a>
+                            <a href="{{ $wasSent ? route('newsletter.stats', ['hash' => $hash, 'role_id' => $roleParam]) : route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link"><bdi>{{ filled($newsletter->subject) ? $newsletter->subject : __('messages.newsletter_no_subject') }}</bdi></a>
                             @if ($newsletter->ab_variant)
                             <span class="event-chip">{{ $newsletter->ab_variant }}</span>
                             @endif
@@ -131,7 +131,7 @@
                         <td class="c-num" data-label="{{ __('messages.open_rate') }}">{{ $opens }}</td>
                         <td class="c-num" data-label="{{ __('messages.click_rate') }}">{{ $clicks }}</td>
                         <td class="c-date" data-label="{{ __('messages.created') }}">{{ $newsletter->created_at->translatedFormat('M j, Y') }}</td>
-                        <td class="c-actions">
+                        <td class="c-actions is-three">
                             @if (in_array($newsletter->status, ['draft', 'scheduled', 'review'], true))
                             <a href="{{ route('newsletter.edit', ['hash' => $hash, 'role_id' => $roleParam]) }}" class="event-link">{{ __('messages.edit') }}</a>
                             @endif
