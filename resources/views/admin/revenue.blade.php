@@ -454,7 +454,10 @@
                             <td>
                                 {{-- The word the rest of the portal uses for the state. It was the raw
                                      column with a capital, which read "Amount_mismatch". --}}
-                                @if (\Illuminate\Support\Facades\Lang::has('messages.'.$sale->status))
+                                @if ($sale->isRsvp() && $sale->status === 'paid')
+                                {{-- Nobody paid: a place was taken, as the Sales page says it. --}}
+                                <span class="event-status is-on">{{ __('messages.registered') }}</span>
+                                @elseif (\Illuminate\Support\Facades\Lang::has('messages.'.$sale->status))
                                 <x-sale-status :status="$sale->status" :class="$sale->status === 'amount_mismatch' ? 'is-warn' : ''" />
                                 @else
                                 <span class="event-status">{{ $sale->status }}</span>

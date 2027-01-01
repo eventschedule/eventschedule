@@ -9,8 +9,10 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Admin\AuditService;
+use App\Services\Install\ServerCommands;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -298,6 +300,25 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
 
         $sale->forceFill(['status' => 'paid', 'payment_method' => 'cash'])->save();
         $this->assertMatchesRegularExpression($paid, $sales(), 'a ticket was paid for');
+    }
+
+    public function test_the_operators_revenue_page_says_registered_too(): void
+    {
+        $sale = $this->registration('paid');
+        $status = function () use ($sale): string {
+            $html = $this->page(route('admin.revenue'))->assertSee($sale->name)->getContent();
+            preg_match('/<bdi>'.preg_quote($sale->name, '/').'<\/bdi>.*?<span class="event-status[^"]*">([^<]+)</s', $html, $found);
+
+            return trim($found[1] ?? '');
+        };
+
+        $this->assertSame(__('messages.registered'), $status());
+
+        $sale->forceFill(['status' => 'cancelled'])->save();
+        $this->assertSame(__('messages.cancelled'), $status());
+
+        $sale->forceFill(['status' => 'paid', 'payment_method' => 'cash'])->save();
+        $this->assertSame(__('messages.paid'), $status());
     }
 
     public function test_the_last_button_of_a_registration_says_what_it_does(): void
