@@ -17,7 +17,7 @@
             Selfhost guides
         </h2>
         <p class="mb-6">
-            Start with <a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">Installation</a>, then add only the integrations you need. Each guide lists the <code class="doc-inline-code">.env</code> keys it requires. If you want to host schedules for other people, each on its own subdomain, follow the <a href="{{ route('marketing.docs.saas.setup') }}" class="doc-link">SaaS documentation</a> after installing.
+            Start with the <a href="{{ route('marketing.docs.selfhost.docker') }}" class="doc-link">ready Docker image</a>, or <a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">install by hand</a> on ordinary PHP hosting. Then add only the integrations you need. Each guide lists the <code class="doc-inline-code">.env</code> keys it requires. If you want to host schedules for other people, each on its own subdomain, follow the <a href="{{ route('marketing.docs.saas.setup') }}" class="doc-link">SaaS documentation</a> after installing.
         </p>
 
         <div class="doc-callout doc-callout-plan">
@@ -33,8 +33,9 @@
         <ol class="doc-steps">
             <li class="doc-step">
                 <h4 class="doc-step-title">Install the app</h4>
-                <p>It runs on ordinary PHP hosting: PHP 8.2 or newer, MySQL 5.7 or MariaDB 10.3, a web server whose document root is the <code class="doc-inline-code">public</code> directory, and HTTPS. Create an empty database, upload the release files, set the file permissions, then open your domain: the sign-up page doubles as the first-run setup wizard, and it takes your database details, runs the migrations, writes <code class="doc-inline-code">.env</code> and creates your account. Finish with the cron entry that runs the scheduler every minute. It is not optional: without it everything that happens on a timer quietly stops, from reminders and scheduled newsletters to calendar sync and the queue.</p>
-                <p><a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">Installation</a></p>
+                <p>With Docker, one Compose file starts the app and its database, scheduler included, and you go straight to creating your account.</p>
+                <p>By hand, it runs on ordinary PHP hosting: PHP 8.2 or newer, MySQL 5.7 or MariaDB 10.3, a web server whose document root is the <code class="doc-inline-code">public</code> directory, and HTTPS. Create an empty database, upload the release files, set the file permissions, then open your domain: the sign-up page doubles as the first-run setup wizard, and it takes your database details, runs the migrations, writes <code class="doc-inline-code">.env</code> and creates your account. Finish with the cron entry that runs the scheduler every minute. It is not optional: without it everything that happens on a timer quietly stops, from reminders and scheduled newsletters to calendar sync and the queue.</p>
+                <p><a href="{{ route('marketing.docs.selfhost.docker') }}" class="doc-link">Docker</a>, <a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">Installation</a></p>
             </li>
             <li class="doc-step">
                 <h4 class="doc-step-title">Set up email</h4>

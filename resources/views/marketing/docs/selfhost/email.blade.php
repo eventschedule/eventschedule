@@ -246,7 +246,7 @@
             </svg>
             From the Admin Pages
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Open <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>. It needs no file on the server and no restart, and works the same on a Docker install.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Open <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>. It needs no file on the server and no restart, and works the same on a Docker install. If there is no Email page there, your version is from before it: set email up in <code class="doc-inline-code">.env</code>, as below.</p>
 
         <ol class="doc-list doc-list-numbered mb-6">
             <li><strong class="text-gray-900 dark:text-white">Choose what sends your email.</strong> An email account you have (Gmail, iCloud Mail, Yahoo or Fastmail), a service that sends email for websites (Amazon SES, Brevo, Mailgun, Mailjet, Postmark, Resend, SendGrid or SMTP2GO), or <strong class="text-gray-900 dark:text-white">Another mail server</strong>. The server and the port of a known one are filled in for you, under <strong class="text-gray-900 dark:text-white">Server details</strong>.</li>

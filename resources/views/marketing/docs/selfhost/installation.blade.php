@@ -2,7 +2,7 @@
     key="selfhost/installation"
     title="Selfhost Installation: PHP, MySQL and Cron - Event Schedule"
     description="Install Event Schedule on your own server: PHP 8.2 and MySQL, the browser setup wizard, file permissions and the cron entry that runs the scheduler."
-    lede="Set up Event Schedule on your own server with this step-by-step guide. For automated installation, consider using Softaculous or Docker."
+    lede="Set up Event Schedule on your own server with this step-by-step guide. The ready Docker image and Softaculous are quicker, if you can use one of them."
 >
     <x-slot:toc>
         <x-doc-nav-link href="#overview">Overview</x-doc-nav-link>
@@ -38,12 +38,12 @@
         <p class="text-gray-600 dark:text-gray-300 mb-6">A selfhosted install is not a reduced edition. It resolves to the Enterprise feature set, so everything the hosted service keeps for Pro and Enterprise comes with no plan to buy: unlimited paid ticket sales, the check-in dashboard, passes, gift cards, custom fields, webhooks, custom CSS, team members, unlimited newsletters, and the AI features once you add a key. A few controls only make sense on the hosted service (per-schedule email settings, subscription billing) and are hidden here. The <a href="{{ route('marketing.docs.selfhost') }}#differences" class="doc-link">Selfhost overview</a> lists every difference.</p>
 
         <div class="doc-callout doc-callout-tip">
-            <div class="doc-callout-title">Automated Installation Options</div>
-            <p>For easier installation, you can use:</p>
+            <div class="doc-callout-title">Quicker ways to install</div>
+            <p>These need none of the steps below:</p>
             <ul class="doc-list mt-2">
+                <li><a href="{{ route('marketing.docs.selfhost.docker') }}" class="doc-link">Docker</a> - The ready image: one Compose file and one command, on any server with Docker</li>
                 <li><a href="https://www.softaculous.com/apps/calendars/Event_Schedule" target="_blank" rel="noopener noreferrer" class="doc-link">Softaculous</a> - One-click installation on cPanel hosts</li>
-                <li><a href="{{ route('marketing.docs.selfhost.docker') }}" class="doc-link">Docker</a> - Containerized deployment with Docker Compose</li>
-                <li><a href="{{ route('marketing.docs.selfhost.synology') }}" class="doc-link">Synology NAS</a> - The Docker setup in Container Manager</li>
+                <li><a href="{{ route('marketing.docs.selfhost.synology') }}" class="doc-link">Synology NAS</a> - The same image in Container Manager</li>
             </ul>
         </div>
     </section>
@@ -491,7 +491,7 @@
             <li><span class="font-semibold text-gray-900 dark:text-white">Disk space:</span> about three times the size of the download, for the zip, its files and the copy of the version you have. If <code class="doc-inline-code">/tmp</code> is too small it uses <code class="doc-inline-code">storage/app</code> instead, or the folder named by <code class="doc-inline-code">SELF_UPDATER_DOWNLOAD_PATH</code> in <code class="doc-inline-code">.env</code>.</li>
             <li><span class="font-semibold text-gray-900 dark:text-white">The zip extension of PHP.</span></li>
             <li><span class="font-semibold text-gray-900 dark:text-white">A git clone:</span> it is updated with git, so the page gives you the command. If <code class="doc-inline-code">git pull</code> refuses because files have changed, the clone was updated with the <span class="font-semibold text-gray-900 dark:text-white">Update</span> button before, so its files are a release's and no longer those of its last commit: set <code class="doc-inline-code">SELF_UPDATER_FINISH_UPDATES=true</code> in <code class="doc-inline-code">.env</code> and the button is back, and keep to it from then on. The same goes for an install from the zip whose folder you keep in a git repository of your own. If the page still shows the command, run <code class="doc-inline-code">php artisan config:clear</code>.</li>
-            <li><span class="font-semibold text-gray-900 dark:text-white">Docker:</span> the image is <a href="{{ route('marketing.docs.selfhost.docker') }}#updating" class="doc-link">built again</a> instead.</li>
+            <li><span class="font-semibold text-gray-900 dark:text-white">Docker:</span> you <a href="{{ route('marketing.docs.selfhost.docker') }}#updating" class="doc-link">get the new image</a> instead.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-4">What was downloaded is checked before a single file of your install is replaced: it has to be as long as GitHub says the release is, match the SHA-256 checksum GitHub publishes for it, open as a zip, and hold the app at the version you are updating to. A download that was cut short, or a page a proxy answered with instead, is thrown away and nothing changes. A download that is slow may take up to half an hour (<code class="doc-inline-code">SELF_UPDATER_DOWNLOAD_TIMEOUT</code> in <code class="doc-inline-code">.env</code>, in seconds); one that stops altogether is given up on after a minute.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Before it replaces anything, an update keeps a copy of every file it is about to replace, in <code class="doc-inline-code">storage/app/update-backup</code>, in a folder named for the version you had. If copying the new files in fails part way, a full disk for example, the old ones are put back and the files that were new are removed, so you are left on the version you had and can try again. Only files that differ between the two versions are written, so this takes seconds. The copy of the last update is kept until the next one.</p>
