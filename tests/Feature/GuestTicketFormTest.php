@@ -230,4 +230,33 @@ class GuestTicketFormTest extends TestCase
 
         $this->assertMatchesRegularExpression("/addEventListener\('pageshow', \(event\) => \{\s*if \(event\.persisted\) \{ this\.isSubmitting = false; \}/", $html);
     }
+
+    /**
+     * A code typed and not applied was dropped by Checkout without a word, and the full price taken.
+     */
+    public function test_checkout_tries_a_code_that_was_typed_and_never_applied(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, [
+            'starts_at' => now()->addDays(7)->setTime(12, 0)->format('Y-m-d H:i:s'),
+            'tickets_enabled' => true,
+            'creator_role_id' => $role->id,
+        ]);
+        $this->createTicket($event, ['price' => 10, 'quantity' => 5]);
+        $event->promoCodes()->create(['code' => 'LIGHTS20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+        $html = $this->get($event->fresh()->getGuestUrl($role->subdomain).'?tickets=true')->assertOk()->getContent();
+
+        $validate = substr($html, strpos($html, 'validateForm(e) {'));
+        $validate = substr($validate, 0, strpos($validate, 'this.isSubmitting = true;'));
+        $waits = strpos($validate, 'if (this.codesWait(e)) return;');
+        $this->assertNotFalse($waits, 'the order waits for a typed code');
+        $this->assertLessThan(strpos($validate, 'this.saveFormState();'), $waits, 'before it is on its way');
+        $this->assertStringContainsString('e.target.requestSubmit()', $html, 'and goes on by itself once the code is in');
+
+        // Enter in the box applies the code; it used to press Checkout.
+        $this->assertMatchesRegularExpression('/id="promo-code-input"[^>]*@keydown\.enter\.prevent="applyPromoCode"/', $html);
+        // Taken off, a code leaves the box too, or Checkout would put it straight back.
+        $remove = substr($html, strpos($html, 'removePromoCode() {'), 200);
+        $this->assertStringContainsString("this.promoCode = '';", $remove);
+    }
 }

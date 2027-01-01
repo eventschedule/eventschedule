@@ -923,6 +923,7 @@
                         this.say(@json(__('messages.turnstile_verification_failed')), 'turnstile-checkout-widget', 'check');
                         return;
                     }
+                    if (this.codesWait(e)) return;
                     this.problem = '';
                     this.saveFormState();
                     const url = new URL(window.location);
@@ -1389,17 +1390,55 @@
                     });
                 },
                 @endif
-                applyPromoCode() {
-                    if (!this.promoCode.trim() || this.isValidatingPromo) return;
-
-                    const ticketData = {};
-                    this.tickets.forEach(ticket => {
-                        if (ticket.selectedQty > 0) {
-                            ticketData[ticket.id] = ticket.selectedQty;
+                {{-- One question to the server, in the language this page is read in. --}}
+                ask(url, body) {
+                    return fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify(Object.assign({
+                            event_id: @json(\App\Utils\UrlUtils::encodeId($event->id)),
+                            lang: @json($role->displayLanguageCode()),
+                        }, body)),
+                    }).then(response => {
+                        if (!response.ok) throw new Error('Request failed');
+                        return response.json();
+                    });
+                },
+                {{-- A code typed and never applied: Checkout dropped it without a word and took the
+                     full price. It is applied first, and the order goes on by itself. One that is
+                     refused is said in the bar and stops the order once; pressed again, the
+                     buyer has been told. True where the order waits. --}}
+                codesWait(e) {
+                    const left = () => [
+                        ['promo-code-input', this.promoCode, this.promoCodeValid, this.promoCodeMessage, this.applyPromoCode],
+                        ['gift-card-input', this.giftCardCode, this.giftCardValid, this.giftCardMessage, this.applyGiftCard],
+                    ].filter(([id, code, valid]) => code.trim() && !valid && document.getElementById(id));
+                    const untried = left().filter(([, , , message]) => !message);
+                    if (!untried.length) return false;
+                    e.preventDefault();
+                    this.isSubmitting = true;
+                    Promise.all(untried.map(([, , , , apply]) => apply())).then(() => {
+                        this.isSubmitting = false;
+                        const refused = left()[0];
+                        if (refused) {
+                            this.say(refused[3], refused[0], 'code');
+                        } else {
+                            this.$nextTick(() => e.target.requestSubmit());
                         }
                     });
+                    return true;
+                },
+                applyPromoCode() {
+                    if (this.isValidatingPromo) return this.promoAsked;
+                    if (!this.promoCode.trim()) return;
 
-                    if (Object.keys(ticketData).length === 0) {
+                    const tickets = Object.fromEntries(this.tickets.filter(t => t.selectedQty > 0).map(t => [t.id, t.selectedQty]));
+
+                    if (Object.keys(tickets).length === 0) {
                         this.promoCodeMessage = @json(__('messages.please_select_ticket'));
                         this.promoCodeValid = false;
                         return;
@@ -1408,81 +1447,39 @@
                     this.isValidatingPromo = true;
                     this.promoCodeMessage = '';
 
-                    fetch(@json(route('promo_code.validate', ['subdomain' => $subdomain])), {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            event_id: @json(\App\Utils\UrlUtils::encodeId($event->id)),
-                            code: this.promoCode.trim(),
-                            tickets: ticketData,
-                        }),
-                    })
-                    .then(response => {
-                        if (!response.ok) throw new Error('Request failed');
-                        return response.json();
-                    })
-                    .then(data => {
-                        this.isValidatingPromo = false;
-                        this.promoCodeValid = data.valid;
-                        this.promoCodeMessage = data.message;
-                        if (data.valid) {
-                            this.discountAmount = parseFloat(data.discount_amount);
-                        } else {
-                            this.discountAmount = 0;
-                        }
-                    })
-                    .catch(() => {
-                        this.isValidatingPromo = false;
-                        this.promoCodeMessage = @json(__('messages.error'));
-                        this.promoCodeValid = false;
-                        this.discountAmount = 0;
-                    });
+                    return this.promoAsked = this.ask(@json(route('promo_code.validate', ['subdomain' => $subdomain])), { code: this.promoCode.trim(), tickets: tickets })
+                        .catch(() => ({ valid: false, message: @json(__('messages.error')) }))
+                        .then(data => {
+                            this.isValidatingPromo = false;
+                            this.promoCodeValid = data.valid;
+                            this.promoCodeMessage = data.message;
+                            this.discountAmount = data.valid ? parseFloat(data.discount_amount) : 0;
+                        });
                 },
                 removePromoCode() {
+                    this.promoCode = '';
                     this.promoCodeValid = false;
                     this.promoCodeMessage = '';
                     this.discountAmount = 0;
                 },
                 applyGiftCard() {
-                    if (!this.giftCardCode.trim() || this.isValidatingGiftCard) return;
+                    if (this.isValidatingGiftCard) return this.giftCardAsked;
+                    if (!this.giftCardCode.trim()) return;
 
                     this.isValidatingGiftCard = true;
                     this.giftCardMessage = '';
 
-                    fetch(@json(route('gift_card.validate', ['subdomain' => $subdomain])), {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            event_id: @json(\App\Utils\UrlUtils::encodeId($event->id)),
-                            code: this.giftCardCode.trim(),
-                        }),
-                    })
-                    .then(response => {
-                        if (!response.ok) throw new Error('Request failed');
-                        return response.json();
-                    })
-                    .then(data => {
-                        this.isValidatingGiftCard = false;
-                        this.giftCardValid = data.valid;
-                        this.giftCardMessage = data.message;
-                        this.giftCardBalance = data.valid ? parseFloat(data.balance) : 0;
-                    })
-                    .catch(() => {
-                        this.isValidatingGiftCard = false;
-                        this.giftCardMessage = @json(__('messages.error'));
-                        this.giftCardValid = false;
-                        this.giftCardBalance = 0;
-                    });
+                    return this.giftCardAsked = this.ask(@json(route('gift_card.validate', ['subdomain' => $subdomain])), { code: this.giftCardCode.trim() })
+                        .catch(() => ({ valid: false, message: @json(__('messages.error')) }))
+                        .then(data => {
+                            this.isValidatingGiftCard = false;
+                            this.giftCardValid = data.valid;
+                            this.giftCardMessage = data.message;
+                            this.giftCardBalance = data.valid ? parseFloat(data.balance) : 0;
+                        });
                 },
                 removeGiftCard() {
+                    this.giftCardCode = '';
                     this.giftCardValid = false;
                     this.giftCardMessage = '';
                     this.giftCardBalance = 0;
@@ -1496,36 +1493,18 @@
                     this.waitlistSubmitting = true;
                     this.waitlistMessage = '';
 
-                    fetch(@json(route('waitlist.join', ['subdomain' => $subdomain])), {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            event_id: @json(\App\Utils\UrlUtils::encodeId($event->id)),
+                    this.ask(@json(route('waitlist.join', ['subdomain' => $subdomain])), {
                             event_date: @json($date ?? request()->date),
                             name: this.name.trim(),
                             email: this.email.trim(),
                             website: this.website,
-                            lang: @json($role->displayLanguageCode()),
-                        }),
-                    })
-                    .then(response => {
-                        if (!response.ok) throw new Error('Request failed');
-                        return response.json();
-                    })
-                    .then(data => {
-                        this.waitlistSubmitting = false;
-                        this.waitlistMessage = data.message;
-                        this.waitlistSuccess = data.success;
-                    })
-                    .catch(() => {
-                        this.waitlistSubmitting = false;
-                        this.waitlistMessage = @json(__('messages.error'));
-                        this.waitlistSuccess = false;
-                    });
+                        })
+                        .catch(() => ({ success: false, message: @json(__('messages.error')) }))
+                        .then(data => {
+                            this.waitlistSubmitting = false;
+                            this.waitlistMessage = data.message;
+                            this.waitlistSuccess = data.success;
+                        });
                 }
             },
             watch: {
@@ -1541,11 +1520,8 @@
                     }
                 },
                 totalSelectedTickets(newVal, oldVal) {
-                    if (newVal > 0 && oldVal === 0 && this.promoCode && !this.promoCodeValid && !this.isValidatingPromo) {
-                        const urlParams = new URLSearchParams(window.location.search);
-                        if (urlParams.get('promo')) {
-                            this.applyPromoCode();
-                        }
+                    if (newVal > 0 && oldVal === 0 && !this.promoCodeValid) {
+                        this.applyPromoCode();
                     }
                 },
                 @if ($event->country_code_phone)
@@ -2141,7 +2117,7 @@
                 <div>
                     <label for="promo-code-input" class="gk-tx-lab">{{ __('messages.promo_code') }}</label>
                     <div class="gk-tx-code mt-1">
-                        <input type="text" id="promo-code-input" v-model="promoCode" :disabled="promoCodeValid"
+                        <input type="text" id="promo-code-input" v-model="promoCode" :disabled="promoCodeValid" @input="promoCodeMessage = ''; settle('code')" @keydown.enter.prevent="applyPromoCode"
                             class="flex-1 min-w-0 gk-tx-field"
                             :class="{'opacity-50': promoCodeValid}"
                             placeholder="{{ __('messages.enter_promo_code') }}" />
@@ -2164,7 +2140,7 @@
                 <div>
                     <label for="gift-card-input" class="gk-tx-lab">{{ __('messages.gift_card') }}</label>
                     <div class="gk-tx-code mt-1">
-                        <input type="text" id="gift-card-input" v-model="giftCardCode" :disabled="giftCardValid" dir="ltr" autocapitalize="characters" spellcheck="false"
+                        <input type="text" id="gift-card-input" v-model="giftCardCode" :disabled="giftCardValid" @input="giftCardMessage = ''; settle('code')" @keydown.enter.prevent="applyGiftCard" dir="ltr" autocapitalize="characters" spellcheck="false"
                             class="flex-1 min-w-0 gk-tx-field gk-tx-upper"
                             :class="{'opacity-50': giftCardValid}"
                             placeholder="{{ __('messages.enter_gift_card_code') }}" />
