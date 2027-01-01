@@ -311,7 +311,7 @@
                                     type="button"
                                     @click="openDetailsFileSelector"
                                     :disabled="isLoading || detailsImage"
-                                    :class="['inline-flex items-center gap-1.5 p-2 rounded-lg transition-all duration-200 shadow-md {{ $isGuestPage ? '' : 'min-h-[44px]' }}', 
+                                    :class="['inline-flex items-center gap-1.5 p-2 rounded-lg transition-all duration-200 shadow-md {{ $isGuestPage ? 'gk-imp-act' : 'min-h-[44px]' }}', 
                                         (isLoading || detailsImage)
                                             ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-gray-400 dark:border-gray-500'
                                             : '{{ (isset($isGuest) && $isGuest) ? 'gk-imp-go cursor-pointer' : 'bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)] text-white cursor-pointer border border-[var(--brand-blue-a30)] shadow-lg hover:shadow-xl' }}']"
@@ -330,7 +330,7 @@
                                     type="button"
                                     @click="handleSubmit"
                                     :disabled="!canSubmit || isLoading"
-                                    :class="['inline-flex items-center gap-1.5 p-2 rounded-lg transition-all duration-200 shadow-md {{ $isGuestPage ? '' : 'min-h-[44px]' }}', 
+                                    :class="['inline-flex items-center gap-1.5 p-2 rounded-lg transition-all duration-200 shadow-md {{ $isGuestPage ? 'gk-imp-act' : 'min-h-[44px]' }}', 
                                         canSubmit && !isLoading
                                             ? '{{ (isset($isGuest) && $isGuest) ? 'gk-imp-go cursor-pointer' : 'bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)] text-white cursor-pointer border border-[var(--brand-blue-a30)] shadow-lg hover:shadow-xl' }}'
                                             : 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-gray-400 dark:border-gray-500']"

@@ -32,6 +32,11 @@
     {{-- The form's own buttons (add a picture, send): the schedule's colour. --}}
     .gk-pg-import .gk-imp-go { background: var(--es-accent); color: var(--es-accent-text); border: 1px solid var(--es-accent-edge); }
     .gk-pg-import .gk-imp-go:hover { filter: brightness(1.08); }
+    {{-- The box for the event's text: its placeholder can be read, its two buttons can be pressed
+         with a thumb, and what is typed stops above them. --}}
+    .gk-pg-import .gs-main textarea::placeholder { color: var(--gk-ink-3); opacity: 1; }
+    .gk-pg-import .gk-imp-act { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
+    .gk-pg-import #event_details { padding-bottom: 4.25rem; }
     @media (max-width: 39.99rem) {
         .gk-pg-import .gs-main .ap-card { width: auto; margin-inline: -1.125rem; border-inline: 0; border-radius: 0; }
     }
