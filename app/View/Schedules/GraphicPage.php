@@ -43,7 +43,8 @@ final class GraphicPage
         $pageSettings = self::pageSettings($role);
         // Only the events still to come are said to be left off: what has passed is dropped here as a save would.
         $pageSettings['events_off'] = GraphicEvents::leftOutToStore($role, $pageSettings['events_off']);
-        sort($pageSettings['events_off']);
+        // In the order the page writes them in, or taking a tick off and putting it back reads as unsaved.
+        usort($pageSettings['events_off'], fn (string $a, string $b) => (($b === GraphicSettings::ONLY) <=> ($a === GraphicSettings::ONLY)) ?: strcmp($a, $b));
         if (! $canEdit) {
             // The page's script reads every key, so a viewer's hold what a new schedule's would.
             $pageSettings = array_merge($pageSettings, array_intersect_key(self::pageSettings(new Role), array_flip(self::EDITORS_ONLY)));
@@ -119,6 +120,7 @@ final class GraphicPage
             'number_events' => (bool) ($saved['number_events'] ?? false),
             'profile_image' => (bool) ($saved['profile_image'] ?? false),
             'header_design' => $role->exists ? HeaderDesign::clean($role, $saved['header_design'] ?? null) : null,
+            'header_hidden' => (bool) ($saved['header_hidden'] ?? false),
             'header_text' => (string) ($saved['header_text'] ?? ''),
             'footer_text' => (string) ($saved['footer_text'] ?? ''),
             // The wording the page shows is the wording it previews and saves, as it always has.

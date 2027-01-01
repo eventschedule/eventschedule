@@ -8,6 +8,7 @@
     <x-slot:toc>
         <x-doc-nav-link href="#overview">Overview</x-doc-nav-link>
         <x-doc-nav-link href="#header-footer-text">Header &amp; Footer Text</x-doc-nav-link>
+        <x-doc-nav-link href="#dates-and-numbers">Dates and Numbers</x-doc-nav-link>
         <x-doc-nav-link href="#text-template">Text Template</x-doc-nav-link>
         <x-doc-nav-link href="#quick-reference">Quick Reference</x-doc-nav-link>
         <x-doc-nav-link href="#variables">All Variables</x-doc-nav-link>
@@ -50,7 +51,7 @@
 
         <h3 class="doc-subheading">The page</h3>
         <ul class="doc-list mb-6">
-            <li><strong class="text-gray-900 dark:text-white">Settings</strong> are a column beside the result. <strong class="text-gray-900 dark:text-white">Layout</strong>, <strong class="text-gray-900 dark:text-white">Flyers per row</strong> and <strong class="text-gray-900 dark:text-white">Shape</strong> are always open, and five rows open in place under them: <strong class="text-gray-900 dark:text-white">Events</strong>, <strong class="text-gray-900 dark:text-white">Dates and numbers</strong>, <strong class="text-gray-900 dark:text-white">Header and footer</strong>, <strong class="text-gray-900 dark:text-white">Caption</strong> and <strong class="text-gray-900 dark:text-white">Scheduled email</strong>. Each row has a line under its name saying what it holds, so a setting can be read without opening it.</li>
+            <li><strong class="text-gray-900 dark:text-white">Settings</strong> are a column beside the result. <strong class="text-gray-900 dark:text-white">Layout</strong>, <strong class="text-gray-900 dark:text-white">Flyers per row</strong> and <strong class="text-gray-900 dark:text-white">Shape</strong> are always open, and six rows open in place under them: <strong class="text-gray-900 dark:text-white">Events</strong>, <strong class="text-gray-900 dark:text-white">Header and footer</strong>, <strong class="text-gray-900 dark:text-white">Dates and numbers</strong>, <strong class="text-gray-900 dark:text-white">Caption</strong>, <strong class="text-gray-900 dark:text-white">Scheduled email</strong> and <strong class="text-gray-900 dark:text-white">Public link</strong>. Each row has a line under its name saying what it holds, so a setting can be read without opening it.</li>
             <li><strong class="text-gray-900 dark:text-white">The image</strong> redraws by itself about half a second after you change something. While a new one is on its way the old one is dimmed and marked Updating, and its buttons are off. Under it are <strong class="text-gray-900 dark:text-white">Copy image</strong>, <strong class="text-gray-900 dark:text-white">Download</strong>, and <strong class="text-gray-900 dark:text-white">Share</strong> on devices whose browser can share a file, where it hands the image and the caption to another app together. <strong class="text-gray-900 dark:text-white">Refresh</strong> above it asks for a fresh one, for example after adding an event in another tab, and pressing the image enlarges it.</li>
             <li><strong class="text-gray-900 dark:text-white">The caption</strong> stands beside the image on a wide window, with <strong class="text-gray-900 dark:text-white">Copy caption</strong>. On a smaller laptop one of the two is shown in full and the other as a single line with its button: opening the Caption row, or pressing the arrow beside the caption, swaps them.</li>
             <li><strong class="text-gray-900 dark:text-white">Saving</strong> is not needed for a download: what you download is what is on screen. While something is unsaved a bar along the foot of the page names what changed, with <strong class="text-gray-900 dark:text-white">Discard changes</strong> and <strong class="text-gray-900 dark:text-white">Save</strong>. Save keeps your settings for next time, and the scheduled email uses the saved ones.</li>
@@ -105,11 +106,13 @@
         </div>
         <h3 id="choose-events" class="doc-subheading">Choosing the events by hand</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            <strong class="text-gray-900 dark:text-white">Choose the events</strong>, at the end of the Events row, lists up to 100 coming events that have a flyer, each with a small picture, its name and its date. All of them are ticked to begin with. Untick the ones you do not want and the next ones take their places, so picking 18 posters out of 30 events is a matter of unticking 12. A recurring event is one line, under its next date.
+            <strong class="text-gray-900 dark:text-white">Choose the events</strong>, at the end of the Events row, lists up to 100 coming events that have a flyer, each with a small picture, its name, its date and its venue. All of them are ticked to begin with. Untick the ones you do not want and the next ones take their places, so picking 18 posters out of 30 events is a matter of unticking 12. A recurring event is one line, under its next date.
         </p>
         <ul class="doc-list mb-6">
-            <li><strong class="text-gray-900 dark:text-white">The count above the list</strong> says how many are on the image out of the number of events you set, such as "16 of 18". That number never grows by itself, so ticking more does not make the flyers smaller: when more are ticked than fit, the page says so, the earliest go on and the others are marked in the list, as are those the limit per performer or venue leaves out.</li>
-            <li><strong class="text-gray-900 dark:text-white">The choice stays right next week.</strong> What is remembered is what you took off: a new event with a flyer is added by itself, and an event that has passed drops out of the list.</li>
+            <li><strong class="text-gray-900 dark:text-white">The count above the list</strong> says how many are on the image out of the number of events you set, such as "16 of 18". That number never grows by itself, so ticking more does not make the flyers smaller: when more are ticked than fit, the page says so, the earliest go on and the others stand under a line in the list, <strong class="text-gray-900 dark:text-white">No room for these</strong>. One that the limit per performer or venue leaves out is marked.</li>
+            <li><strong class="text-gray-900 dark:text-white">The choice stays right next week.</strong> With <strong class="text-gray-900 dark:text-white">Add new events by themselves</strong> on, as it is to begin with, what is remembered is what you took off: a new event with a flyer is added by itself, and an event that has passed drops out of the list.</li>
+            <li><strong class="text-gray-900 dark:text-white">Or only the ones you picked.</strong> Turn that switch off and the image holds the ticked events and no others. New ones appear in the list without a tick, and as the chosen ones pass the image empties until you tick more.</li>
+            <li><strong class="text-gray-900 dark:text-white">An event is missing?</strong> The list is of events with a flyer. A line under it says how many coming events have none.</li>
             <li><strong class="text-gray-900 dark:text-white">It holds everywhere once you save:</strong> the download, the scheduled email, the public link and the caption. If you switch on <strong>Include every upcoming event</strong> in the Caption row, the caption also lists the events you took off the image.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
@@ -172,53 +175,12 @@
             </table>
         </div>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            A fixed shape is a fixed number of pixels, so the more events you include the smaller each flyer is drawn inside it. Twenty events fill a grid roughly twice the width of a Square post, which halves every flyer and its text. If the artwork is coming out too small to read, lower <strong>Number of events</strong> or switch back to Natural, which lets the graphic grow instead.
+            A fixed shape is a fixed number of pixels, so the more events you include the smaller each flyer is drawn inside it. In Rows with the Natural shape more events make the image longer instead, and the flyers keep their size. The page says which of the two holds under Number of events. Twenty events fill a grid roughly twice the width of a Square post, which halves every flyer and its text. If the artwork is coming out too small to read, lower <strong>Number of events</strong> or switch back to Natural, which lets the graphic grow instead.
         </p>
 
         <p class="text-gray-600 dark:text-gray-300 mb-6">
             <strong>Border</strong>, below the shapes, puts a black, white or accent-colored border around the whole graphic, with a thinner line of it under the header image. <strong>Another color</strong> opens a color picker for any other. It is off unless you choose one.
         </p>
-
-        <h3 id="dates-and-numbers" class="doc-subheading">Dates and numbers</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">
-            The <strong>Dates and numbers</strong> row holds what is drawn on each flyer. The date strip applies to Grid and Rows; the List layout writes each name and date itself.
-        </p>
-        <div class="doc-table-wrap">
-            <table class="doc-table">
-                <thead>
-                    <tr>
-                        <th>Setting</th>
-                        <th>What it does</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">Date on each flyer</strong></td>
-                        <td>Draws a date strip across the top of each flyer. <strong>None</strong> (the default) draws nothing, <strong>On the flyer</strong> puts a translucent dark band over the artwork, and <strong>Above the flyer</strong> puts it just above: on a solid dark bar in Grid, and in large letters on your own background in Rows. Grid and Rows only.</td>
-                    </tr>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">Lettering of the date</strong></td>
-                        <td>Appears for Rows with the date above the flyer. <strong>Plain</strong> is a clear bold face. <strong>Poster</strong> is heavy, narrow and a little worn, like a printed event board; it is for Latin and Hebrew letters, and other scripts stay plain.</td>
-                    </tr>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">Color of the date</strong></td>
-                        <td>Any color, from the picker or typed as <code class="doc-inline-code">#d6a326</code>. <strong>Automatic</strong> keeps the layout's own. Where the color would be hard to read on what is behind it, a light or dark shade is put there, only as strong as it needs to be. In List it colors the line with the date and time.</td>
-                    </tr>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">Text instead of the date</strong></td>
-                        <td>Appears once a date strip is chosen. Replaces the date in that strip with your own short wording, for example <code class="doc-inline-code">{date_dmy} | {time}</code>. The variables under the field can be pressed in. Leave it empty for the date on its own.</td>
-                    </tr>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">QR code on each flyer</strong></td>
-                        <td>On to begin with, in every layout. Scanning a flyer's code opens that event's page. Turn it off to leave the artwork uncovered.</td>
-                    </tr>
-                    <tr>
-                        <td><strong class="text-gray-900 dark:text-white">Number each flyer</strong></td>
-                        <td>Puts a numbered badge on each flyer. Use <code class="doc-inline-code">{number}</code> in the caption's wording so the list matches the badges. It also limits the caption to the events that have a flyer, so the numbering cannot drift. List draws no badge, but the caption is limited in the same way and <code class="doc-inline-code">{number}</code> still works.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Nothing to draw</div>
@@ -239,8 +201,8 @@
         </p>
         <div class="doc-fields mb-6">
             <div class="doc-field">
-                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Header Image</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400"><strong>A picture</strong> or a header you <a href="#build-header" class="doc-link">build on the page</a>. For a picture, upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge. It is scaled to the full width of the image, and a wide, short band works best: in Grid and List it is capped at 200 pixels tall and in Rows at a quarter of the image's width, and a taller picture is cropped around its middle. Upload a new file to replace it, or remove it to go back to no header. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Header</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400"><strong>None</strong>, <strong>A picture</strong>, or <strong>Build it here</strong> for a header you <a href="#build-header" class="doc-link">put together on the page</a>. Going from one to another keeps what the others held. For a picture, upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge. It is scaled to the full width of the image, and a wide, short band works best: in Grid and List it is capped at 200 pixels tall and in Rows at a quarter of the image's width, and a taller picture is cropped around its middle. Upload a new file to replace it, or remove it. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Profile Image</h4>
@@ -248,7 +210,7 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Header Text</h4>
-                <p class="text-sm text-gray-600 dark:text-gray-400">A bold headline on one line, centered above the events. It shrinks automatically to fit the width and is truncated with an ellipsis if it still does not. Up to 200 characters.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400">A bold headline on one line in one color, centered above the events. It shrinks automatically to fit the width and is truncated with an ellipsis if it still does not. Up to 200 characters.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Footer Text</h4>
@@ -256,26 +218,29 @@
             </div>
         </div>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            The pieces stack in order: the header image at the very top, then the profile image, then the header text, then the events. A banner with your logo under it and a tagline below that takes all three.
+            The pieces stack in order: the header at the very top, then the profile image, then the header text, then the events. A banner with your logo under it and a tagline below that takes all three. With a built header, the profile image and the header text are put away unless one of them is in use, because both belong on the header itself; one that is in use is drawn under it.
         </p>
 
         <h3 id="build-header" class="doc-subheading">Building the header</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            Choose <strong class="text-gray-900 dark:text-white">Build it here</strong> under Header image, then <strong class="text-gray-900 dark:text-white">Edit the header</strong>. The editor shows the header exactly as it is drawn on the graphic, and everything on it can be moved.
+            Choose <strong class="text-gray-900 dark:text-white">Build it here</strong> under Header. The editor opens the first time, and <strong class="text-gray-900 dark:text-white">Edit the header</strong> opens it again. It shows the header exactly as it is drawn on the graphic, and everything on it can be moved. The header stays at the top of the window while you work on what is under it.
         </p>
         <ul class="doc-list mb-4">
-            <li><strong class="text-gray-900 dark:text-white">Logos.</strong> Your schedule's own profile picture and those of the venues on your upcoming events are offered: press one to add it. <strong class="text-gray-900 dark:text-white">Upload pictures</strong> adds your own, up to 40 on one header. A picture can be cut round and given a ring in any color.</li>
-            <li><strong class="text-gray-900 dark:text-white">Text.</strong> Up to six lines, each with its own color and size, a background behind it if you want one, and plain or poster lettering. Words between stars, <code class="doc-inline-code">*like this*</code>, take a second color. The schedule variables below work here too, so <code class="doc-inline-code">{day_pad}/{month}</code> is the right date every week.</li>
-            <li><strong class="text-gray-900 dark:text-white">Placing.</strong> Drag a picture or a text to move it, or its corner to change its size. It catches on the middle of the header and on the line of the others; hold Alt to place it freely. <strong class="text-gray-900 dark:text-white">Center across</strong> and <strong class="text-gray-900 dark:text-white">Center top to bottom</strong> do it exactly, and <strong class="text-gray-900 dark:text-white">Space the row evenly</strong> spreads the pictures standing on one line. On the keyboard the arrows move it (further with Shift), + and - change its size and Delete removes it, and the number fields take exact positions.</li>
-            <li><strong class="text-gray-900 dark:text-white">The header itself.</strong> Any color, a height, and a background picture if you want one. Where that picture is see-through the header color shows, so a texture saved as a see-through PNG can be recolored with one change.</li>
+            <li><strong class="text-gray-900 dark:text-white">Logos.</strong> Your schedule's own profile picture and those of the venues on your upcoming events are offered: press one to add it, or <strong class="text-gray-900 dark:text-white">Add all the venues</strong> for all of them in one or two even rows under the text. The header grows when it has to, and one Undo takes them all off. Venues with no profile picture are named under the list; <strong class="text-gray-900 dark:text-white">Upload pictures</strong> adds their logos and any others, up to 40 pictures on one header.</li>
+            <li><strong class="text-gray-900 dark:text-white">Round logos.</strong> A venue's logo comes in whole, inside a circle. <strong class="text-gray-900 dark:text-white">Logo size inside the circle</strong> makes it larger or smaller there, <strong class="text-gray-900 dark:text-white">Fill around the logo</strong> is the color behind it, and a ring can go around it. <strong class="text-gray-900 dark:text-white">Do the same to all the logos</strong> gives the other venues' logos the same shape, ring and size. Turn <strong class="text-gray-900 dark:text-white">Cut it round</strong> off for a logo in its own shape.</li>
+            <li><strong class="text-gray-900 dark:text-white">Text.</strong> Up to six lines, each with its own colors and size, and plain or poster lettering. Select some words and press <strong class="text-gray-900 dark:text-white">Color the selected words</strong> to give them a second color; in the field they then stand between stars, <code class="doc-inline-code">*like this*</code>. For another line, press <strong class="text-gray-900 dark:text-white">Add text</strong>. The buttons under the field write what they say: <strong class="text-gray-900 dark:text-white">Today: 01/01</strong> puts in <code class="doc-inline-code">{day_pad}/{month_pad}</code>, which is the right date every week.</li>
+            <li><strong class="text-gray-900 dark:text-white">Color strips.</strong> <strong class="text-gray-900 dark:text-white">Add a color strip</strong> lays a band behind everything, as wide as the line of text it finds, for texts and logos to stand on together. It has a color, a width, a height and round or square ends. A background behind one line alone is a setting of that text. When letters are close in color to what they stand on, the editor says so.</li>
+            <li><strong class="text-gray-900 dark:text-white">Placing.</strong> Drag a picture or a text to move it, or its corner to change its size. On a touch screen, tap it first, and swipe the header sideways to see the rest. It catches on the middle of the header and on the line of the others; hold Alt to place it freely. <strong class="text-gray-900 dark:text-white">Center across</strong> and <strong class="text-gray-900 dark:text-white">Center top to bottom</strong> do it exactly, <strong class="text-gray-900 dark:text-white">Space the row evenly</strong> spreads the pictures standing on one line, and <strong class="text-gray-900 dark:text-white">Exact position</strong> takes numbers. On the keyboard the arrows move it (further with Shift), + and - change its size and Delete removes it.</li>
+            <li><strong class="text-gray-900 dark:text-white">The header itself.</strong> With nothing selected: any color, a height, and a background picture if you want one. Where that picture is see-through the header color shows, so a texture saved as a see-through PNG can be recolored with one change. Under every color are the ones already on the header, to use again with one press.</li>
+            <li><strong class="text-gray-900 dark:text-white">Going back.</strong> <strong class="text-gray-900 dark:text-white">Undo</strong>, or Ctrl+Z (Cmd+Z on a Mac), takes back one step at a time, <strong class="text-gray-900 dark:text-white">Clear the header</strong> included.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-6">
-            <strong class="text-gray-900 dark:text-white">Done</strong> puts the header on the preview and <strong class="text-gray-900 dark:text-white">Save</strong> keeps it, for the download, the scheduled email and the public link. Positions are kept in proportion, so the header looks the same in every layout and shape. Switching back to <strong class="text-gray-900 dark:text-white">A picture</strong> keeps what you built for later.
+            <strong class="text-gray-900 dark:text-white">Done</strong> puts the header on the preview and <strong class="text-gray-900 dark:text-white">Save</strong> keeps it, for the download, the scheduled email and the public link. Positions are kept in proportion, so the header looks the same in every layout and shape.
         </p>
 
         <h3 class="doc-subheading">Schedule Variables</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            Header and footer text, and the text on a built header, support a small set of schedule-wide variables. The most used ones are buttons under each field: press one to put it in. Unlike the per-event variables used in the <a href="#text-template" class="doc-link">caption's wording</a> or on the date strip, these describe the schedule or the batch as a whole, not any single event.
+            Header and footer text, and the text on a built header, support a small set of schedule-wide variables. The most used ones are buttons under each field, named after what they write today: press one to put it in. Unlike the per-event variables used in the <a href="#text-template" class="doc-link">caption's wording</a> or on the date strip, these describe the schedule or the batch as a whole, not any single event.
         </p>
         <div class="doc-table-wrap">
             <table class="doc-table">
@@ -319,6 +284,54 @@
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Fonts on the image</div>
             <p>The graphic is drawn with built-in Noto fonts, picked automatically from the characters in your text so Hebrew and Arabic render correctly. The font you choose in <a href="{{ route('marketing.docs.schedule_styling') }}" class="doc-link">schedule styling</a> applies to your web pages, not to this image; the background and text colors do come from your schedule.</p>
+        </div>
+    </section>
+
+    <section id="dates-and-numbers" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+            Dates and Numbers
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            The <strong>Dates and numbers</strong> row holds what is drawn on each flyer. The date strip applies to Grid and Rows; the List layout writes each name and date itself.
+        </p>
+        <div class="doc-table-wrap">
+            <table class="doc-table">
+                <thead>
+                    <tr>
+                        <th>Setting</th>
+                        <th>What it does</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Date on each flyer</strong></td>
+                        <td>Draws a date strip across the top of each flyer. <strong>None</strong> (the default) draws nothing, <strong>On the flyer</strong> puts a translucent dark band over the artwork, and <strong>Above the flyer</strong> puts it just above: on a solid dark bar in Grid, and in large letters on your own background in Rows. Grid and Rows only.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Lettering of the date</strong></td>
+                        <td>Appears for Rows with the date above the flyer. <strong>Plain</strong> is a clear bold face. <strong>Poster</strong> is heavy, narrow and a little worn, like a printed event board; it is for Latin and Hebrew letters, and other scripts stay plain.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Color of the date</strong></td>
+                        <td>Any color, from the picker or typed as <code class="doc-inline-code">#d6a326</code>. <strong>Automatic</strong> keeps the layout's own. Where the color would be hard to read on what is behind it, a light or dark shade is put there, only as strong as it needs to be. In List it colors the line with the date and time.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Text instead of the date</strong></td>
+                        <td>Appears once a date strip is chosen. Replaces the date in that strip with your own short wording, for example <code class="doc-inline-code">{date_dmy} | {time}</code>. The variables under the field can be pressed in. Leave it empty for the date on its own.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">QR code on each flyer</strong></td>
+                        <td>On to begin with, in every layout. Scanning a flyer's code opens that event's page. Turn it off to leave the artwork uncovered.</td>
+                    </tr>
+                    <tr>
+                        <td><strong class="text-gray-900 dark:text-white">Number each flyer</strong></td>
+                        <td>Puts a numbered badge on each flyer. Use <code class="doc-inline-code">{number}</code> in the caption's wording so the list matches the badges. It also limits the caption to the events that have a flyer, so the numbering cannot drift. List draws no badge, but the caption is limited in the same way and <code class="doc-inline-code">{number}</code> still works.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 

@@ -572,7 +572,7 @@ class ListDesign extends AbstractEventDesign
                 $tall = (int) ceil($this->getTextHeight($dateTime, self::DATE_FONT_SIZE, $fontPath)) + 10;
                 $this->shadeBehind($this->rtl ? $textStartX - $width + 6 : $textStartX - 6, $textStartY - 5, $width, $tall, $color);
             }
-            $this->addText($dateTime, $textStartX, $textStartY, self::DATE_FONT_SIZE, $color ?? $this->c['black'], 'regular', $isRtl);
+            $this->addText($dateTime, $textStartX, $textStartY, self::DATE_FONT_SIZE, $color ?? $this->automatic($this->c['black']), 'regular', $isRtl);
         }
     }
 

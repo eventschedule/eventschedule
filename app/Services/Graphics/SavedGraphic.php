@@ -32,7 +32,8 @@ final class SavedGraphic
             'image_size' => $settings['image_size'] ?? null,
             'overlay_text' => $settings['overlay_text'] ?? '',
             'header_design' => HeaderDesign::saved($role),
-            'header_image_url' => $settings['header_image_url'] ?? null,
+            // "None" keeps the uploaded picture for later.
+            'header_image_url' => ($settings['header_hidden'] ?? false) ? null : ($settings['header_image_url'] ?? null),
             'profile_image' => (bool) ($settings['profile_image'] ?? false),
             'header_text' => $settings['header_text'] ?? '',
             'footer_text' => $settings['footer_text'] ?? '',

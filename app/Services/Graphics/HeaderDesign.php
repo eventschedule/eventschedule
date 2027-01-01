@@ -10,7 +10,8 @@ use App\Utils\ColorUtils;
  * across the top, with pictures and lines of text on it. Every place and size is a share of the
  * header, so each layout and width draws it alike (HeaderDrawing).
  *
- * 'items' is one list, drawn in its order, so the last stands in front. This is the one door to a
+ * 'items' is one list, drawn in its order, so the last stands in front: pictures, lines of text, and
+ * strips of color for the others to stand on. This is the one door to a
  * design: what the browser sent, and what is stored, is read through clean(), which knows only
  * these keys and lets a picture be named only when it is on the schedule's own shelf
  * (HeaderPictures).
@@ -20,6 +21,8 @@ final class HeaderDesign
     public const MOST_PICTURES = 40;
 
     public const MOST_TEXTS = 6;
+
+    public const MOST_STRIPS = 10;
 
     public const TEXT_LENGTH = 160;
 
@@ -66,11 +69,15 @@ final class HeaderDesign
         }
 
         $shelf = HeaderPictures::shelf($role);
-        $counts = ['picture' => 0, 'text' => 0];
+        $left = ['picture' => self::MOST_PICTURES, 'text' => self::MOST_TEXTS, 'strip' => self::MOST_STRIPS];
         $items = [];
         foreach (is_array($design['items'] ?? null) ? array_slice($design['items'], 0, 100) : [] as $item) {
-            $item = is_array($item) ? (($item['kind'] ?? '') === 'text' ? self::text($item) : self::picture($item, $shelf)) : null;
-            if ($item && ++$counts[$item['kind']] <= ($item['kind'] === 'text' ? self::MOST_TEXTS : self::MOST_PICTURES)) {
+            $item = is_array($item) ? match ($item['kind'] ?? '') {
+                'text' => self::text($item),
+                'strip' => self::strip($item),
+                default => self::picture($item, $shelf),
+            } : null;
+            if ($item && $left[$item['kind']]-- > 0) {
                 $items[] = $item;
             }
         }
@@ -127,6 +134,26 @@ final class HeaderDesign
             'size' => self::share($item['size'] ?? null, 0.05, 1.5, 0.5),
             'round' => filter_var($item['round'] ?? false, FILTER_VALIDATE_BOOL),
             'ring' => self::color($item['ring'] ?? null),
+            // Cut round, the logo stands in the circle on a color of its own: at 1 all of it is inside (LogoShape).
+            'inside' => self::share($item['inside'] ?? null, 0.5, 3, 1),
+            'fill' => self::color($item['fill'] ?? null) ?: '#ffffff',
+            // One of the venues' logos, which the editor lays out together, and the schedule it is from.
+            'row' => filter_var($item['row'] ?? false, FILTER_VALIDATE_BOOL),
+            'from' => self::line($item['from'] ?? '', 64),
+        ];
+    }
+
+    /** A bar of one color. Its 'size' is how tall it is, as with the others. */
+    private static function strip(array $item): array
+    {
+        return [
+            'kind' => 'strip',
+            'x' => self::share($item['x'] ?? null, 0, 1, 0.5),
+            'y' => self::share($item['y'] ?? null, 0, 1, 0.5),
+            'width' => self::share($item['width'] ?? null, 0.02, 1, 0.9),
+            'size' => self::share($item['size'] ?? null, 0.02, 1, 0.3),
+            'color' => self::color($item['color'] ?? null) ?: '#000000',
+            'round' => filter_var($item['round'] ?? true, FILTER_VALIDATE_BOOL),
         ];
     }
 

@@ -556,7 +556,7 @@
                stays in the corner, and leads back up. */
             button.gfx-peek {
                 position: fixed;
-                inset-inline-start: 1rem;
+                inset-inline-end: 1rem;
                 bottom: 1rem;
                 z-index: 35;
                 display: none;
@@ -627,6 +627,7 @@
             'defaultTemplate' => $defaultTemplate,
             'headerUrl' => $headerImagePreviewUrl,
             'hasProfile' => (bool) $role->profile_image_url,
+            'accent' => \App\Services\Graphics\HeaderDesign::color($role->accent_color),
             'canEdit' => $canEdit,
             'enterprise' => (bool) $isEnterprise,
             'aiReady' => (bool) $aiReady,
@@ -686,6 +687,7 @@
                 'each' => __('messages.graphic_sum_per_schedule'),
                 'no_recurring' => __('messages.graphic_sum_no_recurring'),
                 'left_off' => __('messages.graphic_sum_left_off'),
+                'only_on' => __('messages.graphic_sum_only_on'),
                 'flyers_only' => __('messages.graphic_none'),
                 'date_overlay' => __('messages.graphic_sum_date_overlay'),
                 'date_above' => __('messages.graphic_sum_date_above'),
@@ -694,6 +696,8 @@
                 'not_used' => __('messages.graphic_sum_not_used'),
                 'none' => __('messages.graphic_none'),
                 'banner' => __('messages.graphic_sum_banner'),
+                'longer' => __('messages.graphic_size_longer'),
+                'smaller' => __('messages.graphic_size_smaller'),
                 'built' => __('messages.graphic_sum_built'),
                 'headline' => __('messages.graphic_sum_headline'),
                 'profile' => __('messages.graphic_sum_profile'),
@@ -733,7 +737,7 @@
                 'alt' => __('messages.events_graphic'),
             ],
         ];
-        $tokens = ['{schedule_name}', '{month_name}', '{year}', '{first_event_date}', '{last_event_date}'];
+        $tokens = \App\View\Schedules\GraphicEditor::tokens($role);
         $captionTokens = ['{event_name}', '{day_name}', '{date_dmy}', '{time}', '{venue}', '{city}', '{price}', '{url}'];
         $stripTokens = ['{date_dmy}', '{time}', '{event_name}', '{venue}'];
         $scheduleUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']);
@@ -827,7 +831,7 @@
                         @endforeach
                         <label class="gfx-opt"><input type="radio" class="sr-only" name="border" value="other" :checked="otherBorder" @change="s.border = lastBorder"><span>{{ __('messages.graphic_color_other') }}</span></label>
                     </div>
-                    <color-field v-if="otherBorder" id="gfx-border-color" class="gfx-own-color" v-model="s.border" label="{{ __('messages.graphic_border_color') }}"></color-field>
+                    <color-field v-if="otherBorder" id="gfx-border-color" class="gfx-own-color" v-model="s.border" label="{{ __('messages.graphic_border_color') }}" :used="usedColors"></color-field>
                     <p class="gfx-hint" id="gfx-border-tip" v-if="s.border">{{ __('messages.graphic_border_help') }}</p>
                 </div>
             </div>
@@ -851,6 +855,7 @@
                                     @endfor
                                 </select>
                             </div>
+                            <p class="gfx-hint" v-if="sizeLine" v-text="sizeLine"></p>
                         </div>
                         <div class="gfx-field">
                             <div class="gfx-inline">
@@ -871,6 +876,91 @@
                         @endif
                         <graphic-posters v-if="postersOpened" v-model="s.events_off" :shown="shown" :limit="parseInt(s.event_count, 10) || {{ \App\Services\Graphics\GraphicSettings::MOST_EVENTS }}"
                             :no-series="s.exclude_recurring" :busy="busy || img.state === 'loading'" :words="posterWords" :url="eventsUrl"></graphic-posters>
+                    </div>
+
+                    {{-- Above and below the events. --}}
+                    <button type="button" class="event-subrow" :aria-expanded="open === 'header' ? 'true' : 'false'" data-row-group="graphic" data-tab="header" aria-controls="graphic-pane-header" @click="toggle('header')">
+                        <span class="event-row-title">{{ __('messages.graphic_row_header') }}</span>
+                        <span class="event-row-summary" :class="{ 'is-empty': ! sum.headerSet }"><bdi v-text="sum.header"></bdi></span>
+                        <svg class="event-row-chevron" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    </button>
+                    <div id="graphic-pane-header" class="event-subrow-body" v-show="open === 'header'">
+                        <div class="gfx-field">
+                            <span class="gfx-label" id="gfx-banner-label">{{ __('messages.graphic_header') }}</span>
+                            @if ($canEdit)
+                            <div class="gfx-opts" role="radiogroup" aria-labelledby="gfx-banner-label">
+                                @foreach (['none' => 'graphic_none', 'picture' => 'graphic_header_picture', 'built' => 'graphic_header_built'] as $kind => $kindLabel)
+                                <label class="gfx-opt"><input type="radio" class="sr-only" name="header_kind" value="{{ $kind }}" :checked="headerKind === '{{ $kind }}'" @change="chooseHeader('{{ $kind }}')"><span>{{ __('messages.'.$kindLabel) }}</span></label>
+                                @endforeach
+                            </div>
+                            <p class="gfx-hint" v-if="headerKind !== 'built' && s.header_design">{{ __('messages.graphic_header_built_kept') }}</p>
+                            <p class="gfx-hint" v-if="headerKind === 'none' && header.url">{{ __('messages.graphic_header_picture_kept') }}</p>
+                            <template v-if="built">
+                                <graphic-header ref="builder" v-model="s.header_design" :lineup="lineup" :ask="ask" v-bind="headerEditor.tag" @editing="headerEditing = $event"></graphic-header>
+                                <p class="gfx-hint">{{ __('messages.graphic_header_built_help') }}</p>
+                            </template>
+                            @else
+                            <p class="gfx-hint" v-if="built">{{ __('messages.graphic_sum_built') }}</p>
+                            @endif
+                            <div class="gfx-banner" v-show="headerKind === 'picture'">
+                                <img v-if="header.url" :src="header.url" alt="">
+                                @if ($canEdit)
+                                {{-- An editor's, and left out of a viewer's page altogether (not only hidden by
+                                     the script): the upload, like Save and the test, answers a viewer 403. --}}
+                                <div class="gfx-banner-acts">
+                                    <input type="file" ref="file" class="sr-only" tabindex="-1" aria-label="{{ __('messages.graphic_banner') }}" accept="image/jpeg,image/png,image/gif,image/webp" @change="upload">
+                                    <template v-if="! header.asking">
+                                        <button type="button" class="page-tool" :disabled="header.busy" @click="$refs.file.click()" v-text="header.busy ? @js(__('messages.uploading')) : (header.url ? @js(__('messages.graphic_replace')) : @js(__('messages.graphic_choose_image')))"></button>
+                                        <button v-if="header.url" type="button" class="event-link is-danger" @click="header.asking = true">{{ __('messages.graphic_header_remove') }}</button>
+                                    </template>
+                                    <template v-else>
+                                        <span class="gfx-hint" style="margin: 0">{{ __('messages.graphic_remove_ask') }}</span>
+                                        <button type="button" class="event-link" @click="header.asking = false">{{ __('messages.cancel') }}</button>
+                                        <button type="button" class="event-link is-danger" @click="removeHeader">{{ __('messages.graphic_header_remove') }}</button>
+                                    </template>
+                                </div>
+                                @endif
+                            </div>
+                            <p class="gfx-error" v-if="header.error && headerKind === 'picture'" role="alert" v-text="header.error"></p>
+                            <p class="gfx-hint" v-show="headerKind === 'picture'">{{ __('messages.graphic_header_image_help') }} <span v-if="saved.enabled && enterprise">{{ __('messages.graphic_header_image_email') }}</span></p>
+                        </div>
+                        @if ($role->profile_image_url)
+                        <div class="gfx-field" v-if="! built || s.profile_image || saved.profile_image">
+                            <p class="gfx-hint is-over" v-if="built">{{ __('messages.graphic_header_under') }}</p>
+                            <div class="gfx-switch">
+                                <x-toggle name="profile_image" :label="__('messages.graphic_profile_image')" v-model="s.profile_image" />
+                            </div>
+                            <p class="gfx-hint">{{ __('messages.graphic_profile_image_help') }}</p>
+                        </div>
+                        @else
+                        <div class="gfx-field" v-if="! built">
+                            <span class="gfx-label">{{ __('messages.profile_image') }}</span>
+                            <p class="gfx-hint">{{ __('messages.graphic_profile_image_missing') }}@if ($canEdit) <a href="{{ route('role.edit', ['subdomain' => $role->subdomain]) }}#profile_image_tile">{{ __('messages.edit_schedule') }}</a>@endif</p>
+                        </div>
+                        @endif
+                        <div class="gfx-field" v-if="! built || s.header_text || saved.header_text">
+                            <p class="gfx-hint is-over" v-if="built">{{ __('messages.graphic_header_under') }}</p>
+                            <label class="gfx-label" for="header_text">{{ __('messages.graphic_headline') }}</label>
+                            <input type="text" id="header_text" v-model="s.header_text" maxlength="200" dir="{{ $contentDir }}" placeholder="{{ __('messages.graphic_header_text_placeholder') }}">
+                            <div class="gfx-tokens">
+                                @foreach ($tokens as $token)
+                                <button type="button" class="gfx-token" @click="insert('header_text', '{{ $token['token'] }}')">{{ $token['label'] }}@if ($token['value'] !== ''): <bdi v-pre>{{ $token['value'] }}</bdi>@endif</button>
+                                @endforeach
+                            </div>
+                            @if ($canEdit)
+                            <p class="gfx-hint" v-if="! built">{{ __('messages.graphic_header_one_line') }} <button type="button" @click="chooseHeader('built', true)">{{ __('messages.graphic_header_one_line_link') }}</button></p>
+                            @endif
+                        </div>
+                        <div class="gfx-field">
+                            <label class="gfx-label" for="footer_text">{{ __('messages.graphic_signoff') }}</label>
+                            <textarea id="footer_text" v-model="s.footer_text" rows="2" maxlength="300" dir="{{ $contentDir }}" placeholder="{{ __('messages.graphic_footer_text_placeholder') }}"></textarea>
+                            <div class="gfx-tokens">
+                                @foreach ($tokens as $token)
+                                <button type="button" class="gfx-token" @click="insert('footer_text', '{{ $token['token'] }}')">{{ $token['label'] }}@if ($token['value'] !== ''): <bdi v-pre>{{ $token['value'] }}</bdi>@endif</button>
+                                @endforeach
+                            </div>
+                            <p class="gfx-hint">{{ __('messages.graphic_signoff_help') }}</p>
+                        </div>
                     </div>
 
                     {{-- What is drawn on each flyer: nothing of it applies to the List layout. --}}
@@ -909,7 +999,7 @@
                             <p class="gfx-hint" id="gfx-date-style-tip">{{ __('messages.graphic_date_style_help') }}</p>
                         </div>
                         <div class="gfx-field" v-if="datesDrawn">
-                            <color-field id="gfx-date-color" v-model="s.date_color" label="{{ __('messages.graphic_date_color') }}" none="{{ __('messages.automatic') }}"></color-field>
+                            <color-field id="gfx-date-color" v-model="s.date_color" label="{{ __('messages.graphic_date_color') }}" auto="{{ __('messages.automatic') }}" :start="dateColor" :used="usedColors"></color-field>
                             <p class="gfx-hint">{{ __('messages.graphic_date_color_help') }}</p>
                         </div>
                         <div class="gfx-field">
@@ -922,83 +1012,6 @@
                             <x-toggle name="number_events" :label="__('messages.graphic_number_flyers')" v-model="s.number_events" />
                         </div>
                         <p class="gfx-hint" v-text="s.layout === 'list' ? @js(__('messages.graphic_number_list_help')) : @js(__('messages.graphic_number_help'))"></p>
-                    </div>
-
-                    {{-- Above and below the events. --}}
-                    <button type="button" class="event-subrow" :aria-expanded="open === 'header' ? 'true' : 'false'" data-row-group="graphic" data-tab="header" aria-controls="graphic-pane-header" @click="toggle('header')">
-                        <span class="event-row-title">{{ __('messages.graphic_row_header') }}</span>
-                        <span class="event-row-summary" :class="{ 'is-empty': ! sum.headerSet }"><bdi v-text="sum.header"></bdi></span>
-                        <svg class="event-row-chevron" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                    </button>
-                    <div id="graphic-pane-header" class="event-subrow-body" v-show="open === 'header'">
-                        <div class="gfx-field">
-                            <span class="gfx-label" id="gfx-banner-label">{{ __('messages.graphic_banner') }}</span>
-                            @if ($canEdit)
-                            <div class="gfx-opts" role="radiogroup" aria-labelledby="gfx-banner-label">
-                                <label class="gfx-opt"><input type="radio" class="sr-only" name="header_built" :checked="! built" @change="buildHeader(false)"><span>{{ __('messages.graphic_header_picture') }}</span></label>
-                                <label class="gfx-opt"><input type="radio" class="sr-only" name="header_built" :checked="built" @change="buildHeader(true)"><span>{{ __('messages.graphic_header_built') }}</span></label>
-                            </div>
-                            <template v-if="built">
-                                <graphic-header v-model="s.header_design" :lineup="lineup" :ask="ask" v-bind="headerEditor.tag"></graphic-header>
-                                <p class="gfx-hint">{{ __('messages.graphic_header_built_help') }}</p>
-                            </template>
-                            @else
-                            <p class="gfx-hint" v-if="built">{{ __('messages.graphic_sum_built') }}</p>
-                            @endif
-                            <div class="gfx-banner" v-show="! built">
-                                <img v-if="header.url" :src="header.url" alt="">
-                                @if ($canEdit)
-                                {{-- An editor's, and left out of a viewer's page altogether (not only hidden by
-                                     the script): the upload, like Save and the test, answers a viewer 403. --}}
-                                <div class="gfx-banner-acts">
-                                    <input type="file" ref="file" class="sr-only" tabindex="-1" aria-label="{{ __('messages.graphic_banner') }}" accept="image/jpeg,image/png,image/gif,image/webp" @change="upload">
-                                    <template v-if="! header.asking">
-                                        <button type="button" class="page-tool" :disabled="header.busy" @click="$refs.file.click()" v-text="header.busy ? @js(__('messages.uploading')) : (header.url ? @js(__('messages.graphic_replace')) : @js(__('messages.graphic_choose_image')))"></button>
-                                        <button v-if="header.url" type="button" class="event-link is-danger" @click="header.asking = true">{{ __('messages.remove') }}</button>
-                                    </template>
-                                    <template v-else>
-                                        <span class="gfx-hint" style="margin: 0">{{ __('messages.graphic_remove_ask') }}</span>
-                                        <button type="button" class="event-link" @click="header.asking = false">{{ __('messages.cancel') }}</button>
-                                        <button type="button" class="event-link is-danger" @click="removeHeader">{{ __('messages.remove') }}</button>
-                                    </template>
-                                </div>
-                                @endif
-                            </div>
-                            <p class="gfx-error" v-if="header.error && ! built" role="alert" v-text="header.error"></p>
-                            <p class="gfx-hint" v-show="! built">{{ __('messages.graphic_header_image_help') }} <span v-if="saved.enabled && enterprise">{{ __('messages.graphic_header_image_email') }}</span></p>
-                        </div>
-                        @if ($role->profile_image_url)
-                        <div class="gfx-field">
-                            <div class="gfx-switch">
-                                <x-toggle name="profile_image" :label="__('messages.graphic_profile_image')" v-model="s.profile_image" />
-                            </div>
-                            <p class="gfx-hint">{{ __('messages.graphic_profile_image_help') }}</p>
-                        </div>
-                        @else
-                        <div class="gfx-field">
-                            <span class="gfx-label">{{ __('messages.profile_image') }}</span>
-                            <p class="gfx-hint">{{ __('messages.graphic_profile_image_missing') }}@if ($canEdit) <a href="{{ route('role.edit', ['subdomain' => $role->subdomain]) }}#profile_image_tile">{{ __('messages.edit_schedule') }}</a>@endif</p>
-                        </div>
-                        @endif
-                        <div class="gfx-field">
-                            <label class="gfx-label" for="header_text">{{ __('messages.graphic_headline') }}</label>
-                            <input type="text" id="header_text" v-model="s.header_text" maxlength="200" dir="{{ $contentDir }}" placeholder="{{ __('messages.graphic_header_text_placeholder') }}">
-                            <div class="gfx-tokens">
-                                @foreach ($tokens as $token)
-                                <button type="button" class="gfx-token" dir="ltr" aria-label="{{ __('messages.graphic_insert', ['token' => $token]) }}" @click="insert('header_text', '{{ $token }}')">{{ $token }}</button>
-                                @endforeach
-                            </div>
-                        </div>
-                        <div class="gfx-field">
-                            <label class="gfx-label" for="footer_text">{{ __('messages.graphic_signoff') }}</label>
-                            <textarea id="footer_text" v-model="s.footer_text" rows="2" maxlength="300" dir="{{ $contentDir }}" placeholder="{{ __('messages.graphic_footer_text_placeholder') }}"></textarea>
-                            <div class="gfx-tokens">
-                                @foreach ($tokens as $token)
-                                <button type="button" class="gfx-token" dir="ltr" aria-label="{{ __('messages.graphic_insert', ['token' => $token]) }}" @click="insert('footer_text', '{{ $token }}')">{{ $token }}</button>
-                                @endforeach
-                            </div>
-                            <p class="gfx-hint">{{ __('messages.graphic_signoff_help') }}</p>
-                        </div>
                     </div>
 
                     {{-- The caption. --}}
@@ -1219,7 +1232,7 @@
                             <span v-if="img.w" dir="ltr" :style="{ opacity: busy ? 0.45 : 1 }" v-text="img.w + ' × ' + img.h + ' px'"></span>
                         </div>
                         <div class="gfx-pane-tools">
-                            <x-brand-button size="sm" class="gfx-when-strip" v-bind:class="{ 'is-off': off }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="download">{{ __('messages.download') }}</x-brand-button>
+                            <x-brand-button size="sm" class="gfx-when-strip" v-bind:class="{ 'is-off': off, 'is-quiet': canEdit && dirty }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="download">{{ __('messages.download') }}</x-brand-button>
                             <button type="button" class="gfx-icon gfx-when-strip" @click="fold = true" title="{{ __('messages.graphic_show_image') }}" aria-label="{{ __('messages.graphic_show_image') }}">
                                 <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
                             </button>
@@ -1285,7 +1298,7 @@
                             <span v-text="copied === 'image' ? @js(__('messages.graphic_copied')) : @js(__('messages.graphic_copy_image'))"></span>
                         </button>
                         <template v-if="canShare">
-                            <x-brand-button v-if="touch" class="gap-2 gfx-main" style="order: 3" v-bind:class="{ 'is-off': off }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="share">
+                            <x-brand-button v-if="touch" class="gap-2 gfx-main" style="order: 3" v-bind:class="{ 'is-off': off, 'is-quiet': canEdit && dirty }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="share">
                                 <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconShare }}" /></svg>
                                 <span v-text="copied === 'share' ? @js(__('messages.graphic_shared')) : (cap.state === 'ready' ? @js(__('messages.graphic_share_both')) : @js(__('messages.share')))"></span>
                             </x-brand-button>
@@ -1298,7 +1311,7 @@
                             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconDownload }}" /></svg>
                             {{ __('messages.download') }}
                         </button>
-                        <x-brand-button v-else class="gap-2 gfx-main" v-bind:class="{ 'is-off': off }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="download">
+                        <x-brand-button v-else class="gap-2 gfx-main" v-bind:class="{ 'is-off': off, 'is-quiet': canEdit && dirty }" v-bind:aria-disabled="off ? 'true' : 'false'" v-on:click="download">
                             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconDownload }}" /></svg>
                             {{ __('messages.download') }}
                         </x-brand-button>

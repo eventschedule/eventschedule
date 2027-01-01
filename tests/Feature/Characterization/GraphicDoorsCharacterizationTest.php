@@ -180,14 +180,15 @@ class GraphicDoorsCharacterizationTest extends TestCase
     {
         $this->flyered('One', 1);
 
-        // 'shown': which events are on it, for the count in "Choose the events"
-        $this->assertEqualsCanonicalizing(['image', 'shown'], array_keys($this->data('type=image')->json()));
+        // 'shown': which events are on it, for the count in "Choose the events"; 'date_color': what
+        // "Automatic" comes to for its dates
+        $this->assertEqualsCanonicalizing(['image', 'date_color', 'shown'], array_keys($this->data('type=image')->json()));
         $this->assertEqualsCanonicalizing(['text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('type=text&layout=row')->json()));
         $this->assertSame(
             route('event.download_graphic', ['subdomain' => $this->role->subdomain, 'layout' => 'row']),
             $this->data('type=text&layout=row')->json('download_url')
         );
-        $this->assertEqualsCanonicalizing(['image', 'shown', 'text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('')->json()));
+        $this->assertEqualsCanonicalizing(['image', 'date_color', 'shown', 'text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('')->json()));
     }
 
     public function test_nothing_to_draw_is_said_with_its_reason(): void

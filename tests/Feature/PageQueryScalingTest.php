@@ -77,7 +77,7 @@ class PageQueryScalingTest extends TestCase
         'schedule tab' => 47, // 42
         'requests tab' => 29, // 28
         'events graphic' => 19, // 16
-        'events graphic list' => 9, // 6
+        'events graphic list' => 15, // 12: the coming events again, for how many have no flyer
         'events graphic logos' => 17, // 14
         'followers tab' => 38, // 36
         'team tab' => 30, // 29

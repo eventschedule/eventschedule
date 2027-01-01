@@ -327,7 +327,7 @@ class GraphicPageTest extends TestCase
 
         preg_match_all('/<button[^>]*data-row-group="graphic"[^>]*aria-controls="([^"]+)"/', $html, $rows);
         $this->assertSame(
-            ['graphic-pane-events', 'graphic-pane-flyers', 'graphic-pane-header', 'graphic-pane-caption', 'graphic-pane-email', 'graphic-pane-link'],
+            ['graphic-pane-events', 'graphic-pane-header', 'graphic-pane-flyers', 'graphic-pane-caption', 'graphic-pane-email', 'graphic-pane-link'],
             $rows[1],
         );
 

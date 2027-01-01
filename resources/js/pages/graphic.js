@@ -43,12 +43,14 @@ const GraphicPageConfig = window.GraphicPageConfig;
             look: ['layout', 'image_size', 'max_per_row', 'border'],
             events: ['event_count', 'max_per_schedule', 'exclude_recurring', 'events_off'],
             flyers: ['date_position', 'date_style', 'date_color', 'overlay_text', 'qr_codes', 'number_events'],
-            header: ['header_design', 'profile_image', 'header_text', 'footer_text'],
+            header: ['header_design', 'header_hidden', 'profile_image', 'header_text', 'footer_text'],
             caption: ['text_template', 'text_show_all', 'force_english', 'url_include_https', 'url_include_id', 'ai_prompt'],
             email: ['enabled', 'frequency', 'send_days', 'send_day', 'send_hour', 'recipient_emails'],
             link: ['link_enabled'],
         };
         var words = boot.words;
+        // What is across the top: the header built here, the uploaded picture, or nothing.
+        var kindOf = function (s, url) { return s.header_design && s.header_design.on ? 'built' : (url && ! s.header_hidden ? 'picture' : 'none'); };
 
         var app = Vue.createApp({
             data: function () {
@@ -70,6 +72,11 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     // What "Another color" goes back to after one of the named ones was tried.
                     lastBorder: /^#/.test(boot.settings.border) ? boot.settings.border : '#808080',
                     headerEditor: boot.headerEditor,
+                    headerKind: kindOf(boot.settings, boot.headerUrl),
+                    // The header's editor is open and holds changes of its own.
+                    headerEditing: false,
+                    // What "Automatic" comes to for the dates, as the picture was last drawn.
+                    dateColor: '#ffffff',
                     // The events on the picture, as the server drew it last.
                     shown: null,
                     img: { state: 'loading', src: '', w: 0, h: 0, message: '' },
@@ -104,6 +111,16 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 flyerOptions: function () { return this.s.layout !== 'list'; },
                 // List writes the date beside the flyer, so it always has one to color.
                 datesDrawn: function () { return this.s.layout === 'list' || !! this.s.date_position; },
+                // Said where it was asked about: whether more events make the flyers smaller.
+                sizeLine: function () {
+                    if (this.s.image_size !== 'auto') { return words.smaller; }
+                    return this.s.layout === 'row' ? words.longer : '';
+                },
+                // The colors this graphic has already, to be used again with one press.
+                usedColors: function () {
+                    var design = this.built ? this.s.header_design : { items: [] };
+                    return [this.otherBorder ? this.s.border : '', this.s.date_color, boot.accent, design.color].concat([].concat.apply([], design.items.map(function (item) { return [item.color, item.mark, item.band, item.ring]; }))).filter(Boolean);
+                },
                 otherBorder: function () { return this.s.border.charAt(0) === '#'; },
                 styledDate: function () { return this.s.layout === 'row' && this.s.date_position === 'above'; },
                 // Nothing of a picture can be taken while it is loading or being replaced.
@@ -115,7 +132,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 },
                 // Text that would be lost: the one kind of unsaved change worth stopping a person for.
                 typed: function () {
-                    return JSON.stringify(this.s.header_design) !== JSON.stringify(this.saved.header_design) || ['text_template', 'ai_prompt', 'header_text', 'footer_text', 'overlay_text', 'recipient_emails'].some(function (key) {
+                    return this.headerEditing || JSON.stringify(this.s.header_design) !== JSON.stringify(this.saved.header_design) || ['text_template', 'ai_prompt', 'header_text', 'footer_text', 'overlay_text', 'recipient_emails'].some(function (key) {
                         return (key !== 'ai_prompt' && key !== 'recipient_emails' || this.enterprise) && this.s[key] !== this.saved[key];
                     }, this);
                 },
@@ -133,7 +150,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 imageKey: function () {
                     var s = this.s;
                     return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, this.datesDrawn ? s.date_color : '', s.number_events, s.qr_codes, s.border,
-                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.header_design, s.profile_image]);
+                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.header_design, s.header_hidden, s.profile_image]);
                 },
                 textKey: function () {
                     var s = this.s;
@@ -194,13 +211,13 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     var events = [words.next.replace(':count', s.event_count || '20')];
                     if (s.max_per_schedule) { events.push(words.each.replace(':count', s.max_per_schedule)); }
                     if (s.exclude_recurring) { events.push(words.no_recurring); }
-                    if (s.events_off.length) { events.push(words.left_off.replace(':count', s.events_off.length)); }
+                    if (s.events_off[0] === 'only') { events.push(words.only_on.replace(':count', s.events_off.length - 1)); } else if (s.events_off.length) { events.push(words.left_off.replace(':count', s.events_off.length)); }
                     var flyers = this.flyerOptions ? [s.date_position === 'overlay' ? words.date_overlay : (s.date_position === 'above' ? words.date_above : words.flyers_only)] : [];
                     if (! s.qr_codes) { flyers.push(flyers.length ? words.no_qr : words.no_qr.charAt(0).toUpperCase() + words.no_qr.slice(1)); }
                     if (s.number_events) { flyers.push(flyers.length ? words.numbered : words.numbered.charAt(0).toUpperCase() + words.numbered.slice(1)); }
                     if (! flyers.length) { flyers.push(words.not_used); }
                     var header = [];
-                    if (this.built) { header.push(words.built.charAt(0).toUpperCase() + words.built.slice(1)); } else if (this.header.url) { header.push(words.banner); }
+                    if (this.built) { header.push(words.built.charAt(0).toUpperCase() + words.built.slice(1)); } else if (this.header.url && ! s.header_hidden) { header.push(words.banner); }
                     if (s.profile_image && boot.hasProfile) { header.push(header.length ? words.profile : words.profile.charAt(0).toUpperCase() + words.profile.slice(1)); }
                     if (s.header_text) { header.push(header.length ? words.headline : words.headline.charAt(0).toUpperCase() + words.headline.slice(1)); }
                     if (s.footer_text) { header.push(header.length ? words.signoff : words.signoff.charAt(0).toUpperCase() + words.signoff.slice(1)); }
@@ -255,10 +272,15 @@ const GraphicPageConfig = window.GraphicPageConfig;
             },
             methods: {
                 ask: ask,
-                // Either way keeps what the other held.
-                buildHeader: function (on) {
-                    var design = this.s.header_design || (on ? clone(this.headerEditor.start) : null);
-                    this.s.header_design = design && Object.assign(clone(design), { on: on });
+                // Each choice keeps what the others held. The editor opens by itself the first time, and from a link that says so.
+                chooseHeader: function (kind, edit) {
+                    var self = this;
+                    var first = ! this.s.header_design;
+                    var design = this.s.header_design || (kind === 'built' ? clone(this.headerEditor.start) : null);
+                    this.headerKind = kind;
+                    this.s.header_design = design && Object.assign(clone(design), { on: kind === 'built' });
+                    this.s.header_hidden = kind === 'none' && !! this.header.url;
+                    if (kind === 'built' && (first || edit)) { this.$nextTick(function () { self.$refs.builder.edit(); }); }
                 },
                 query: function (type) {
                     var s = this.s;
@@ -288,7 +310,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                         q.set('url_include_id', s.url_include_id ? '1' : '0');
                         q.set('text_show_all', s.text_show_all ? '1' : '0');
                     }
-                    if (type === 'image') { q.set('header_design', this.built ? JSON.stringify(s.header_design) : ''); }
+                    if (type === 'image') { q.set('header_design', this.built ? JSON.stringify(s.header_design) : ''); q.set('header_hidden', s.header_hidden ? '1' : '0'); }
                     return q;
                 },
                 later: function (what, wait) {
@@ -329,6 +351,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                             // Kept as a file in memory with a short address: as a string it was
                             // megabytes, written into the page again on every keystroke.
                             self.shown = body.shown || [];
+                            self.dateColor = body.date_color || self.dateColor;
                             var bytes = atob(body.image);
                             var raw = new Uint8Array(bytes.length);
                             for (var i = 0; i < bytes.length; i++) { raw[i] = bytes.charCodeAt(i); }
@@ -502,7 +525,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                         layout: s.layout, image_size: s.image_size, max_per_row: s.max_per_row ? parseInt(s.max_per_row, 10) : null,
                         event_count: s.event_count ? parseInt(s.event_count, 10) : null, max_per_schedule: s.max_per_schedule ? parseInt(s.max_per_schedule, 10) : null,
                         exclude_recurring: s.exclude_recurring, events_off: s.events_off, date_position: s.date_position || null, date_style: s.date_style || null, date_color: s.date_color || null, qr_codes: s.qr_codes, border: s.border || null, overlay_text: s.overlay_text, number_events: s.number_events,
-                        profile_image: s.profile_image, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
+                        profile_image: s.profile_image, header_hidden: s.header_hidden, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
                         force_english: s.force_english, url_include_https: s.url_include_https, url_include_id: s.url_include_id,
                     };
                     // Sent only where it was changed here: a page opened before the header was built
@@ -570,6 +593,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 },
                 reset: function () {
                     this.s = clone(this.saved);
+                    this.headerKind = kindOf(this.s, this.header.url);
                     this.asking = false;
                     this.saveState.error = '';
                     this.saveState.fields = {};
@@ -597,7 +621,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     ask(boot.urls.header, { method: 'POST', body: form }).then(function (result) {
                         self.header.busy = false;
                         event.target.value = '';
-                        if (result.ok && result.body.success) { self.header.url = result.body.url; } else { self.header.error = reason(result, words.save_failed); }
+                        if (result.ok && result.body.success) { self.header.url = result.body.url; self.saved.header_hidden = false; } else { self.header.error = reason(result, words.save_failed); }
                     }).catch(function () { self.header.busy = false; self.header.error = words.save_failed; });
                 },
                 removeHeader: function () {

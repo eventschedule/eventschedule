@@ -16,6 +16,9 @@ final class GraphicSettings
     /** The most events one graphic holds. */
     public const MOST_EVENTS = 20;
 
+    /** What stands first in 'events_off' when it lists the events that are ON the graphic, and no others are. */
+    public const ONLY = 'only';
+
     /** The most events that can be off the graphic at once. */
     public const MOST_LEFT_OUT = 200;
 
@@ -89,17 +92,18 @@ final class GraphicSettings
     }
 
     /**
-     * The events taken off the graphic by hand, as ids: from encoded ids in a list (what is
-     * stored) or in one string with commas (the preview's query string). An id only ever takes an
-     * event OFF a list that is already the schedule's own, so another schedule's changes nothing.
-     *
-     * @return array<int, int>
+     * The events chosen by hand: from encoded ids in a list (what is stored) or in one string with
+     * commas (the preview's query string). They are the ones taken OFF, unless the first entry is
+     * the word 'only': then they are the ones that are on. Either way an id only ever picks from a
+     * list that is already the schedule's own, so another schedule's changes nothing.
      */
-    public static function resolveLeftOut(mixed $value): array
+    public static function resolveLeftOut(mixed $value): EventChoice
     {
-        $given = is_string($value) ? explode(',', $value) : (is_array($value) ? $value : []);
+        $given = array_values(is_string($value) ? explode(',', $value) : (is_array($value) ? $value : []));
+        $only = ($given[0] ?? null) === self::ONLY;
+        $given = $only ? array_slice($given, 1) : $given;
         $ids = array_map(fn ($id) => is_string($id) ? (int) UrlUtils::decodeId(trim($id)) : 0, array_slice($given, 0, self::MOST_LEFT_OUT));
 
-        return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0)));
+        return new EventChoice(array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0))), $only);
     }
 }

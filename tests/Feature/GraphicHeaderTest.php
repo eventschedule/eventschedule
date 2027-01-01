@@ -12,7 +12,9 @@ use App\Services\Graphics\GraphicLink;
 use App\Services\Graphics\HeaderDesign;
 use App\Services\Graphics\HeaderDrawing;
 use App\Services\Graphics\HeaderPictures;
+use App\Services\Graphics\LogoShape;
 use App\Utils\UrlUtils;
+use App\View\Schedules\GraphicEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -111,8 +113,78 @@ class GraphicHeaderTest extends TestCase
         $this->assertSame(['#000000', '#336699'], [$this->at($im, 0.32, 0.5), $this->at($im, 0.295, 0.5)], 'the band is as wide as it was made');
 
         $boxes = $drawing->boxes();
-        $this->assertEqualsWithDelta([0.05, 0.25, 0.1, 0.5], array_values($boxes[0]), 0.001);
+        $this->assertEqualsWithDelta([0.05, 0.25, 0.1, 0.5, 1.0], array_values($boxes[0]), 0.001);
         $this->assertEqualsWithDelta([0.3, 0.3, 0.4, 0.4], array_values($boxes[2]), 0.001);
+    }
+
+    public function test_a_strip_of_color_lies_behind_what_is_put_on_it(): void
+    {
+        $strip = ['kind' => 'strip', 'x' => 0.5, 'y' => 0.5, 'width' => 0.8, 'size' => 0.5, 'color' => '#117755', 'round' => true];
+        $drawing = $this->draw($this->design([$strip, ['kind' => 'picture', 'file' => $this->picture(), 'x' => 0.5, 'y' => 0.5, 'size' => 0.3]]));
+        $im = $drawing->image();
+        foreach ([['#117755', 0.2, 0.5], ['#117755', 0.3, 0.27], ['#00ff00', 0.5, 0.5], ['#336699', 0.05, 0.5], ['#336699', 0.5, 0.22], ['#336699', 0.102, 0.27]] as [$color, $x, $y]) {
+            $this->assertNear($color, $this->at($im, $x, $y), "at {$x}, {$y}");
+        }
+        $this->assertEqualsWithDelta([0.1, 0.25, 0.8, 0.5], array_values($drawing->boxes()[0]), 0.001);
+        $this->assertNear('#117755', $this->at($this->draw($this->design([['round' => false] + $strip]))->image(), 0.102, 0.27), 'square ends reach into the corner');
+    }
+
+    public function test_a_logo_cut_round_is_whole_in_its_circle_on_its_own_ground(): void
+    {
+        // A wide name: red at its far left and far right, on white with a broad margin.
+        $wide = imagecreatetruecolor(400, 200);
+        imagefilledrectangle($wide, 0, 0, 400, 200, 0xFFFFFF);
+        imagefilledrectangle($wide, 60, 85, 339, 114, 0x0000FF);
+        imagefilledrectangle($wide, 60, 85, 79, 114, 0xFF0000);
+        imagefilledrectangle($wide, 320, 85, 339, 114, 0xFF0000);
+        $shape = new LogoShape($wide);
+        $this->assertSame(['#ffffff', 2.0], [$shape->ground, $shape->ratio]);
+        $this->assertEqualsWithDelta([200, 100, 141], [$shape->x, $shape->y, $shape->reach], 6, 'the margin is no part of it');
+
+        $path = tempnam(sys_get_temp_dir(), 'header_test_');
+        imagepng($wide, $path);
+        $added = $this->actingAs($this->owner)->post($this->to('graphic_header_pictures'), ['picture' => new UploadedFile($path, 'wide.png', 'image/png', null, true)], ['Accept' => 'application/json'])->assertOk();
+        $this->assertEquals(['#ffffff', 2], [$added->json('fill'), $added->json('ratio')]);
+
+        $round = ['kind' => 'picture', 'file' => $added->json('file'), 'x' => 0.5, 'y' => 0.5, 'size' => 1, 'round' => true, 'fill' => '#ffff00'];
+        $im = $this->draw($this->design([$round]))->image();
+        $red = fn (\GdImage $im, int $from, int $to) => count(array_filter(range($from, $to, 2), function (int $x) use ($im) {
+            $color = imagecolorat($im, $x, 320);
+
+            return ($color >> 16 & 0xFF) > 200 && ($color >> 8 & 0xFF) < 90 && ($color & 0xFF) < 90;
+        }));
+        $this->assertGreaterThan(10, $red($im, 1284, 1400), 'its left end is there');
+        $this->assertGreaterThan(10, $red($im, 1800, 1916), 'and its right');
+        $this->assertNear('#ffff00', sprintf('#%06x', imagecolorat($im, 1600, 12) & 0xFFFFFF), 'the color chosen around it');
+
+        $larger = $this->draw($this->design([['inside' => 2] + $round]))->image();
+        $this->assertSame(0, $red($larger, 1284, 1916), 'larger, its ends are cut');
+    }
+
+    public function test_a_photo_that_is_about_square_fills_its_circle_and_a_wide_one_is_whole(): void
+    {
+        $reach = function (int $width, int $height): float {
+            $im = imagecreatetruecolor($width, $height);
+            imagefilledrectangle($im, 0, 0, $width, intdiv($height, 2), 0xCC3311);
+            imagefilledrectangle($im, 0, intdiv($height, 2), $width, $height, 0x115522);
+
+            return (new LogoShape($im))->reach;
+        };
+        $this->assertLessThan(50, $reach(100, 100));
+        $this->assertGreaterThan(150, $reach(300, 100));
+    }
+
+    public function test_the_color_around_a_logo_is_the_one_it_has(): void
+    {
+        $ground = function (?int $fill, int $letters): string {
+            $im = imagecreatetruecolor(100, 100);
+            imagealphablending($im, false);
+            imagefilledrectangle($im, 0, 0, 100, 100, $fill ?? 127 << 24);
+            imagefilledrectangle($im, 30, 40, 70, 60, $letters);
+
+            return (new LogoShape($im))->ground;
+        };
+        $this->assertSame(['#123456', '#ffffff', '#000000'], [$ground(0x123456, 0xFFFFFF), $ground(null, 0x202020), $ground(null, 0xFAFAFA)]);
     }
 
     public function test_the_last_in_the_list_stands_in_front(): void
@@ -230,17 +302,20 @@ class GraphicHeaderTest extends TestCase
                 ['kind' => 'picture', 'file' => 'https://example.com/a.png'],
                 ['kind' => 'picture', 'file' => 'graphic_header_../../x.png'],
                 'text', ['kind' => 'shape'],
-            ], array_fill(0, 9, ['kind' => 'text', 'text' => "one\ntwo ".str_repeat('a', 400)]), array_fill(0, 60, ['kind' => 'picture', 'file' => $file])),
+            ], array_fill(0, 9, ['kind' => 'text', 'text' => "one\ntwo ".str_repeat('a', 400)]), array_fill(0, 60, ['kind' => 'picture', 'file' => $file]), array_fill(0, 30, ['kind' => 'strip', 'width' => 7, 'color' => 'url(x)'])),
         ]);
 
         $this->assertSame(['on', 'height', 'color', 'picture', 'items'], array_keys($clean));
         $this->assertSame([true, 0.5, '#112233', null], [$clean['on'], $clean['height'], $clean['color'], $clean['picture']]);
-        $this->assertEquals(['kind' => 'picture', 'file' => $file, 'name' => '', 'x' => 0, 'y' => 0.5, 'size' => 1.5, 'round' => false, 'ring' => '#abcdef'], $clean['items'][0]);
+        $this->assertEquals(['kind' => 'picture', 'file' => $file, 'name' => '', 'x' => 0, 'y' => 0.5, 'size' => 1.5, 'round' => false, 'ring' => '#abcdef', 'inside' => 1, 'fill' => '#ffffff', 'row' => false, 'from' => ''], $clean['items'][0]);
         $texts = array_values(array_filter($clean['items'], fn ($item) => $item['kind'] === 'text'));
         $this->assertCount(HeaderDesign::MOST_TEXTS, $texts);
         $this->assertSame(HeaderDesign::TEXT_LENGTH, mb_strlen($texts[0]['text']));
         $this->assertStringStartsWith('one two', $texts[0]['text']);
         $this->assertCount(HeaderDesign::MOST_PICTURES, array_filter($clean['items'], fn ($item) => $item['kind'] === 'picture'));
+        $strips = array_values(array_filter($clean['items'], fn ($item) => $item['kind'] === 'strip'));
+        $this->assertCount(HeaderDesign::MOST_STRIPS, $strips);
+        $this->assertEquals(['kind' => 'strip', 'x' => 0.5, 'y' => 0.5, 'width' => 1, 'size' => 0.3, 'color' => '#000000', 'round' => true], $strips[0]);
         $this->assertSame([$file], HeaderDesign::files($clean));
     }
 
@@ -269,7 +344,11 @@ class GraphicHeaderTest extends TestCase
             $event->roles()->attach($venue->id, ['is_accepted' => true]);
         }
 
-        $logos = $this->actingAs($this->owner)->getJson($this->to('graphic_header_logos'))->assertOk()->json('logos');
+        $answer = $this->actingAs($this->owner)->getJson($this->to('graphic_header_logos'))->assertOk();
+        $logos = $answer->json('logos');
+        $this->assertSame(['Far'], $answer->json('missing'), 'a venue with no picture of its own is named, and one not on is not');
+        $this->assertSame(['{first_event_date}', '{last_event_date}'], array_keys($answer->json('dates')));
+        $this->assertStringContainsString((string) now()->addDay()->day, $answer->json('dates.{first_event_date}'));
         $this->assertSame([['Town Board', true], ['The Hall', false]], array_map(fn ($logo) => [$logo['name'], $logo['own']], $logos));
 
         $file = $this->postJson($this->to('graphic_header_pictures'), ['logo' => $logos[1]['id']])->assertOk()->assertJson(['name' => 'The Hall'])->json('file');
@@ -327,6 +406,44 @@ class GraphicHeaderTest extends TestCase
         $this->actingAs($viewer)->get($this->to('generate_graphic'))->assertOk()->assertSee('"headerEditor":null', false)->assertDontSee('header_built', false);
         $this->actingAs($this->owner)->get($this->to('generate_graphic'))->assertOk()->assertSee('v-bind="headerEditor.tag"', false)
             ->assertSee(json_encode(__('messages.graphic_header_keys')), false);
+    }
+
+    public function test_the_codes_under_a_text_are_offered_as_what_they_write(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 1)->setTime(12, 0));
+        $tokens = fn () => array_map(fn ($token) => $token['label'].': '.$token['value'], GraphicEditor::tokens($this->role->refresh()));
+        $this->assertSame(['Today: 01/01', 'Day: Friday', 'Month: January', 'Year: 2027', 'First event: ', 'Last event: ', 'Schedule name: '], $tokens());
+        $this->assertSame('{day_pad}/{month_pad}', GraphicEditor::tokens($this->role)[0]['token']);
+
+        $this->travelTo(now()->setDate(2027, 3, 5)->setTime(12, 0));
+        $this->assertSame('Today: 05/03', $tokens()[0]);
+        $this->role->writeOperationalColumns(['country_code' => 'us']);
+        $this->assertSame('Today: 03/05', $tokens()[0]);
+    }
+
+    public function test_no_header_keeps_the_picture_for_later(): void
+    {
+        $this->createEvent($this->role, ['name' => 'Show', 'flyer_image_url' => 'demo_flyer_jazz.webp', 'starts_at' => now()->addDay()->setTime(20, 0)->format('Y-m-d H:i:s')]);
+        $drawn = fn () => $this->actingAs($this->owner)->get($this->to('download_graphic'))->assertOk()->getContent();
+        $tried = fn (array $more) => base64_decode($this->post($this->to('preview_graphic'), ['type' => 'image', 'layout' => 'grid'] + $more)->assertOk()->json('image'));
+        $none = $drawn();
+
+        // By the address of a picture on this install: the drawing reads the disk a test replaces.
+        $this->role->writeOperationalColumns(['graphic_settings' => json_encode(['header_image_url' => config('app.url').'/images/demo/demo_flyer_jazz.jpg'])]);
+        $with = $drawn();
+        $this->assertFalse($none === $with);
+        $this->assertTrue($none === $tried(['header_hidden' => '1']), 'tried on the page before it is saved');
+
+        $this->save(['header_hidden' => true])->assertOk();
+        $this->assertTrue($none === $drawn());
+        $this->assertTrue($with === $tried(['header_hidden' => '0']));
+        $this->assertNotEmpty($this->role->refresh()->graphic_settings['header_image_url']);
+        $this->save(['header_hidden' => false])->assertOk();
+        $this->assertTrue($with === $drawn());
+
+        $this->save(['header_hidden' => true])->assertOk();
+        $this->post($this->to('graphic_upload_header_image'), ['header_image' => $this->png('#00ff00', 800, 200)], ['Accept' => 'application/json'])->assertOk();
+        $this->assertArrayNotHasKey('header_hidden', $this->role->refresh()->graphic_settings, 'a new picture is shown');
     }
 
     public function test_nothing_is_drawn_differently_without_a_design(): void

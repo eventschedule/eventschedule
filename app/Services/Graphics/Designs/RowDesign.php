@@ -573,7 +573,7 @@ class RowDesign extends AbstractEventDesign
         $text = $this->sanitizeText($this->getOverlayText($event));
         $color = $this->dateColor();
         if ($color === null) {
-            $color = $this->readableOn($x, $y, $width, self::DATE_LINE_HEIGHT);
+            $color = $this->automatic($this->readableOn($x, $y, $width, self::DATE_LINE_HEIGHT));
         } else {
             $this->shadeBehind($x, $y, $width, self::DATE_LINE_HEIGHT, $color);
         }

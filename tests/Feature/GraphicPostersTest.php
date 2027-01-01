@@ -23,8 +23,8 @@ use Tests\TestCase;
 
 /**
  * "Choose the events" on the Events graphic page: what is stored is what was taken OFF
- * (graphic_settings.events_off), so next week's events are on by themselves, and it holds for
- * everything that is made from the same settings.
+ * (graphic_settings.events_off), so next week's events are on by themselves, or behind the word
+ * 'only' what is ON, where they are not to be; and it holds for everything made from the settings.
  */
 class GraphicPostersTest extends TestCase
 {
@@ -83,10 +83,12 @@ class GraphicPostersTest extends TestCase
         $this->night('Draft', 2, ['is_draft' => true]);
         $this->night('Asked for', 2, ['is_accepted' => false]);
 
-        $events = $this->actingAs($this->owner)->getJson(route('event.graphic_events', ['subdomain' => $this->role->subdomain]))->assertOk()->json('events');
+        $answer = $this->actingAs($this->owner)->getJson(route('event.graphic_events', ['subdomain' => $this->role->subdomain]))->assertOk();
+        $events = $answer->json('events');
 
+        $this->assertSame(1, $answer->json('without_flyer'), 'the one without a flyer is told of, the ones nobody sees are not');
         $this->assertSame(array_map(fn ($i) => 'Night '.$i, range(1, 30)), array_column($events, 'name'));
-        $this->assertSame(['id', 'name', 'when', 'image', 'series'], array_keys($events[0]));
+        $this->assertSame(['id', 'name', 'when', 'where', 'image', 'series'], array_keys($events[0]));
         $this->assertStringContainsString('demo_flyer_jazz-card', $events[0]['image']);
 
         // Nobody has chosen anything: the picture is the first twenty, as it was.
@@ -129,6 +131,7 @@ class GraphicPostersTest extends TestCase
             return $night;
         });
 
+        $this->assertSame(['The Cellar'], array_values(array_unique(array_column($this->actingAs($this->owner)->getJson(route('event.graphic_events', ['subdomain' => $this->role->subdomain]))->json('events'), 'where'))));
         $this->save(['max_per_schedule' => 1, 'events_off' => [$this->id($nights[0])]])->assertOk();
 
         $this->assertSame(['Night 2'], $this->onTheGraphic());
@@ -172,7 +175,7 @@ class GraphicPostersTest extends TestCase
         $this->save(['events_off' => [$this->id($theirs), $this->id($past), $this->id($asked), 'nonsense', $this->id($mine), (string) $mine->id]])->assertOk();
 
         $this->assertSame([$this->id($mine)], $this->role->fresh()->graphic_settings['events_off']);
-        $this->save(['events_off' => array_fill(0, 201, $this->id($mine))])->assertStatus(422);
+        $this->save(['events_off' => array_fill(0, 202, $this->id($mine))])->assertStatus(422);
         $this->save(['events_off' => [['x']]])->assertStatus(422);
 
         // A save that does not mention the events keeps them.
@@ -182,6 +185,42 @@ class GraphicPostersTest extends TestCase
         // And once it has passed, the page no longer counts it.
         $this->travel(5)->days();
         $this->assertSame([], GraphicPage::build($this->role->fresh(), 'grid', true)['pageSettings']['events_off']);
+    }
+
+    public function test_with_new_events_not_to_come_by_themselves_the_ticked_ones_are_on_and_no_others(): void
+    {
+        $nights = collect(range(1, 4))->map(fn ($i) => $this->night('Night '.$i, $i * 2));
+        $only = ['only', $this->id($nights[1]), $this->id($nights[3])];
+        $this->assertSame([$this->id($nights[1]), $this->id($nights[3])], $this->data(['type' => 'image', 'events_off' => implode(',', $only)])->json('shown'), 'tried before it is saved');
+        $this->assertStringNotContainsString('Night 3', $this->data(['type' => 'text', 'events_off' => implode(',', $only), 'text_template' => '{event_name}'])->json('text'));
+
+        $theirs = $this->createEvent($this->createRole($this->createOwner(), 'venue'), ['name' => 'Theirs', 'flyer_image_url' => 'demo_flyer_jazz-card.webp']);
+        $this->save(['events_off' => array_merge($only, [$this->id($theirs)])])->assertOk();
+        $this->assertSame($only, $this->role->fresh()->graphic_settings['events_off']);
+        $this->assertSame(['Night 2', 'Night 4'], $this->onTheGraphic());
+
+        $this->night('Added later', 1);
+        $this->assertSame(['Night 2', 'Night 4'], $this->onTheGraphic(), 'a new one waits to be ticked');
+        $sorted = [$this->id($nights[1]), $this->id($nights[3])];
+        sort($sorted);
+        $this->assertSame(['only', ...$sorted], GraphicPage::build($this->role->fresh(), 'grid', true)['pageSettings']['events_off'], 'in the order the page writes them in');
+    }
+
+    public function test_a_chosen_event_that_is_gone_leaves_its_place_empty_and_never_fills_the_graphic(): void
+    {
+        $nights = collect(range(1, 4))->map(fn ($i) => $this->night('Night '.$i, $i * 2));
+        $this->save(['events_off' => ['only', $this->id($nights[0]), $this->id($nights[1])]])->assertOk();
+
+        $nights[1]->delete();
+        $this->assertSame(['Night 1'], $this->onTheGraphic());
+        $this->travel(4)->days();
+        $this->assertSame([], $this->onTheGraphic());
+        $this->assertSame('graphic_unchosen_text', $this->data(['type' => 'image', 'events_off' => 'only'])->assertOk()->json('error_type'));
+        $this->assertSame(['only'], GraphicPage::build($this->role->fresh(), 'grid', true)['pageSettings']['events_off']);
+
+        // And the switch turned back on holds what is off again.
+        $this->save(['events_off' => []])->assertOk();
+        $this->assertSame(['Night 3', 'Night 4'], $this->onTheGraphic());
     }
 
     public function test_with_every_event_unticked_the_page_says_so_and_not_that_there_are_no_flyers(): void

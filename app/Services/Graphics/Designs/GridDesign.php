@@ -178,7 +178,7 @@ class GridDesign extends AbstractEventDesign
         $textX = $x + (self::FLYER_WIDTH - $textWidth) / 2 - $leftOffset;
         $textY = $y + 8; // Padding from top
 
-        $this->addText($text, (int) $textX, $textY, $fontSize, $color ?? $this->c['white'], 'bold');
+        $this->addText($text, (int) $textX, $textY, $fontSize, $color ?? $this->automatic($this->c['white']), 'bold');
     }
 
     /**

@@ -26,6 +26,7 @@ use App\Utils\UrlUtils;
 use App\View\Schedules\GraphicChoices;
 use App\View\Schedules\GraphicPage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -152,10 +153,11 @@ class GraphicController extends Controller
             'number_events' => 'boolean',
             'force_english' => 'boolean',
             'link_enabled' => 'boolean',
-            'events_off' => 'array|max:'.GraphicSettings::MOST_LEFT_OUT,
+            'events_off' => 'array|max:'.(GraphicSettings::MOST_LEFT_OUT + 1),
             'events_off.*' => 'string|max:64',
             // Read key by key in HeaderDesign::clean().
             'header_design' => 'nullable|array',
+            'header_hidden' => 'boolean',
         ];
     }
 
@@ -259,7 +261,7 @@ class GraphicController extends Controller
 
         // Generate image unless type=text
         if ($type !== 'text') {
-            $response = $this->previewImage($lineup, fn ($events) => (new EventGraphicGenerator($role, $events, $layout, $directRegistration, $options))->generate());
+            $response = $this->previewImage($lineup, fn ($events) => (new EventGraphicGenerator($role, $events, $layout, $directRegistration, $options)));
 
             if ($type === 'image') {
                 return response()->json(isset($response['image']) ? $response : ['error' => $response['image_error'], 'error_type' => $response['image_error_type']]);
@@ -313,9 +315,12 @@ class GraphicController extends Controller
 
     /**
      * The preview's picture and the events on it, which is how the page's list of events says
-     * which of the ticked ones found no room; or why there is no picture.
+     * which of the ticked ones found no room, and the color its dates have by themselves; or why
+     * there is no picture.
+     *
+     * @param  \Closure(Collection): EventGraphicGenerator  $of
      */
-    private function previewImage(GraphicEvents $lineup, \Closure $draw): array
+    private function previewImage(GraphicEvents $lineup, \Closure $of): array
     {
         $events = $lineup->poster();
 
@@ -326,9 +331,12 @@ class GraphicController extends Controller
             return ['image_error' => __('messages.'.$errorKey), 'image_error_type' => $errorKey];
         }
 
+        $graphic = $of($events);
+
         return [
-            'image' => base64_encode($draw($events)),
+            'image' => base64_encode($graphic->generate()),
             'shown' => $events->map(fn ($event) => UrlUtils::encodeId($event->id))->values()->all(),
+            'date_color' => $graphic->getDesign()->automaticDateColor(),
         ];
     }
 
@@ -341,7 +349,7 @@ class GraphicController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        return response()->json(['events' => GraphicChoices::for($role)]);
+        return response()->json(['events' => GraphicChoices::for($role), 'without_flyer' => GraphicEvents::withoutFlyer($role)]);
     }
 
     /** How the preview's picture is drawn: the generator's options, from the page's controls. */
@@ -366,7 +374,7 @@ class GraphicController extends Controller
             'image_size' => $request->get('image_size') ?: null,
             'overlay_text' => $request->get('overlay_text', ''),
             'header_design' => HeaderDesign::drawn($role, $request->has('header_design') ? $request->get('header_design') : ($graphicSettings['header_design'] ?? null)),
-            'header_image_url' => $graphicSettings['header_image_url'] ?? null,
+            'header_image_url' => ($request->has('header_hidden') ? $request->boolean('header_hidden') : ($graphicSettings['header_hidden'] ?? false)) ? null : ($graphicSettings['header_image_url'] ?? null),
             'profile_image' => $request->has('profile_image')
                 ? $request->boolean('profile_image')
                 : (bool) ($graphicSettings['profile_image'] ?? false),

@@ -31,8 +31,11 @@ final class HeaderDrawing
 
     private int $height;
 
-    /** @var array<int, array{x: float, y: float, w: float, h: float}> */
+    /** @var array<int, array{x: float, y: float, w: float, h: float, ratio?: float}> */
     private array $boxes = [];
+
+    /** How wide the picture being drawn is for its height, whatever it is cut to. */
+    private ?float $ratio = null;
 
     /**
      * @param  array  $design  from HeaderDesign
@@ -50,15 +53,18 @@ final class HeaderDrawing
         }
 
         foreach ($design['items'] as $item) {
-            [$x, $y, $width, $height] = $item['kind'] === 'text'
-                ? $this->text($item, $words($item['text']))
-                : $this->picture($item);
+            $this->ratio = null;
+            [$x, $y, $width, $height] = match ($item['kind']) {
+                'text' => $this->text($item, $words($item['text'])),
+                'strip' => $this->strip($item),
+                default => $this->picture($item),
+            };
             $this->boxes[] = [
                 'x' => round($x / self::WIDTH, 5),
                 'y' => round($y / $this->height, 5),
                 'w' => round($width / self::WIDTH, 5),
                 'h' => round($height / $this->height, 5),
-            ];
+            ] + ($this->ratio === null ? [] : ['ratio' => $this->ratio]);
         }
     }
 
@@ -67,7 +73,7 @@ final class HeaderDrawing
         return $this->im;
     }
 
-    /** @return array<int, array{x: float, y: float, w: float, h: float}> what each item covers, in shares of the header */
+    /** @return array<int, array{x: float, y: float, w: float, h: float, ratio?: float}> what each item covers, in shares of the header, and a picture's own shape */
     public function boxes(): array
     {
         return $this->boxes;
@@ -101,6 +107,7 @@ final class HeaderDrawing
     private function picture(array $item): array
     {
         $picture = $this->open($item['file']);
+        $this->ratio = $picture ? round(imagesx($picture) / imagesy($picture), 4) : 1.0;
         $tall = max(4, (int) round($item['size'] * $this->height));
         $wide = $item['round'] || ! $picture ? $tall : max(4, (int) round($tall * imagesx($picture) / imagesy($picture)));
         if ($wide > self::WIDTH) {
@@ -111,7 +118,7 @@ final class HeaderDrawing
         $y = (int) round($item['y'] * $this->height - $tall / 2);
 
         if ($picture && $item['round']) {
-            $this->disc($picture, $x, $y, $tall, $item['ring']);
+            $this->disc($picture, $x, $y, $tall, $item);
         } elseif ($picture) {
             imagecopyresampled($this->im, $picture, $x, $y, 0, 0, $wide, $tall, imagesx($picture), imagesy($picture));
         }
@@ -119,21 +126,44 @@ final class HeaderDrawing
         return [$x, $y, $wide, $tall];
     }
 
-    /** The middle of a picture, cut round, inside a ring when it has one. */
-    private function disc(GdImage $picture, int $x, int $y, int $across, string $ring): void
+    /** @return array{0: int, 1: int, 2: int, 3: int} */
+    private function strip(array $item): array
     {
-        $edge = $ring !== '' ? max(1, (int) round($across * self::RING)) : 0;
+        $wide = max(4, (int) round($item['width'] * self::WIDTH));
+        $tall = max(4, (int) round($item['size'] * $this->height));
+        $x = (int) round($item['x'] * self::WIDTH - $wide / 2);
+        $y = (int) round($item['y'] * $this->height - $tall / 2);
+
+        $item['round']
+            ? $this->round($x, $y, $wide, $tall, self::ink($item['color']))
+            : imagefilledrectangle($this->im, $x, $y, $x + $wide - 1, $y + $tall - 1, self::ink($item['color']));
+
+        return [$x, $y, $wide, $tall];
+    }
+
+    /**
+     * A logo in a circle of color, inside a ring when it has one. At an 'inside' of 1 all of the
+     * logo is in the circle, with a little air, or a photo fills it (LogoShape); larger, it is cut by it.
+     */
+    private function disc(GdImage $picture, int $x, int $y, int $across, array $item): void
+    {
+        $edge = $item['ring'] !== '' ? max(1, (int) round($across * self::RING)) : 0;
         $inner = $across - 2 * $edge;
         if ($edge) {
             // Half a pixel under the picture's own edge, so no ground shows between the two.
-            $this->round($x, $y, $across, $across, self::ink($ring), $inner / 2 - 1);
+            $this->round($x, $y, $across, $across, self::ink($item['ring']), $inner / 2 - 1);
         }
 
-        $side = min(imagesx($picture), imagesy($picture));
+        $shape = new LogoShape($picture);
+        $scale = $inner / 2 * LogoShape::AIR * $item['inside'] / $shape->reach;
         $layer = imagecreatetruecolor($inner, $inner);
+        imagefilledrectangle($layer, 0, 0, $inner, $inner, self::ink($item['fill']));
+        imagecopyresampled(
+            $layer, $picture,
+            (int) round($inner / 2 - $shape->x * $scale), (int) round($inner / 2 - $shape->y * $scale), 0, 0,
+            max(1, (int) round(imagesx($picture) * $scale)), max(1, (int) round(imagesy($picture) * $scale)), imagesx($picture), imagesy($picture)
+        );
         imagealphablending($layer, false);
-        imagefilledrectangle($layer, 0, 0, $inner, $inner, 127 << 24);
-        imagecopyresampled($layer, $picture, 0, 0, intdiv(imagesx($picture) - $side, 2), intdiv(imagesy($picture) - $side, 2), $inner, $inner, $side, $side);
 
         $radius = $inner / 2;
         for ($row = 0; $row < $inner; $row++) {

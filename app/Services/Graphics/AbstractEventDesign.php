@@ -53,6 +53,8 @@ abstract class AbstractEventDesign
     /** A built header is drawn for its own height, so nothing of it is ever cropped. */
     private bool $wholeHeader = false;
 
+    private ?int $automaticDate = null;
+
     // Profile image, centered below the header with padding above and below.
     protected const PROFILE_IMAGE_MAX_HEIGHT = 120;
 
@@ -248,6 +250,20 @@ abstract class AbstractEventDesign
         };
     }
 
+    /** The color the dates were written in where none was chosen, as '#rrggbb' (the first one's, over a picture); null with no dates. */
+    public function automaticDateColor(): ?string
+    {
+        return $this->automaticDate === null ? null : sprintf('#%06x', $this->automaticDate & 0xFFFFFF);
+    }
+
+    /** $color, the design's own for its dates, kept to be told to the page. */
+    protected function automatic(int $color): int
+    {
+        $this->automaticDate ??= $color;
+
+        return $color;
+    }
+
     /** The color chosen for the dates (option 'date_color'), or null for the design's own. */
     protected function dateColor(): ?int
     {
@@ -273,7 +289,7 @@ abstract class AbstractEventDesign
         $band = imagecolorallocatealpha($this->im, 0, 0, 0, 50); // ~60% opacity
         imagefilledrectangle($this->im, $x, $y, $x + $width, $y + $height, $band);
 
-        return $this->c['white'];
+        return $this->automatic($this->c['white']);
     }
 
     /**

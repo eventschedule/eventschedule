@@ -34,6 +34,8 @@ final class ChangeGraphicHeader
             $filename = strtolower('graphic_header_'.Str::random(32).'.'.$file->getClientOriginalExtension());
             StoredFiles::store($file, $filename);
             $settings['header_image_url'] = $filename;
+            // A new picture is there to be shown, whatever "None" had put away.
+            unset($settings['header_hidden']);
         } else {
             unset($settings['header_image_url']);
         }
