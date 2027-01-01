@@ -208,6 +208,9 @@
     .gk-tk-fact dt { font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tk-ink-3); }
     .gk-tk-fact dd { margin: .125rem 0 0; font-size: 1.03125rem; font-weight: 700; line-height: 1.35; color: var(--tk-ink); overflow-wrap: anywhere; }
     .gk-tk-fact dd small { display: block; font-size: .90625rem; font-weight: 500; color: var(--tk-ink-2); }
+    {{-- The address is 19px tall: pressed in the space around it too. --}}
+    .gk-tk-fact dd small a { position: relative; display: inline-block; }
+    .gk-tk-fact dd small a::after { content: ""; position: absolute; inset: -.8125rem -.5rem; }
     .gk-tk-fact dd a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
     .gk-tk-pill { display: inline-block; margin-inline-start: .375rem; padding: .0625rem .5rem; border-radius: 999px; background: rgb(var(--es-glow) / .2); color: var(--es-glow-ink); font-size: .75rem; font-weight: 700; vertical-align: middle; }
 

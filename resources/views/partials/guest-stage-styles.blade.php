@@ -107,6 +107,12 @@
     .gk-tile { display: none; }
     .gk-fact-main { font-size: 1.1875rem; font-weight: 650; line-height: 1.3; color: var(--gk-ink); }
     .gk-fact-sub { font-size: .9375rem; line-height: 1.45; color: var(--gk-ink-2); }
+    {{-- The place's page and its address on a map, two links one line apart: the words stay where
+         they are, and each is pressed in the empty space on its own side too (19px and 22px tall
+         were easy to miss with a thumb, and to take for each other). --}}
+    #gp-event-location a { position: relative; }
+    #gp-event-location a::after { content: ""; position: absolute; inset: -1.625rem -.5rem 0; }
+    #gp-event-location .gk-fact-sub a::after { inset: 0 -.5rem -1.5rem; }
 
     {{-- The buttons under the facts. One large one in the schedule's colour; the rest bordered,
          as tall, and named in words. --}}
