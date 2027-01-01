@@ -9802,7 +9802,7 @@ return [
     'form_cut_off' => 'Es wurde nichts gespeichert: Dieses Formular ist größer, als der Server auf einmal annimmt. Gehen Sie zurück zur Seite, auf der Ihre Eingaben noch stehen sollten, entfernen Sie einige Zeilen oder Dateien und speichern Sie erneut.',
     'form_too_many_fields' => 'Es wurde nichts gesendet: Dieses Formular hat :count Felder, und der Server nimmt :limit auf einmal an. Ihre Eingaben stehen noch auf dieser Seite. Entfernen Sie einige Zeilen und speichern Sie erneut, oder bitten Sie den Betreiber des Servers, den PHP-Wert max_input_vars zu erhöhen.',
     'graphic_choose_events' => 'Veranstaltungen auswählen',
-    'graphic_choose_count' => ':count auf dem Bild, Platz für :limit',
+    'graphic_choose_count' => ':count von :limit auf dem Bild',
     'graphic_choose_failed' => 'Die Veranstaltungen konnten nicht geladen werden.',
     'graphic_choose_none' => 'Keine kommende Veranstaltung hat einen Flyer.',
     'graphic_choose_no_room' => 'Ausgewählt, aber kein Platz mehr',

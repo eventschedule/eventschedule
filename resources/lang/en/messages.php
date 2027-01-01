@@ -9875,7 +9875,7 @@ return [
     'form_cut_off' => 'Nothing was saved: this form is bigger than the server accepts in one go. Go back to the page, where what you typed should still be, remove some rows or files, and save again.',
     'form_too_many_fields' => 'Nothing was sent: this form has :count fields, and the server accepts :limit in one go. What you typed is still on this page. Remove some rows and save again, or ask whoever runs the server to raise PHP\'s max_input_vars.',
     'graphic_choose_events' => 'Choose the events',
-    'graphic_choose_count' => ':count on the image, room for :limit',
+    'graphic_choose_count' => ':count of :limit on the image',
     'graphic_choose_failed' => 'The events could not be loaded.',
     'graphic_choose_none' => 'No upcoming event has a flyer.',
     'graphic_choose_no_room' => 'Ticked, but there is no room for it',

@@ -9804,7 +9804,7 @@ return [
     'form_cut_off' => 'Er is niets opgeslagen: dit formulier is groter dan de server in één keer accepteert. Ga terug naar de pagina, waar je invoer nog zou moeten staan, verwijder een paar rijen of bestanden en sla opnieuw op.',
     'form_too_many_fields' => 'Er is niets verzonden: dit formulier heeft :count velden en de server accepteert er :limit in één keer. Je invoer staat nog op deze pagina. Verwijder een paar rijen en sla opnieuw op, of vraag de beheerder van de server om max_input_vars van PHP te verhogen.',
     'graphic_choose_events' => 'Kies de evenementen',
-    'graphic_choose_count' => ':count op de afbeelding, plaats voor :limit',
+    'graphic_choose_count' => ':count van :limit op de afbeelding',
     'graphic_choose_failed' => 'De evenementen konden niet worden geladen.',
     'graphic_choose_none' => 'Geen enkel aankomend evenement heeft een flyer.',
     'graphic_choose_no_room' => 'Aangevinkt, maar er is geen plaats meer',

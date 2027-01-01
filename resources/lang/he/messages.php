@@ -9801,7 +9801,7 @@ return [
     'form_cut_off' => 'שום דבר לא נשמר: הטופס הזה גדול ממה שהשרת מקבל בבת אחת. חזור לדף, שבו מה שהקלדת אמור עדיין להופיע, הסר כמה שורות או קבצים ושמור שוב.',
     'form_too_many_fields' => 'שום דבר לא נשלח: בטופס הזה יש :count שדות, והשרת מקבל :limit בבת אחת. מה שהקלדת עדיין נמצא בדף הזה. הסר כמה שורות ושמור שוב, או בקש ממי שמנהל את השרת להגדיל את max_input_vars של PHP.',
     'graphic_choose_events' => 'בחרו את האירועים',
-    'graphic_choose_count' => ':count בתמונה, יש מקום ל-:limit',
+    'graphic_choose_count' => ':count מתוך :limit בתמונה',
     'graphic_choose_failed' => 'לא ניתן היה לטעון את האירועים.',
     'graphic_choose_none' => 'לאף אירוע קרוב אין פלייר.',
     'graphic_choose_no_room' => 'מסומן, אבל אין לו מקום',

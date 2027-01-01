@@ -9807,7 +9807,7 @@ return [
     'form_cut_off' => 'Rien n\'a été enregistré : ce formulaire dépasse ce que le serveur accepte en une fois. Revenez à la page, où votre saisie devrait encore se trouver, retirez quelques lignes ou fichiers, puis enregistrez à nouveau.',
     'form_too_many_fields' => 'Rien n\'a été envoyé : ce formulaire contient :count champs et le serveur en accepte :limit en une fois. Votre saisie est toujours sur cette page. Retirez quelques lignes et enregistrez à nouveau, ou demandez à la personne qui gère le serveur d\'augmenter la valeur max_input_vars de PHP.',
     'graphic_choose_events' => 'Choisir les événements',
-    'graphic_choose_count' => ':count sur l\'image, de la place pour :limit',
+    'graphic_choose_count' => ':count sur :limit dans l\'image',
     'graphic_choose_failed' => 'Les événements n\'ont pas pu être chargés.',
     'graphic_choose_none' => 'Aucun événement à venir n\'a de flyer.',
     'graphic_choose_no_room' => 'Coché, mais il n\'y a plus de place',

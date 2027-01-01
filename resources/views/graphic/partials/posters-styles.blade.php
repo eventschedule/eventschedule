@@ -3,6 +3,8 @@
     .gfx-posters .gfx-inline { flex-wrap: wrap; gap: 0 1rem; }
     .gfx-posters-count { font-size: 0.875rem; color: rgb(var(--ap-ink-2)); font-variant-numeric: tabular-nums; transition: opacity 200ms; }
     .gfx-posters-count.is-busy { opacity: 0.45; }
+    .gfx-posters-over { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid #fcd34d; border-radius: 0.5rem; background: #fffbeb; color: #78350f; font-size: 0.875rem; }
+    .dark .gfx-posters-over { border-color: #b45309; background: rgba(120, 53, 15, 0.25); color: #fde68a; }
     .gfx-poster-list { max-height: 24rem; overflow-y: auto; overscroll-behavior: contain; margin: 0.5rem 0 0; padding: 0; list-style: none; border: 1px solid rgb(var(--ap-border)); border-radius: 0.75rem; }
     .gfx-poster-list li + li { border-top: 1px solid rgb(var(--ap-border)); }
     .gfx-poster { display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.375rem 0.75rem; cursor: pointer; }

@@ -9801,7 +9801,7 @@ return [
     'form_cut_off' => 'Non è stato salvato nulla: questo modulo è più grande di quanto il server accetti in una volta. Torna alla pagina, dove dovrebbe esserci ancora ciò che hai scritto, rimuovi alcune righe o file e salva di nuovo.',
     'form_too_many_fields' => 'Non è stato inviato nulla: questo modulo ha :count campi e il server ne accetta :limit in una volta. Ciò che hai scritto è ancora in questa pagina. Rimuovi alcune righe e salva di nuovo, oppure chiedi a chi gestisce il server di aumentare max_input_vars di PHP.',
     'graphic_choose_events' => 'Scegli gli eventi',
-    'graphic_choose_count' => ':count nell\'immagine, spazio per :limit',
+    'graphic_choose_count' => ':count su :limit nell\'immagine',
     'graphic_choose_failed' => 'Non è stato possibile caricare gli eventi.',
     'graphic_choose_none' => 'Nessun evento futuro ha un volantino.',
     'graphic_choose_no_room' => 'Selezionato, ma non c\'è più spazio',
