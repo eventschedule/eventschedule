@@ -8754,7 +8754,7 @@ return [
     'audit_admin_password_failed' => 'Mot de passe incorrect pour Admin',
     'audit_admin_settings_update' => 'Paramètres du site modifiés',
     'total_schedules_count' => 'Plannings au total : :count',
-    'new_event_needs_both' => 'Donnez-lui un nom et une date pour le publier.',
+    'new_event_needs_both' => 'Donnez-lui un nom, une date et une heure de début pour le publier.',
     'new_event_needs_name' => 'Donnez-lui un nom pour le publier.',
     'new_event_needs_date' => 'Donnez-lui une date et une heure de début pour le publier.',
     'error_page_title' => 'Ce site rencontre un problème en ce moment',

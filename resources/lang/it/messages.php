@@ -8748,7 +8748,7 @@ return [
     'audit_admin_password_failed' => 'Password errata per Admin',
     'audit_admin_settings_update' => 'Impostazioni del sito modificate',
     'total_schedules_count' => 'Calendari in totale: :count',
-    'new_event_needs_both' => 'Dagli un nome e una data per pubblicarlo.',
+    'new_event_needs_both' => 'Dagli un nome, una data e un orario di inizio per pubblicarlo.',
     'new_event_needs_name' => 'Dagli un nome per pubblicarlo.',
     'new_event_needs_date' => 'Dagli una data e un orario di inizio per pubblicarlo.',
     'error_page_title' => 'Questo sito ha un problema in questo momento',

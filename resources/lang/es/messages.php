@@ -8749,7 +8749,7 @@ return [
     'audit_admin_password_failed' => 'Contraseña incorrecta para Admin',
     'audit_admin_settings_update' => 'Ajustes del sitio cambiados',
     'total_schedules_count' => 'Calendarios en total: :count',
-    'new_event_needs_both' => 'Ponle un nombre y una fecha para publicarlo.',
+    'new_event_needs_both' => 'Ponle un nombre, una fecha y una hora de inicio para publicarlo.',
     'new_event_needs_name' => 'Ponle un nombre para publicarlo.',
     'new_event_needs_date' => 'Ponle una fecha y una hora de inicio para publicarlo.',
     'error_page_title' => 'Este sitio tiene un problema en este momento',

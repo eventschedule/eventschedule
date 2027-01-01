@@ -8751,7 +8751,7 @@ return [
     'audit_admin_password_failed' => 'Verkeerd wachtwoord voor Admin',
     'audit_admin_settings_update' => 'Site-instellingen gewijzigd',
     'total_schedules_count' => 'Agenda\'s in totaal: :count',
-    'new_event_needs_both' => 'Geef het een naam en een datum om het live te zetten.',
+    'new_event_needs_both' => 'Geef het een naam, een datum en een begintijd om het live te zetten.',
     'new_event_needs_name' => 'Geef het een naam om het live te zetten.',
     'new_event_needs_date' => 'Geef het een datum en een begintijd om het live te zetten.',
     'error_page_title' => 'Deze site heeft op dit moment een probleem',

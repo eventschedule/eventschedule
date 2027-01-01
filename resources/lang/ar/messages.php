@@ -8749,7 +8749,7 @@ return [
     'audit_admin_password_failed' => 'كلمة مرور خاطئة لقسم الإدارة',
     'audit_admin_settings_update' => 'تم تغيير إعدادات الموقع',
     'total_schedules_count' => 'إجمالي الجداول: :count',
-    'new_event_needs_both' => 'للنشر، أضف اسمًا وتاريخًا.',
+    'new_event_needs_both' => 'للنشر، أضف اسمًا وتاريخًا ووقت بدء.',
     'new_event_needs_name' => 'للنشر، أضف اسمًا.',
     'new_event_needs_date' => 'للنشر، أضف تاريخًا ووقت بدء.',
     'error_page_title' => 'يواجه هذا الموقع مشكلة حاليًا',

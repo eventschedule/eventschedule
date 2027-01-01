@@ -8750,7 +8750,7 @@ return [
     'audit_admin_password_failed' => 'Senha incorreta para o Admin',
     'audit_admin_settings_update' => 'Configurações do site alteradas',
     'total_schedules_count' => 'Total de agendas: :count',
-    'new_event_needs_both' => 'Dê um nome e uma data para publicar.',
+    'new_event_needs_both' => 'Dê um nome, uma data e um horário de início para publicar.',
     'new_event_needs_name' => 'Dê um nome para publicar.',
     'new_event_needs_date' => 'Dê uma data e um horário de início para publicar.',
     'error_page_title' => 'Este site está com um problema agora',

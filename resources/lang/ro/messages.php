@@ -8769,7 +8769,7 @@ return [
     'audit_admin_password_failed' => 'Parolă greșită pentru Admin',
     'audit_admin_settings_update' => 'Setările site-ului au fost schimbate',
     'total_schedules_count' => 'Total programe: :count',
-    'new_event_needs_both' => 'Dă-i un nume și o dată ca să îl publici.',
+    'new_event_needs_both' => 'Dă-i un nume, o dată și o oră de început ca să îl publici.',
     'new_event_needs_name' => 'Dă-i un nume ca să îl publici.',
     'new_event_needs_date' => 'Dă-i o dată și o oră de început ca să îl publici.',
     'error_page_title' => 'Acest site are o problemă în acest moment',

@@ -8822,7 +8822,7 @@ return [
     'audit_admin_password_failed' => 'Yönetici bölümü için yanlış şifre',
     'audit_admin_settings_update' => 'Site ayarları değiştirildi',
     'total_schedules_count' => 'Toplam program: :count',
-    'new_event_needs_both' => 'Yayınlamak için bir ad ve tarih girin.',
+    'new_event_needs_both' => 'Yayınlamak için bir ad, tarih ve başlangıç saati girin.',
     'new_event_needs_name' => 'Yayınlamak için bir ad girin.',
     'new_event_needs_date' => 'Yayınlamak için bir tarih ve başlangıç saati girin.',
     'error_page_title' => 'Bu sitede şu anda bir sorun var',

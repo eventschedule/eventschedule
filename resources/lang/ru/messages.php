@@ -8751,7 +8751,7 @@ return [
     'audit_admin_password_failed' => 'Неверный пароль для раздела администратора',
     'audit_admin_settings_update' => 'Настройки сайта изменены',
     'total_schedules_count' => 'Всего расписаний: :count',
-    'new_event_needs_both' => 'Чтобы опубликовать, укажите название и дату.',
+    'new_event_needs_both' => 'Чтобы опубликовать, укажите название, дату и время начала.',
     'new_event_needs_name' => 'Чтобы опубликовать, укажите название.',
     'new_event_needs_date' => 'Чтобы опубликовать, укажите дату и время начала.',
     'error_page_title' => 'Сейчас на этом сайте неполадки',

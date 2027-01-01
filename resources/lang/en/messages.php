@@ -8822,7 +8822,7 @@ return [
     'audit_admin_password_failed' => 'Wrong password for Admin',
     'audit_admin_settings_update' => 'Site settings changed',
     'total_schedules_count' => 'Schedules in total: :count',
-    'new_event_needs_both' => 'Give it a name and a date to go live.',
+    'new_event_needs_both' => 'Give it a name, a date and a start time to go live.',
     'new_event_needs_name' => 'Give it a name to go live.',
     'new_event_needs_date' => 'Give it a date and a start time to go live.',
     'error_page_title' => 'This site has a problem right now',

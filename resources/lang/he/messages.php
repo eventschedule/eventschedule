@@ -8748,7 +8748,7 @@ return [
     'audit_admin_password_failed' => 'סיסמה שגויה לאזור הניהול',
     'audit_admin_settings_update' => 'הגדרות האתר שונו',
     'total_schedules_count' => 'סך כל הלוחות: :count',
-    'new_event_needs_both' => 'כדי לפרסם, הוסיפו שם ותאריך.',
+    'new_event_needs_both' => 'כדי לפרסם, הוסיפו שם, תאריך ושעת התחלה.',
     'new_event_needs_name' => 'כדי לפרסם, הוסיפו שם.',
     'new_event_needs_date' => 'כדי לפרסם, הוסיפו תאריך ושעת התחלה.',
     'error_page_title' => 'באתר הזה יש כרגע תקלה',

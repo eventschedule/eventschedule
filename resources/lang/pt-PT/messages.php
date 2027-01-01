@@ -2701,7 +2701,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'audit_admin_password_confirmed' => 'Palavra-passe confirmada para o Admin',
     'audit_admin_password_failed' => 'Palavra-passe incorreta para o Admin',
     'audit_admin_settings_update' => 'Definições do site alteradas',
-    'new_event_needs_both' => 'Dê-lhe um nome e uma data para publicar.',
+    'new_event_needs_both' => 'Dê-lhe um nome, uma data e uma hora de início para publicar.',
     'new_event_needs_name' => 'Dê-lhe um nome para publicar.',
     'new_event_needs_date' => 'Dê-lhe uma data e uma hora de início para publicar.',
     'error_page_title' => 'Este site está com um problema neste momento',

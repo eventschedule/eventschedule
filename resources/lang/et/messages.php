@@ -8750,7 +8750,7 @@ return [
     'audit_admin_password_failed' => 'Vale administraatori parool',
     'audit_admin_settings_update' => 'Saidi seaded muudetud',
     'total_schedules_count' => 'Ajakavasid kokku: :count',
-    'new_event_needs_both' => 'Avaldamiseks lisa nimi ja kuupäev.',
+    'new_event_needs_both' => 'Avaldamiseks lisa nimi, kuupäev ja algusaeg.',
     'new_event_needs_name' => 'Avaldamiseks lisa nimi.',
     'new_event_needs_date' => 'Avaldamiseks lisa kuupäev ja algusaeg.',
     'error_page_title' => 'Sellel saidil on praegu probleem',

@@ -8749,7 +8749,7 @@ return [
     'audit_admin_password_failed' => 'Falsches Passwort für Admin',
     'audit_admin_settings_update' => 'Website-Einstellungen geändert',
     'total_schedules_count' => 'Kalender insgesamt: :count',
-    'new_event_needs_both' => 'Geben Sie Namen und Datum an, um zu veröffentlichen.',
+    'new_event_needs_both' => 'Geben Sie Namen, Datum und Beginn an, um zu veröffentlichen.',
     'new_event_needs_name' => 'Geben Sie einen Namen an, um zu veröffentlichen.',
     'new_event_needs_date' => 'Geben Sie Datum und Beginn an, um zu veröffentlichen.',
     'error_page_title' => 'Diese Website hat gerade ein Problem',

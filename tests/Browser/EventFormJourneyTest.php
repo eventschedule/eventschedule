@@ -1751,7 +1751,7 @@ class EventFormJourneyTest extends DuskTestCase
 
             $field = 'var f = document.getElementById("event_name"); return [f.value, f.placeholder];';
             $this->assertSame(['', $this->talent->name], $browser->script($field)[0]);
-            $this->assertSame('Give it a name and a date to go live.', $this->barText($browser));
+            $this->assertSame('Give it a name, a date and a start time to go live.', $this->barText($browser));
 
             // A date and a start, no name: refused by the field itself.
             $this->fillBasics($browser, '');
@@ -1785,7 +1785,7 @@ class EventFormJourneyTest extends DuskTestCase
 
             $label = 'return document.querySelector(".event-bar-save").innerText.trim();';
             $this->assertSame('Publish', $browser->script($label)[0]);
-            $this->assertSame('Give it a name and a date to go live.', $this->barText($browser));
+            $this->assertSame('Give it a name, a date and a start time to go live.', $this->barText($browser));
             $this->assertTrue($browser->script('return document.getElementById("ticket_choice_none").classList.contains("is-current");')[0], 'with no tickets, "Not needed" is the choice shown');
 
             $browser->script('window.vueApp.visibility = "draft";');
