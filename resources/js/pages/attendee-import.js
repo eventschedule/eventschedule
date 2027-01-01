@@ -471,21 +471,22 @@ const ImportAttendeesConfig = window.ImportAttendeesConfig;
                         add('default_status', this.defaultStatus);
                         add('send_emails', this.sendEmails ? '1' : '0');
 
-                        valid.forEach((entry, i) => {
-                            add(`entries[${i}][name]`, entry.name || '');
-                            add(`entries[${i}][email]`, entry.email);
-                            add(`entries[${i}][phone]`, entry.phone || '');
-                            add(`entries[${i}][ticket_id]`, entry.ticket_id || this.fallbackTicketId);
-                            add(`entries[${i}][quantity]`, entry.quantity || 1);
-                            add(`entries[${i}][amount]`, entry.amount === '' || entry.amount === null ? '' : entry.amount);
-                            add(`entries[${i}][status]`, entry.status || this.defaultStatus);
-                            Object.entries(entry.custom_values || {}).forEach(([k, v]) => {
-                                if (v !== '' && v !== null && v !== undefined) add(`entries[${i}][custom_values][${k}]`, v);
-                            });
-                            Object.entries(entry.ticket_custom_values || {}).forEach(([k, v]) => {
-                                if (v !== '' && v !== null && v !== undefined) add(`entries[${i}][ticket_custom_values][${k}]`, v);
-                            });
-                        });
+                        // One field for the whole list: PHP reads only so many fields of a form and
+                        // drops the rest (App\Support\PostedRows). Every value is text, as in a form.
+                        const text = (v) => (v === null || v === undefined ? '' : String(v));
+                        const filled = (values) => Object.fromEntries(Object.entries(values || {})
+                            .map(([k, v]) => [k, text(v)]).filter(([, v]) => v !== ''));
+                        add('entries', JSON.stringify(valid.map((entry) => ({
+                            name: text(entry.name),
+                            email: entry.email,
+                            phone: text(entry.phone),
+                            ticket_id: text(entry.ticket_id || this.fallbackTicketId),
+                            quantity: text(entry.quantity || 1),
+                            amount: text(entry.amount),
+                            status: entry.status || this.defaultStatus,
+                            custom_values: filled(entry.custom_values),
+                            ticket_custom_values: filled(entry.ticket_custom_values),
+                        }))));
 
                         window._skipUnsavedWarning = true;
                         document.body.appendChild(form);

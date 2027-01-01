@@ -9,6 +9,7 @@ use App\Actions\Newsletters\UpdateSegment;
 use App\Actions\Newsletters\UpdateSegmentAddress;
 use App\Actions\Newsletters\UpdateSegmentInput;
 use App\Models\NewsletterSegment;
+use App\Support\PostedRows;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\SegmentEditPage;
 use Illuminate\Http\Request;
@@ -249,6 +250,8 @@ class NewsletterSegmentController extends Controller
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
+
+        $request->merge(['entries' => PostedRows::read($request->input('entries'))]);
 
         $validated = $request->validate([
             'segment_target' => 'required|in:new,existing',

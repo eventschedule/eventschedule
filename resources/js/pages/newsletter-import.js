@@ -295,10 +295,9 @@ const NewsletterImportConfig = window.NewsletterImportConfig;
                             addField('segment_id', this.segmentId);
                         }
 
-                        entries.forEach((entry, i) => {
-                            addField(`entries[${i}][email]`, entry.email);
-                            addField(`entries[${i}][name]`, entry.name);
-                        });
+                        // One field for the whole list: PHP reads only so many fields of a form and
+                        // drops the rest (App\Support\PostedRows).
+                        addField('entries', JSON.stringify(entries.map(({ email, name }) => ({ email, name }))));
 
                         document.body.appendChild(form);
                         form.submit();

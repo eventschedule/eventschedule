@@ -122,6 +122,51 @@ class CutOffFormTest extends TestCase
         $this->patch(route('profile.update'), ['name' => 'Another'])->assertRedirect();
     }
 
+    /** Two fields an address were past the limit at 499 of them, and the page said the 499 were all. */
+    public function test_a_list_of_addresses_is_imported_from_one_field(): void
+    {
+        $user = $this->createOwner();
+        $role = $this->createRole($user);
+        $url = route('newsletter.import.store', ['role_id' => UrlUtils::encodeId($role->id)]);
+        $rows = array_map(fn ($i) => ['email' => "reader{$i}@example.com", 'name' => $i === 1 ? '' : ' Reader '.$i], range(1, 600));
+        $list = ['segment_target' => 'new', 'segment_name' => 'Readers'];
+
+        $this->actingAs($user)->post($url, $list + ['entries' => json_encode($rows)])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', __('messages.emails_imported', ['count' => 600]));
+        $this->assertDatabaseHas('newsletter_segment_users', ['email' => 'reader600@example.com', 'name' => 'Reader 600']);
+
+        foreach (['not json', '[]', '"reader@example.com"', json_encode([['name' => 'No address']])] as $wrong) {
+            $this->post($url, $list + ['entries' => $wrong])->assertSessionHasErrors();
+        }
+        $this->assertDatabaseCount('newsletter_segments', 1);
+
+        // A page opened before this change still posts a field for each value.
+        $this->post($url, $list + ['entries' => [['email' => 'late@example.com', 'name' => 'Late']]])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('newsletter_segment_users', ['email' => 'late@example.com']);
+    }
+
+    /** Seven fields a guest and more: at 143 the import was refused over a row that was typed in full. */
+    public function test_a_list_of_guests_is_imported_from_one_field(): void
+    {
+        $user = $this->createOwner();
+        $event = $this->createEvent($this->createRole($user), ['tickets_enabled' => true, 'custom_fields' => [['name' => 'Diet']]]);
+        $ticket = $this->createTicket($event, ['type' => 'Adult', 'price' => 5, 'quantity' => 500]);
+        $rows = array_map(fn ($i) => ['name' => 'Guest '.$i, 'email' => "guest{$i}@example.com", 'phone' => '', 'ticket_id' => UrlUtils::encodeId($ticket->id),
+            'quantity' => '1', 'amount' => $i === 1 ? '' : '2.50', 'status' => 'paid', 'custom_values' => ['1' => 'Vegan']], range(1, 3));
+
+        $this->actingAs($user)->post(route('sales.import_store'), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => $event->saleEventDateFromStartsAt(),
+            'ticket_id' => UrlUtils::encodeId($ticket->id),
+            'default_status' => 'paid',
+            'send_emails' => '0',
+            'entries' => json_encode($rows),
+        ])->assertSessionHasNoErrors()->assertSessionHas('status', __('messages.imported_n_attendees', ['count' => 3]));
+
+        $sales = $event->sales()->orderBy('id')->get();
+        $this->assertSame([3, 5.0, 2.5, null, 'Vegan'], [$sales->count(), (float) $sales[0]->payment_amount, (float) $sales[1]->payment_amount, $sales[0]->phone, $sales[2]->custom_value1]);
+    }
+
     /** resources/js/big-form.js counts a form's fields before it is sent; tests/Browser/BigFormJourneyTest presses Save. */
     public function test_every_page_of_the_portal_says_how_many_fields_the_server_reads(): void
     {

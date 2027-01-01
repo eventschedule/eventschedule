@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PostedRows;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportAttendeesRequest extends FormRequest
@@ -9,6 +10,11 @@ class ImportAttendeesRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['entries' => PostedRows::read($this->input('entries'))]);
     }
 
     public function rules(): array
