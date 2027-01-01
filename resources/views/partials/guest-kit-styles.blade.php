@@ -547,7 +547,7 @@
     .gk-headbar-logo { flex: none; width: 2.25rem; height: 2.25rem; border-radius: 22%; object-fit: cover; }
     .gk-headbar-name { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 1.125rem; font-weight: 700; font-synthesis: none; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; color: var(--gk-ink); }
     {{-- Its button is a second copy of the header's, so it can be smaller than a first one may be. --}}
-    :where(.gk-headbar) .gk-btn { min-height: 2.25rem; padding: 0 .75rem; }
+    :where(.gk-headbar) .gk-btn { flex: none; min-height: 2.25rem; padding: 0 .75rem; white-space: nowrap; }
     .gk-headbar-top { display: grid; flex: none; place-items: center; width: 2.375rem; height: 2.375rem; border: 1px solid var(--gk-line); border-radius: .625rem; background: var(--gk-solid); color: var(--gk-ink); cursor: pointer; }
     .gk-headbar-top:focus-visible { outline: 2px solid var(--gk-ink); outline-offset: 2px; }
     .gk-headbar-top svg { width: 1rem; height: 1rem; }
