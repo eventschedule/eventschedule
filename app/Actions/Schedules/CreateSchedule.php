@@ -17,6 +17,7 @@ use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
+use App\Support\HomeSchedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -101,6 +102,12 @@ final class CreateSchedule
 
         if (! $role->email_verified_at) {
             $role->sendEmailVerificationNotification();
+        }
+
+        // A new site's first schedule is its home page from the start, so every page after this
+        // one names the same address. Later schedules, and installs that have some, change nothing.
+        if ($firstSchedule && HomeSchedule::available()) {
+            rescue(fn () => HomeSchedule::adoptIfAlone());
         }
 
         return $role;

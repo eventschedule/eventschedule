@@ -279,6 +279,19 @@ class HomeScheduleTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Example Hall');
     }
 
+    public function test_a_new_sites_first_schedule_is_its_home_page_before_the_next_page_opens(): void
+    {
+        $admin = $this->createOwner(true);
+        $make = fn (string $name) => $this->actingAs($admin)->post(route('role.store'), ['type' => 'venue', 'name' => $name, 'address1' => '1 Example Street', 'email' => $admin->email, 'timezone' => 'UTC', 'language_code' => 'en'])->assertSessionHasNoErrors()->assertRedirect();
+
+        $make('Example Hall');
+        $first = Role::where('name', 'Example Hall')->firstOrFail();
+        $this->assertSame($first->id, HomeSchedule::adopted()['id'] ?? null);
+
+        $make('Second Hall');
+        $this->assertTrue(HomeSchedule::is($first), 'a later schedule moves nothing');
+    }
+
     public function test_nothing_is_adopted_over_a_choice_or_where_it_would_not_belong(): void
     {
         $admin = $this->createOwner(true);
