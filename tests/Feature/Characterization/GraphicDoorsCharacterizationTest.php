@@ -187,7 +187,7 @@ class GraphicDoorsCharacterizationTest extends TestCase
             route('event.download_graphic', ['subdomain' => $this->role->subdomain, 'layout' => 'row']),
             $this->data('type=text&layout=row')->json('download_url')
         );
-        $this->assertEqualsCanonicalizing(['image', 'text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('')->json()));
+        $this->assertEqualsCanonicalizing(['image', 'shown', 'text', 'ai_prompt_enabled', 'download_url'], array_keys($this->data('')->json()));
     }
 
     public function test_nothing_to_draw_is_said_with_its_reason(): void
