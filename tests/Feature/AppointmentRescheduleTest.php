@@ -453,6 +453,20 @@ class AppointmentRescheduleTest extends TestCase
      * is_private event, and every booking is private, so the :noIndex binding could be deleted and the
      * assertion would still pass. The public /book page is the control - it must NOT be noindexed.
      */
+    /** The one way a guest has to the move page: it was drawn for nobody from 2026-07-27. */
+    public function test_the_booking_page_offers_the_move_only_while_it_is_allowed(): void
+    {
+        [, , $sale, $event] = $this->booking();
+        $urls = $this->guestUrls($event, $sale);
+
+        $this->get($urls['manage'])->assertOk()
+            ->assertSee('href="'.$urls['page'].'"', false)
+            ->assertSee(__('messages.appointments_reschedule'));
+
+        $event->forceFill(['rescheduled_at' => now()])->save();
+        $this->get($urls['manage'])->assertOk()->assertDontSee('href="'.$urls['page'].'"', false);
+    }
+
     public function test_only_the_secret_bearing_page_is_noindexed(): void
     {
         [$role, $type, $sale, $event] = $this->booking();

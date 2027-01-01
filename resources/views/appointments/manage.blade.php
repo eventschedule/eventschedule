@@ -3,8 +3,9 @@
         $manageParams = ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret];
 
         // $rescheduleBlocked is supplied by the controller from the same helper the reschedule endpoints
-        // use, so the button can never offer something the POST would refuse.
-        $canReschedule = ($rescheduleBlocked ?? 'blocked') === null;
+        // use, so the button can never offer something the POST would refuse. Null means it may be
+        // moved, so no `??` here: with one, null read as blocked and nobody was offered a move.
+        $canReschedule = $rescheduleBlocked === null;
         $rescheduleUrl = route('appointments.reschedule', $manageParams);
 
         // The picker showed the guest their OWN zone and we stored it, so the confirmation has to
