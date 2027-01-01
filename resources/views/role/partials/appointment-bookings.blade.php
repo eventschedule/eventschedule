@@ -110,7 +110,7 @@
     {{-- One list, a table from a tablet up and a stack of rows on a phone (partials/admin-page-styles).
          It used to be a table plus a second copy of every row as phone cards. --}}
     <div class="ap-card rounded-xl overflow-hidden">
-        <table role="table" class="page-table">
+        <table role="table" class="page-table is-snug">
             <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">{{ __('messages.date') }}</th>
@@ -154,8 +154,7 @@
                                     <span class="c-sub"><x-phone-link :phone="$s->phone" class="hover:underline" /></span>
                                 @endif
                                 @if ($row['notes'])
-                                    {{-- Capped, so a long note cannot push the actions off the row. --}}
-                                    <span class="c-sub max-w-xs"><span class="font-medium">{{ __('messages.notes') }}:</span> <bdi v-pre>{{ $row['notes'] }}</bdi></span>
+                                    <span class="c-sub"><span class="font-medium">{{ __('messages.notes') }}:</span> <bdi v-pre>{{ $row['notes'] }}</bdi></span>
                                 @endif
                             </div>
                         </td>

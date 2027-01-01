@@ -329,6 +329,42 @@
       white-space: nowrap;
       color: rgb(var(--ap-ink-3));
     }
+    /* A list with more columns than its card has room for, in a card that cuts what does not fit
+       (an owner's Bookings: a full date, a type, a person, an amount, a status and up to three
+       links): the date and the links may take a second line, where the one that mattered, Cancel
+       or Accept, was out of the card on every laptop. Each link keeps its own words together. */
+    .page-table.is-snug .c-date,
+    .page-table.is-snug .c-actions {
+      white-space: normal;
+    }
+    /* A chip that falls under its status starts where the status does. */
+    .page-table.is-snug .event-status {
+      margin-inline-end: 0.5rem;
+    }
+    .page-table.is-snug .event-status + .event-chip {
+      margin-inline-start: 0;
+    }
+    .page-table.is-snug .c-actions > * {
+      display: inline-block;
+      white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+      .page-table.is-snug :is(th, td) {
+        padding-inline: 0.75rem;
+      }
+      .page-table.is-snug .c-date {
+        min-width: 9.75rem;
+      }
+      .page-table.is-snug .c-actions {
+        min-width: 12.75rem;
+      }
+      .page-table.is-snug .page-person-text {
+        min-width: 9rem;
+      }
+      .page-table.is-snug .page-person-text .c-sub {
+        overflow-wrap: anywhere;
+      }
+    }
     .page-table .col-status {
       width: 15rem;
     }
