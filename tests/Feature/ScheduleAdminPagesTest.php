@@ -103,6 +103,17 @@ class ScheduleAdminPagesTest extends TestCase
      * Participants joins the strip, right after Templates, once a schedule's own event names a
      * participant: the schedules above have none, so their strips do not change.
      */
+    public function test_an_event_with_no_date_and_no_performer_does_not_break_the_schedule_tab(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $this->createEvent($role, ['name' => 'Someday Supper'])->forceFill(['starts_at' => null])->saveQuietly();
+
+        $html = $this->page($owner, $role, 'schedule');
+        $this->assertStringContainsString(__('messages.unscheduled'), $html);
+        $this->assertStringContainsString('Someday Supper', $html);
+    }
+
     public function test_a_schedule_with_participants_has_the_participants_tab_after_templates(): void
     {
         $owner = $this->createOwner();

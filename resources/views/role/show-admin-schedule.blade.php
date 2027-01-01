@@ -438,17 +438,19 @@ document.addEventListener('click', function (e) {
     <ul role="list" class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 pt-5">
         @foreach($unscheduled as $event)
         @if(! $event->starts_at)
+        {{-- A request names who it is from. An event with no performer is shown as itself. --}}
+        @php $unscheduledAct = $event->role(); @endphp
         <li class="ap-card col-span-1 flex flex-col divide-y divide-gray-200 dark:divide-gray-700 rounded-lg text-center">
-            <x-link href="{{ $event->role()->getGuestUrl() }}" target="_blank" class="block">
+            <x-link href="{{ $unscheduledAct ? $unscheduledAct->getGuestUrl() : $event->getGuestUrl($role->subdomain) }}" target="_blank" class="block">
                 <div class="flex flex-1 flex-col p-8">
-                    @if ($event->role()->profile_image_url)
+                    @if ($unscheduledAct?->profile_image_url)
                     <img class="mx-auto rounded-lg h-32 w-32 flex-shrink-0 object-cover"
-                        src="{{ $event->role()->profile_image_url }}"
+                        src="{{ $unscheduledAct->profile_image_url }}"
                         alt="Profile Image">
                     @endif
-                    <h3 class="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">{{ $event->role()->name }}</h3>
+                    <h3 class="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">{{ $unscheduledAct ? $unscheduledAct->name : $event->name }}</h3>
                     <dl class="mt-1 flex flex-grow flex-col justify-between">
-                        <dd class="text-sm text-gray-500 dark:text-gray-400 line-clamp-3">{{ $event->role()->description }}</dd>
+                        <dd class="text-sm text-gray-500 dark:text-gray-400 line-clamp-3">{{ $unscheduledAct ? $unscheduledAct->description : $event->short_description }}</dd>
                     </dl>
                 </div>
             </x-link>

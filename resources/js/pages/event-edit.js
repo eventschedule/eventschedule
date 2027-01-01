@@ -2044,7 +2044,9 @@ if (EventEditConfig.saveAsTemplate) {
 
         var dateVal = document.getElementById('event_date').value;
         var startVal = document.getElementById('start_time').value;
-        if (!dateVal || !startVal) {
+        // starts_at is what is sent: a start that cannot be read as a time (Enter pressed in the
+        // field, before it is tidied) left it empty, and the event was saved with no date.
+        if (!dateVal || !startVal || !document.getElementById('starts_at').value) {
           event.preventDefault();
           this.showDateTimeError(EventEditConfig.t.date_and_time_required, dateVal ? 'start' : 'date');
           return;
