@@ -234,8 +234,8 @@ const AdminTranslationsConfig = window.AdminTranslationsConfig;
                     },
                     rowsFor(row) {
                         var value = this.draftValue(row) || row.shipped || row.en || '';
-                        // One line holds about 40 letters; the shipped text in an empty box is read too.
-                        return value.length > 90 || value.indexOf('\n') !== -1 ? 3 : (value.length > 40 ? 2 : 1);
+                        // A line holds about 30 letters; the shipped text in an empty box is read too.
+                        return Math.min(8, value.split('\n').reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / 30)), 0));
                     },
                     warningText(key) {
                         var warning = this.warnings[key];
