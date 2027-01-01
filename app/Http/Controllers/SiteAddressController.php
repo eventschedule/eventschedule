@@ -142,7 +142,7 @@ class SiteAddressController extends Controller
     {
         $short = preg_replace('#^https?://#i', '', (string) SiteAddress::shortOf(SiteAddress::configured()));
 
-        return match ($result) {
+        $message = match ($result) {
             SiteAddress::OK => SiteAddress::inUse() !== null
                 ? __('messages.site_address_check_ok', ['short' => $short])
                 : __('messages.site_address_check_ok_off', ['short' => $short]),
@@ -152,5 +152,8 @@ class SiteAddressController extends Controller
             SiteAddress::BLOCKED => __('messages.site_address_check_blocked'),
             default => __('messages.site_address_check_no_answer', ['short' => $short]),
         };
+
+        // Put on the page as text by its script: the same runs set apart by characters, not elements.
+        return html_entity_decode(strtr((string) ltr_runs($message), ['<bdi dir="ltr">' => "\u{2066}", '</bdi>' => "\u{2069}"]), ENT_QUOTES);
     }
 }

@@ -632,6 +632,13 @@ class SiteAddressTest extends TestCase
         $this->assertSame(self::SHORT, SiteAddress::inUse());
         $this->assertStringContainsString(e(__('messages.site_defaults_title_address')), $response->json('card'));
         $this->assertSame('browser', SiteAddress::state()['ok_via']);
+
+        // A right-to-left sentence keeps the address it names in one piece.
+        $admin->forceFill(['language_code' => 'he'])->save();
+        $nonce = str_repeat('c2', 16);
+        $this->assertStringContainsString("\u{2066}example.test/events\u{2069}", $this->withSession([SiteDefaults::NONCE => $nonce])
+            ->postJson(route('site_address.browser_check'), ['sig' => SiteAddress::signature($nonce, '/events'), 'file' => SiteAddress::staticBody(), 'home' => 200])
+            ->assertOk()->json('message'));
     }
 
     public function test_the_browser_check_needs_the_nonce_this_session_was_given_once(): void
