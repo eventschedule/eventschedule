@@ -7,6 +7,9 @@
     $eventName = ! empty($ticketLanguage) ? $event->nameInLanguage($ticketLanguage) : $event->translatedName();
 
     $isUnpaid = $sale->status === 'unpaid';
+    // Paid, but not the order's total: it waits to be approved (AdminSaleController) or refunded.
+    // The buyer's money was taken, so nothing here calls the ticket void, or says who decides.
+    $inReview = $sale->status === 'amount_mismatch';
     $installmentPlan = $sale->installmentPlan;
     // The ticket is real and one payment behind: the sale is still `paid`.
     $planOnHold = $installmentPlan && $installmentPlan->isDelinquent();
@@ -58,7 +61,7 @@
     // used to say "this ticket is not valid" above a code stamped UNPAID and "Payment required
     // to enter".
     $stamp = $eventCancelled ? __('messages.cancelled')
-        : ($planOnHold ? __('messages.ticket_on_hold') : ($isUnpaid ? __('messages.unpaid') : __('messages.void')));
+        : ($planOnHold || $inReview ? __('messages.ticket_on_hold') : ($isUnpaid ? __('messages.unpaid') : __('messages.void')));
 
     // Self-cancel is for a free place only. A gift-card order is a purchase: cancelling it would
     // be an instant refund to the card, so that stays the owner's.
@@ -169,6 +172,11 @@
                 @if ($canShowPayNow)
                   <a href="{{ $eventUrl }}" class="gk-tk-btn gk-tk-btn-fill gk-tk-btn-block"{!! $outOfFrame !!}>{{ __('messages.complete_payment') }}</a>
                 @endif
+              @elseif ($inReview)
+                <div class="gk-tk-msg gk-tk-msg-warn" data-ticket-state="in-review">
+                  @include('ticket.partials.icon', ['icon' => 'clock'])
+                  <div><strong>{{ __('messages.ticket_under_review') }}</strong><br>{{ __('messages.ticket_under_review_hint') }}</div>
+                </div>
               @elseif ($sale->status !== 'paid')
                 <div class="gk-tk-msg gk-tk-msg-bad" data-ticket-state="{{ $sale->status }}">
                   @include('ticket.partials.icon', ['icon' => 'alert'])
@@ -223,7 +231,7 @@
               <div class="gk-tk-qr gk-tk-qr-void">
                 <img src="{{ $qrUrl }}" alt="">
                 @if (! $confirming)
-                  <span class="gk-tk-stamp {{ $planOnHold ? 'gk-tk-stamp-hold' : '' }}">{{ $stamp }}</span>
+                  <span class="gk-tk-stamp {{ ($planOnHold || ($inReview && ! $eventCancelled)) ? 'gk-tk-stamp-hold' : '' }}">{{ $stamp }}</span>
                 @endif
               </div>
               @if (! $confirming)
@@ -232,6 +240,8 @@
                   {{ __('messages.this_ticket_is_not_valid') }}
                 @elseif ($planOnHold)
                   {{ __('messages.installment_on_hold_door') }}
+                @elseif ($inReview)
+                  {{ __('messages.ticket_under_review_door') }}
                 @elseif ($isUnpaid)
                   {{ __('messages.payment_required_to_enter') }}
                 @else

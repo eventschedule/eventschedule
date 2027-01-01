@@ -157,6 +157,8 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'ticket_contact_organizer' => 'Algo errado? Entre em contacto com :name',
     'ticket_confirming_payment' => 'A confirmar o seu pagamento',
     'ticket_confirming_payment_hint' => 'Esta página atualiza-se sozinha, normalmente em poucos segundos.',
+    'ticket_under_review_hint' => 'O valor recebido não corresponde ao total da encomenda, por isso o pagamento tem de ser verificado primeiro. Volte a esta página para ver quando isso estiver feito.',
+    'ticket_under_review_door' => 'Não é válido para a entrada até o pagamento ser aprovado',
     'invalid_ticket_qr_code' => 'Código QR do bilhete inválido',
     'this_ticket_is_not_valid' => 'Este bilhete não é válido',
     'this_ticket_is_not_valid_for_today' => 'Este bilhete não é válido para hoje',

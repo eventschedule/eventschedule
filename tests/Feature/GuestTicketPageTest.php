@@ -196,6 +196,26 @@ class GuestTicketPageTest extends TestCase
         }
     }
 
+    /**
+     * The buyer paid, only not the order's exact total, and the organizer has yet to approve it.
+     * The page told them the ticket was not valid and stamped it VOID, with their money taken.
+     */
+    public function test_a_payment_under_review_is_not_called_invalid_or_void(): void
+    {
+        $page = $this->page($this->sale(['status' => 'amount_mismatch']));
+        $main = $this->main($page);
+
+        $this->assertStringContainsString('data-ticket-state="in-review"', $main);
+        $this->assertStringContainsString(e(__('messages.ticket_under_review_hint')), $main);
+        $this->assertStringContainsString(__('messages.ticket_under_review_door'), $main);
+        $this->assertStringContainsString('<span class="gk-tk-stamp gk-tk-stamp-hold">'.__('messages.ticket_on_hold').'</span>', $main);
+        $this->assertStringNotContainsString(__('messages.this_ticket_is_not_valid'), $main);
+        $this->assertStringNotContainsString(__('messages.void'), $main);
+        // It still does not pass for a good one.
+        $this->assertStringNotContainsString('data-door-open', $main);
+        $this->assertStringNotContainsString('id="ticket-door"', $page);
+    }
+
     public function test_a_paid_ticket_for_a_cancelled_event_used_to_show_a_working_code(): void
     {
         $this->event->forceFill(['is_cancelled' => true])->save();
