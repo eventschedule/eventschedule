@@ -1052,8 +1052,8 @@
                 <bdi>{{ \App\View\Events\EventPrices::priceText($ticketPrice['says'], $ticketPrice['min'], $ticketPrice['max'], $ticketPrice['currency'], true) }}</bdi>
               @endif
             </span>
-            @if ($ticketPrice['low'])
-            <span class="text-sm font-medium text-amber-700 dark:text-amber-300" data-ticket-low>{{ __('messages.few_left') }}</span>
+            @if ($saleState === 'sold_out' || $ticketPrice['low'])
+            <span class="text-sm font-medium text-amber-700 dark:text-amber-300" {{ $saleState === 'sold_out' ? 'data-ticket-sold-out' : 'data-ticket-low' }}>{{ $saleState === 'sold_out' ? $saleStateLabel : __('messages.few_left') }}</span>
             @endif
           </div>
         </div>

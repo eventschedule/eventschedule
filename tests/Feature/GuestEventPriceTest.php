@@ -182,6 +182,9 @@ class GuestEventPriceTest extends TestCase
         $only = $this->createTicket($gone, ['price' => 15, 'quantity' => 1]);
         $this->createSale($gone, $this->role, ['status' => 'paid', 'event_date' => $date], $only, 1);
         $this->assertSame(15.0, (new EventPrices($gone->fresh()))->ticketPriceSummary($date)['min']);
+        // In words beside the price: with a waitlist to offer, the one button says Join waitlist.
+        $this->assertStringContainsString('data-ticket-sold-out>'.__('messages.sold_out').'<', $this->priceRow($gone));
+        $this->assertStringNotContainsString(__('messages.sold_out'), $this->priceRow($event));
     }
 
     public function test_few_left_is_said_without_a_number_and_only_when_it_is_true(): void
