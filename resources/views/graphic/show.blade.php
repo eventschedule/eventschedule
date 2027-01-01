@@ -223,6 +223,8 @@
             .gfx-switch:has(input:disabled) { opacity: 0.5; }
             .gfx-switch:has(input:disabled) label { cursor: not-allowed; }
             /* A switch with its name, and a line under it. */
+            {{-- A narrow column: a notice's action goes under its words at any width, as on a phone. --}}
+            #graphic-pane-email :has(> .page-notice-text) { flex-basis: 100%; }
             .gfx-switch + .gfx-hint { margin-inline-start: 3.5rem; margin-top: 0.125rem; }
             .gfx-link { display: flex; align-items: center; gap: 0.5rem; }
             .gfx-link input { flex: 1 1 auto; min-width: 0; }

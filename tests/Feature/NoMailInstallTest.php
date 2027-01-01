@@ -25,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -467,9 +468,24 @@ class NoMailInstallTest extends TestCase
                 ->assertSee(__('messages.newsletter_status_repeating_week'))->assertSee(__('messages.no_mail_not_sent_yet'));
         }
         config(['mail.default' => 'array']);
-        foreach ($pages as $page) {
-            $this->get($page)->assertOk()->assertDontSee(__('messages.no_mail_not_sent_yet'));
-        }
+        $this->get($pages[0])->assertOk()->assertDontSee(__('messages.no_mail_not_sent_yet'));
+        $this->get($pages[1])->assertOk()->assertSee(Str::before(__('messages.newsletter_repeats_notice_week'), ':date'));
+    }
+
+    public function test_the_request_forms_promise_no_answer_by_mail(): void
+    {
+        config(['app.allow_registration' => true]);
+        $curator = $this->createCurator($this->createOwner()->fresh(), ['accept_requests' => true, 'require_account' => true]);
+        $venue = $this->schedule(['accept_requests' => true, 'require_account' => false, 'event_request_form' => 'booking'])[1];
+        $submit = fn () => $this->get(route('event.guest_submit', ['subdomain' => $curator->subdomain]))->assertOk();
+        $booking = fn () => $this->get(route('event.booking_request', ['subdomain' => $venue->subdomain]))->assertOk();
+        $benefits = __('messages.booking_account_benefits', ['name' => $venue->name]);
+
+        $submit()->assertSee(__('messages.submitted_step_listed'))->assertDontSee(__('messages.submitted_step_email'));
+        $booking()->assertDontSee($benefits);
+        config(['mail.default' => 'array']);
+        $submit()->assertSee(__('messages.submitted_step_email'))->assertDontSee(__('messages.submitted_step_listed'));
+        $booking()->assertSee($benefits);
     }
 
     public function test_the_schedule_form_says_that_its_notifications_wait(): void
