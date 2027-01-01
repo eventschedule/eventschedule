@@ -35,6 +35,19 @@ class CalendarExposureSweepTest extends TestCase
         Cache::forget('meeting_link_venues.cursor.v1');
     }
 
+    /** One whole pass: how many windows it takes hangs on how many events the run made before this test. */
+    private function pass(): array
+    {
+        $all = [];
+        do {
+            foreach (CalendarExposureWatch::sweep() as $what => $count) {
+                $all[$what] = ($all[$what] ?? 0) + $count;
+            }
+        } while ((int) Cache::get(self::CURSOR) > 0);
+
+        return $all;
+    }
+
     private function synced(Role $role, array $attrs): Event
     {
         return $this->createEvent($role, $attrs + ['import_source' => Event::IMPORT_GOOGLE, 'creator_role_id' => $role->id]);
@@ -51,7 +64,7 @@ class CalendarExposureSweepTest extends TestCase
         $handMade = $this->createEvent($role, ['name' => 'Webinar', 'description' => 'Passcode: 123456', 'creator_role_id' => $role->id]);
         $fromFeed = $this->createEvent($role, ['name' => 'Re: [EXTERNAL] Lunch', 'import_source' => Event::IMPORT_FEED, 'creator_role_id' => $role->id]);
 
-        $done = CalendarExposureWatch::sweep();
+        $done = $this->pass();
 
         $this->assertSame(3, $done['read']);
         $this->assertEqualsCanonicalizing([$flagged->id, $fromFeed->id], CalendarExposure::pluck('event_id')->all());
@@ -72,7 +85,7 @@ class CalendarExposureSweepTest extends TestCase
         $pushed = $this->createEvent($role, ['name' => 'Re: Budget review', 'creator_role_id' => $role->id]);
         CalendarSync::create(['user_id' => $owner->id, 'event_id' => $pushed->id, 'role_id' => $role->id, 'google_event_id' => 'g-pushed', 'google_calendar_id' => 'primary']);
 
-        CalendarExposureWatch::sweep();
+        $this->pass();
 
         $this->assertSame([$old->id], CalendarExposure::pluck('event_id')->all());
     }
@@ -83,7 +96,7 @@ class CalendarExposureSweepTest extends TestCase
         $role = $this->createRole($owner, 'talent');
         $event = $this->synced($role, ['name' => 'Weekly', 'description' => 'Code: 583920174#']);
 
-        CalendarExposureWatch::sweep();
+        $this->pass();
         $first = CalendarExposure::where('event_id', $event->id)->value('matched_at');
 
         $this->travel(10)->minutes();
@@ -105,14 +118,14 @@ class CalendarExposureSweepTest extends TestCase
         $role = $this->createRole($owner, 'talent');
         $hidden = $this->synced($role, ['name' => 'Re: Lunch']);
         $deleted = $this->synced($role, ['name' => 'Re: Dinner']);
-        CalendarExposureWatch::sweep();
+        $this->pass();
 
         $hidden->setVisibilityState('draft');
         $hidden->save();
         $deleted->delete();
 
         Cache::forever(self::CURSOR, 0);
-        CalendarExposureWatch::sweep();
+        $this->pass();
 
         $this->assertSame([$hidden->id], CalendarExposure::pluck('event_id')->all());
         $this->assertSame(0, CalendarExposureWatch::count(), 'a draft is not on a page');
@@ -128,7 +141,7 @@ class CalendarExposureSweepTest extends TestCase
         $this->assertSame(0, CalendarExposureWatch::sweep()['read'], 'behind the cursor');
         $this->assertSame(0, (int) Cache::get(self::CURSOR), 'past the last id, back to the start');
 
-        $this->assertSame(1, CalendarExposureWatch::sweep()['read']);
+        $this->assertSame(1, $this->pass()['read']);
 
         // A window ends where it says it does.
         Cache::forever(self::CURSOR, $event->id - CalendarExposureWatch::WINDOW - 1);
@@ -146,7 +159,7 @@ class CalendarExposureSweepTest extends TestCase
         CalendarExposure::create(['event_id' => $event->id, 'role_id' => $role->id, 'kinds' => ['access_codes'], 'text_hash' => str_repeat('a', 40), 'matched_at' => now()]);
         Cache::forget(self::CURSOR);
 
-        $done = CalendarExposureWatch::sweep();
+        $done = $this->pass();
 
         $this->assertSame(1, $done['removed']);
         $this->assertFalse(CalendarExposure::exists());
