@@ -58,6 +58,13 @@ final class BackupImages
             }
         }
 
+        // The picture across the top of its Events graphic.
+        $graphicPicture = ($role->graphic_settings ?? [])['header_image_url'] ?? null;
+        if (is_string($graphicPicture) && StoredFiles::isOurs($graphicPicture) && Storage::exists(StoredFiles::path($graphicPicture))) {
+            $imageFiles['images/'.$graphicPicture] = StoredFiles::path($graphicPicture);
+            $roleData['_graphic_picture'] = 'images/'.$graphicPicture;
+        }
+
         if ($gallery = self::collectGallery($role->galleryImages()->get(), $imageFiles)) {
             $roleData['_gallery'] = $gallery;
         }
@@ -86,6 +93,20 @@ final class BackupImages
         // clean() leaves out whatever still names a file that did not come.
         $settings['header_design'] = HeaderDesign::clean($role, HeaderDesign::renamed($settings['header_design'], $names));
         $role->graphic_settings = $settings;
+    }
+
+    /** The picture across the top of the Events graphic, under a name of its own. */
+    private static function importGraphicPicture(mixed $imageKey, Role $role, \ZipArchive $zip): void
+    {
+        $imageData = is_string($imageKey) && $imageKey !== '' ? $zip->getFromName($imageKey) : false;
+        if ($imageData === false || ! self::isValidImageData($imageData)) {
+            return;
+        }
+
+        $filename = strtolower('graphic_header_'.Str::random(32).'.'.self::safeImageExtension($imageKey));
+        StoredFiles::put($filename, $imageData);
+
+        $role->graphic_settings = ['header_image_url' => $filename] + ($role->graphic_settings ?? []);
     }
 
     /**
@@ -228,6 +249,7 @@ final class BackupImages
         }
 
         self::importGraphicHeader($roleData['_graphic_header'] ?? null, $role, $zip);
+        self::importGraphicPicture($roleData['_graphic_picture'] ?? null, $role, $zip);
 
         $role->saveQuietly();
 

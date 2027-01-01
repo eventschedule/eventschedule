@@ -898,8 +898,9 @@ final class BackupImporter
         $graphicSettings = is_string($graphicSettings) ? json_decode($graphicSettings, true) : $graphicSettings;
         if (is_array($graphicSettings)) {
             // And the events taken off it are named by the ids they had there, and the pictures of a
-            // built header by files of theirs: importRoleImages() brings those under new names.
-            unset($graphicSettings['link_enabled'], $graphicSettings['link_key'], $graphicSettings['events_off'], $graphicSettings['header_pictures']);
+            // built header, like the one picture across its top, by files of theirs:
+            // importRoleImages() brings those under new names.
+            unset($graphicSettings['link_enabled'], $graphicSettings['link_key'], $graphicSettings['events_off'], $graphicSettings['header_pictures'], $graphicSettings['header_image_url']);
             $role->graphic_settings = $graphicSettings;
         } else {
             $role->graphic_settings = null;

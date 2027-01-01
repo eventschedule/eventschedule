@@ -184,6 +184,45 @@ class BackupImageFilenameTest extends TestCase
         }
     }
 
+    public function test_the_picture_over_the_events_graphic_is_restored_as_a_file_of_its_own(): void
+    {
+        $owner = $this->createOwner();
+        $picture = $this->storedImage('graphic_header');
+        $role = $this->createRole($owner, 'venue', ['graphic_settings' => ['header_image_url' => $picture, 'layout' => 'list']]);
+        $this->makePro($role);
+
+        foreach ([false, true] as $images) {
+            $export = $this->export($owner, $role, $images);
+            $restored = $this->restore($owner, $export['json'], $export['images']);
+            $this->makePro($restored);
+
+            $name = $restored->graphic_settings['header_image_url'] ?? null;
+            $this->assertSame('list', $restored->graphic_settings['layout']);
+            $this->assertNotSame($picture, $name);
+            $this->assertSame($images, $name !== null && Storage::exists($this->path($name)), 'the picture comes along when the archive has pictures');
+
+            $this->actingAs($owner)->delete(route('event.graphic_delete_header_image', ['subdomain' => $restored->subdomain]))->assertOk();
+            $this->assertTrue(Storage::exists($this->path($picture)), 'the picture of the schedule it was copied from stays');
+        }
+    }
+
+    public function test_an_archive_cannot_name_a_picture_over_the_events_graphic(): void
+    {
+        $theirs = $this->storedImage('profile');
+        $owner = $this->createOwner();
+        $export = $this->export($owner, $this->createRole($owner, 'venue'), false)['json'];
+
+        foreach ([$theirs, '../'.$this->path($theirs), 'x/../'.$theirs, 'https://cdn.example.com/header.png', [$theirs], 7] as $named) {
+            $export['schedules'][0]['role']['graphic_settings'] = ['header_image_url' => $named];
+            $restored = $this->restore($owner, $export);
+            $this->makePro($restored);
+
+            $this->assertArrayNotHasKey('header_image_url', $restored->graphic_settings ?? []);
+            $this->actingAs($owner)->delete(route('event.graphic_delete_header_image', ['subdomain' => $restored->subdomain]))->assertOk();
+            $this->assertTrue(Storage::exists($this->path($theirs)));
+        }
+    }
+
     public function test_an_archive_naming_another_schedules_files_cannot_reach_them(): void
     {
         $theirProfile = $this->storedImage('profile');
