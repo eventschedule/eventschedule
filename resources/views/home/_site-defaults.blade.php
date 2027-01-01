@@ -11,7 +11,7 @@
         ? __('messages.site_defaults_switched_back_title')
         : ($address ? __('messages.site_defaults_title_address') : __('messages.site_defaults_title_home'));
 @endphp
-<section class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3" aria-labelledby="site-defaults-title" v-pre>
+<section class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-2xl p-4 sm:px-5" aria-labelledby="site-defaults-title" v-pre>
     <div class="flex items-start gap-3">
         <svg aria-hidden="true" class="w-5 h-5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />

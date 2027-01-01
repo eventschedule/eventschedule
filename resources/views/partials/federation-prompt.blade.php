@@ -12,7 +12,7 @@
      $padded (default true): bottom spacing, which the dashboard's space-y stack supplies
      itself. --}}
 <div class="{{ ($padded ?? true) ? 'pb-4' : '' }}">
-    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3" v-pre>
+    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-2xl p-4 sm:px-5" v-pre>
         <div class="flex items-start gap-3">
             {{-- Same globe as the settings card and the docs page, so the three surfaces
                  read as one feature. --}}
