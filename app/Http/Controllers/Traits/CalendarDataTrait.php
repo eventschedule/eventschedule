@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\GuestCalendarEvents;
 use App\Services\CustomFields\CustomFieldDisplay;
+use App\Services\Events\LinkRights;
 use App\Services\GuestPages\ListWording;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Media\ImageUtils;
@@ -186,7 +187,7 @@ trait CalendarDataTrait
             $owning = (int) $event->creator_role_id;
             $runsOwning = in_array($owning, $userAdminRoleIds);
             $madeIt = $user->id == $event->user_id && $runsOwning;
-            $onOwnSchedule = $event->roles->contains(function ($r) use ($userAdminRoleIds, $owning) {
+            $onOwnSchedule = $event->roles->contains(function ($r) use ($userAdminRoleIds, $owning, $event) {
                 if (! in_array($r->id, $userAdminRoleIds)) {
                     return false;
                 }
@@ -195,7 +196,7 @@ trait CalendarDataTrait
                 }
                 $answer = $r->pivot->is_accepted ?? null;
 
-                return ! $r->isCurator() && ($answer === null || $answer);
+                return ! $r->isCurator() && ($answer === null || $answer) && LinkRights::given($r, $event);
             });
             // With no schedule in hand (the dashboard) the link is event.edit_admin, which looks
             // for a schedule the event is on that this person edits: "I made it" alone opens
@@ -362,6 +363,12 @@ trait CalendarDataTrait
         }
         if ($pastEvents instanceof \Illuminate\Database\Eloquent\Collection) {
             $pastEvents->loadMissing($creators);
+        }
+
+        // Which of their schedules have a say over the events they are on (cardCanEdit()), in one
+        // read for the whole page.
+        if ($userAdminRoleIds) {
+            LinkRights::load(collect($events)->concat($pastEvents), $userAdminRoleIds);
         }
 
         $displayLang = $displayLang ?: ($role ? $role->displayLanguageCode() : 'en');

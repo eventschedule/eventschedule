@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Calendars\CalendarArrival;
+use App\Services\Events\LinkRights;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Carbon;
@@ -710,7 +711,8 @@ class SetupGuide
             ->join('events', 'events.id', '=', 'event_role.event_id')
             ->where('event_role.role_id', $role->id)
             ->where(fn ($q) => $q->whereColumn('event_role.role_id', 'events.creator_role_id')
-                ->when(! $role->isCurator(), fn ($q) => $q->orWhere('event_role.is_accepted', true)))
+                ->when(! $role->isCurator(), fn ($q) => $q->orWhere(fn ($link) => $link->where('event_role.is_accepted', true)
+                    ->tap(fn ($given) => LinkRights::constrain($given)))))
             ->where(fn ($q) => $q->where('events.rsvp_enabled', true)
                 ->orWhereExists(fn ($t) => $t->selectRaw('1')->from('tickets')
                     ->whereColumn('tickets.event_id', 'events.id')

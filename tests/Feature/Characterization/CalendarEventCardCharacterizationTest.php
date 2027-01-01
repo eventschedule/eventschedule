@@ -47,7 +47,8 @@ class CalendarEventCardCharacterizationTest extends TestCase
 
     private function attach(Event $event, Role $role, ?bool $accepted): void
     {
-        DB::table('event_role')->insert(['event_id' => $event->id, 'role_id' => $role->id, 'is_accepted' => $accepted]);
+        // As the app writes it where somebody runs the schedule (App\Services\Events\LinkRights).
+        DB::table('event_role')->insert(['event_id' => $event->id, 'role_id' => $role->id, 'is_accepted' => $accepted, 'gives_rights' => 1]);
     }
 
     public function test_who_is_offered_edit_from_the_schedules_they_run(): void

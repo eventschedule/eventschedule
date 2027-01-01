@@ -20,6 +20,9 @@ final class ScheduleForEvent
      * Get a role associated with this event that has email settings configured.
      * Prefers venue, then first role, then any role with settings.
      * Falls back to venue-or-first if none have settings.
+     *
+     * Never a schedule somebody runs that has no rights over the event (LinkRights): its people
+     * are told of sales, feedback and payments, and mail through its server tells them who bought.
      */
     public function getRoleWithEmailSettings(): ?Role
     {
@@ -27,8 +30,10 @@ final class ScheduleForEvent
             $this->event->load('roles');
         }
 
-        $venue = $this->event->venue;
-        $firstRole = $this->event->roles->first();
+        LinkRights::load([$this->event], $this->event->roles->where('type', '!=', 'curator')->pluck('id')->all());
+        $roles = $this->event->roles->reject(fn (Role $role) => ! $role->isCurator() && LinkRights::withheldFrom($role, $this->event));
+        $venue = $this->event->venueAmong($roles);
+        $firstRole = $roles->first();
 
         // Prefer venue if it has email settings
         if ($venue && $venue->hasEmailSettings()) {
@@ -41,7 +46,7 @@ final class ScheduleForEvent
         }
 
         // Then any role with email settings
-        foreach ($this->event->roles as $role) {
+        foreach ($roles as $role) {
             if ($role->hasEmailSettings()) {
                 return $role;
             }
@@ -50,7 +55,7 @@ final class ScheduleForEvent
         // No schedule on the event has its own email settings. Return the venue or the first schedule
         // anyway: transactional mail (ticket confirmations) then goes out through the platform
         // mailer, and the strict gates (sale notifications, gift cards) still refuse on their own.
-        return $venue ?: $firstRole;
+        return $venue ?: $firstRole ?: ($this->event->roles->isEmpty() ? null : $this->event->creatorRole);
     }
 
     /**

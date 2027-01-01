@@ -7,6 +7,7 @@ use App\Mail\ActivationNudge;
 use App\Models\DismissedNextStep;
 use App\Models\Role;
 use App\Services\Demo\DemoService;
+use App\Services\Events\LinkRights;
 use App\Services\Mail\OwnerLocalTime;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
@@ -514,7 +515,8 @@ class SendActivationNudges extends Command
                 // Somebody else's: only once this schedule accepted it, and never for a curator,
                 // which owns only what it created.
                 ->orWhere(fn ($w) => $w->where('event_role.is_accepted', true)
-                    ->where('roles.type', '!=', 'curator'));
+                    ->where('roles.type', '!=', 'curator')
+                    ->tap(fn ($given) => LinkRights::constrain($given)));
         });
     }
 

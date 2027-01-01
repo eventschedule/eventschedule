@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Events\LinkRights;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -182,7 +183,10 @@ class NewsletterSegment extends Model
                     // Somebody else's: only once this schedule accepted it. A legacy row with a
                     // null creator_role_id fails the arm above and lands here, which is the
                     // pre-existing behaviour.
-                    ->when(! $this->role->isCurator(), fn ($own) => $own->orWhere('event_role.is_accepted', true));
+                    ->when(! $this->role->isCurator(), fn ($own) => $own->orWhere(fn ($link) => $link->where('event_role.is_accepted', true)
+                        // And somebody was there to: the buyers of an event put on the schedule
+                        // while nobody ran it are not its audience (LinkRights).
+                        ->tap(fn ($given) => LinkRights::constrain($given))));
             })
             ->select('event_role.event_id');
     }

@@ -299,7 +299,7 @@ class PendingActionsCharacterizationTest extends TestCase
         $waiting = function (string $name, Role $by, array $links) use ($fan): Event {
             $event = $this->event($by, ['name' => $name, 'user_id' => $by->user_id]);
             foreach ($links as [$role, $answer]) {
-                DB::table('event_role')->insert(['event_id' => $event->id, 'role_id' => $role->id, 'is_accepted' => $answer]);
+                DB::table('event_role')->insert(['event_id' => $event->id, 'role_id' => $role->id, 'is_accepted' => $answer, 'gives_rights' => 1]);
             }
             DB::table('event_comments')->insert(['event_id' => $event->id, 'user_id' => $fan->id, 'comment' => 'Hi', 'is_approved' => false]);
             DB::table('event_polls')->insert(['event_id' => $event->id, 'question' => 'Q', 'options' => '[]', 'pending_options' => '["C"]']);

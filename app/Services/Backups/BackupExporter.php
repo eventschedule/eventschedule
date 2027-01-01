@@ -38,6 +38,7 @@ use App\Models\SeatingTable;
 use App\Models\Ticket;
 use App\Models\TicketWaitlist;
 use App\Services\CustomFields\CustomFieldDisplay;
+use App\Services\Events\LinkRights;
 use App\Services\GuestPages\Aurora;
 use App\Services\Translation\TranslationGlossary;
 use Illuminate\Support\Facades\Log;
@@ -105,14 +106,16 @@ final class BackupExporter
         $groupsData = $this->exportGroups($role);
 
         $events = $role->events()->get();
+        $givenIds = $role->events()->tap(fn ($links) => LinkRights::constrain($links))->pluck('events.id')->flip();
         $ownIds = $role->ownEvents()->pluck('events.id')->flip();
         $eventsData = [];
         foreach ($events as $event) {
             // The rule the sales pages ask (EventRights::canViewEventData()), for the schedule: its
-            // own events, and one it accepted as the venue or a performer. A listing, a request
+            // own events, and one it accepted as the venue or a performer, by a link that gives
+            // rights (LinkRights). A listing, a request
             // nobody answered and a declined one are the public event and nothing more, and one no
             // guest can open is left out.
-            $whole = $ownIds->has($event->id) || (! $role->isCurator() && $event->pivot->is_accepted);
+            $whole = $ownIds->has($event->id) || (! $role->isCurator() && $event->pivot->is_accepted && $givenIds->has($event->id));
             if (! $whole && ($event->is_draft || $event->is_internal || $event->isPasswordProtected() || $event->appointment_type_id)) {
                 continue;
             }

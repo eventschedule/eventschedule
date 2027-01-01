@@ -4,6 +4,7 @@ namespace App\Queries\Events;
 
 use App\Models\Event;
 use App\Models\User;
+use App\Services\Events\LinkRights;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +19,19 @@ use Illuminate\Support\Facades\DB;
  */
 final class EventConstraints
 {
-    /** The event's own schedule in SQL, as EventRights::owningScheduleId() reads it for one event. */
-    public const OWNING_SCHEDULE = '(coalesce(events.creator_role_id, (select first_link.role_id from event_role as first_link where first_link.event_id = events.id order by first_link.id limit 1)))';
+    /**
+     * The event's own schedule in SQL, as EventRights::owningScheduleId() reads it for one event.
+     * An event with none on record belongs to the schedule it was first put on, where somebody ran
+     * that schedule then (LinkRights).
+     */
+    public static function owningSchedule(): string
+    {
+        $first = LinkRights::ready()
+            ? 'if(first_link.gives_rights = '.LinkRights::RUN_THEN.', first_link.role_id, null)'
+            : 'first_link.role_id';
+
+        return '(coalesce(events.creator_role_id, (select '.$first.' from event_role as first_link where first_link.event_id = events.id order by first_link.id limit 1)))';
+    }
 
     /**
      * "I made it", which counts while the event's own schedule is one of $roleIds, the ones the
@@ -30,8 +42,8 @@ final class EventConstraints
     public static function constrainMadeAndStillRun($query, User $user, array $roleIds)
     {
         return $query->where(fn ($made) => $made->where('events.user_id', $user->id)
-            ->where(fn ($own) => $own->whereRaw(self::OWNING_SCHEDULE.' is null')
-                ->when($roleIds, fn ($runs) => $runs->orWhereIn(DB::raw(self::OWNING_SCHEDULE), $roleIds))));
+            ->where(fn ($own) => $own->whereRaw(self::owningSchedule().' is null')
+                ->when($roleIds, fn ($runs) => $runs->orWhereIn(DB::raw(self::owningSchedule()), $roleIds))));
     }
 
     /**

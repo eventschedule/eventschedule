@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Events\LinkRights;
 use App\Services\Media\ImageUtils;
 use App\Services\Ticketing\BuyersMail;
 use Illuminate\Support\Facades\DB;
@@ -180,7 +181,8 @@ class AccountDeletionService
             ->where('roles.user_id', '!=', $user->id)
             ->update(['events.user_id' => DB::raw('roles.user_id')]);
 
-        // An event from before creator_role_id existed: it belongs wherever it is listed.
+        // An event from before creator_role_id existed: it belongs wherever it is listed, by a
+        // schedule that has rights over it (LinkRights).
         Event::where('user_id', $user->id)->whereNull('creator_role_id')->get(['id'])
             ->each(function (Event $event) use ($user) {
                 $ownerId = DB::table('event_role')
@@ -188,6 +190,7 @@ class AccountDeletionService
                     ->where('event_role.event_id', $event->id)
                     ->whereNotNull('roles.user_id')
                     ->where('roles.user_id', '!=', $user->id)
+                    ->tap(fn ($links) => LinkRights::constrain($links))
                     ->orderByDesc('event_role.is_accepted')
                     ->orderBy('event_role.role_id')
                     ->value('roles.user_id');

@@ -50,7 +50,9 @@ final class EventCalendarSync
         }
 
         // Of an event with no owning schedule on record, the only one it is on is taken to be it.
-        if (! $owning && $this->event->roles()->count() <= 1) {
+        // Not where nobody ran it when the event was put there (LinkRights): the event is its maker's.
+        if (! $owning && $this->event->roles()->count() <= 1
+            && $this->event->roles()->where('roles.id', $role->id)->tap(fn ($links) => LinkRights::constrain($links))->exists()) {
             return true;
         }
 

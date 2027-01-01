@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\EventPoll;
 use App\Models\Role;
 use App\Notifications\NewPollOptionsNotification;
+use App\Services\Events\LinkRights;
 use App\Services\Mail\NotificationEmailService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
@@ -56,7 +57,11 @@ class NotifyPollOptionChanges extends Command
             // Count current pending poll options for this role
             $currentCount = EventPoll::whereHas('event', function ($query) use ($role) {
                 $query->whereHas('roles', function ($roleQuery) use ($role) {
-                    $roleQuery->where('event_role.role_id', $role->id);
+                    // Its own events, and the ones its link gives a say over (LinkRights).
+                    $roleQuery->where('event_role.role_id', $role->id)
+                        ->where(fn ($say) => $say->whereColumn('events.creator_role_id', 'event_role.role_id')
+                            ->orWhere('roles.type', 'curator')
+                            ->orWhere(fn ($given) => LinkRights::constrain($given)));
                 });
             })->whereNotNull('pending_options')
                 ->get()

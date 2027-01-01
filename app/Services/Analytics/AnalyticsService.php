@@ -20,6 +20,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\User;
 use App\Queries\Schedules\ScheduleListColumns;
+use App\Services\Events\LinkRights;
 use App\Utils\CountryUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -286,7 +287,8 @@ class AnalyticsService
             $query->where(function ($q) use ($roleIds, $ownedDataOnly) {
                 $q->whereIn('creator_role_id', $roleIds);
                 if (! $ownedDataOnly) {
-                    $q->orWhereHas('roles', fn ($r) => $r->whereIn('roles.id', $roleIds)->where('event_role.is_accepted', true));
+                    $q->orWhereHas('roles', fn ($r) => $r->whereIn('roles.id', $roleIds)->where('event_role.is_accepted', true)
+                        ->where(fn ($link) => $link->where('roles.type', 'curator')->orWhere(fn ($given) => LinkRights::constrain($given))));
                 }
             });
         }
@@ -542,7 +544,8 @@ class AnalyticsService
                     }
 
                     $q->where('creator_role_id', $roleId)
-                        ->orWhereHas('roles', fn ($r) => $r->where('roles.id', $roleId)->where('event_role.is_accepted', true));
+                        ->orWhereHas('roles', fn ($r) => $r->where('roles.id', $roleId)->where('event_role.is_accepted', true)
+                            ->unless($isCurator, fn ($link) => LinkRights::constrain($link)));
                 });
             }
         });
@@ -695,7 +698,7 @@ class AnalyticsService
      * via a curator role are excluded unless the curator also created the
      * event - curators that only list/promote an event don't own the
      * creator's private data. Somebody else's event counts for a venue or a
-     * performer once it accepted it (EventRights::canViewEventData()).
+     * performer once it accepted it, where its link gives rights (EventRights::canViewEventData()).
      */
     protected function ownedEventIdsForRoles(User $user, Collection $roleIds): Collection
     {
@@ -709,7 +712,8 @@ class AnalyticsService
             ->whereIn('event_role.role_id', $roleIds)
             ->where(function ($q) {
                 $q->whereColumn('events.creator_role_id', 'event_role.role_id')
-                    ->orWhere(fn ($accepted) => $accepted->where('roles.type', '!=', 'curator')->where('event_role.is_accepted', true));
+                    ->orWhere(fn ($accepted) => $accepted->where('roles.type', '!=', 'curator')->where('event_role.is_accepted', true)
+                        ->tap(fn ($link) => LinkRights::constrain($link)));
             })
             ->pluck('event_role.event_id')
             ->unique();

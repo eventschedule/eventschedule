@@ -8,6 +8,7 @@ use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
+use App\Services\Events\LinkRights;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -45,6 +46,7 @@ class ParticipantDirectory
                 ->join('events as owned', 'owned.id', '=', 'event_role.event_id')
                 ->where('event_role.role_id', $role->id)
                 ->where('event_role.is_accepted', true)
+                ->tap(fn ($links) => LinkRights::constrain($links))
                 ->whereRaw('NOT (event_role.role_id <=> owned.creator_role_id)')
                 ->whereNull('owned.appointment_type_id')
                 ->select('event_role.event_id'));

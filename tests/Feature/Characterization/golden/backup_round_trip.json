@@ -2101,7 +2101,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#2",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#5",
@@ -2119,7 +2120,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#3",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#6",
@@ -2137,7 +2139,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": "2031-03-14 10:00:00"
+                        "request_notified_at": "2031-03-14 10:00:00",
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#7",
@@ -2155,7 +2158,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#8",
@@ -2173,7 +2177,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     }
                 ]
             },
@@ -6282,7 +6287,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#2",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#5",
@@ -6300,7 +6306,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#3",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#6",
@@ -6318,7 +6325,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": "2031-03-14 10:00:00"
+                        "request_notified_at": "2031-03-14 10:00:00",
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#7",
@@ -6336,7 +6344,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     }
                 ]
             },
@@ -10203,7 +10212,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#2",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#5",
@@ -10221,7 +10231,8 @@
                         "last_translated_at": null,
                         "group_id": "groups#3",
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#6",
@@ -10239,7 +10250,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": "2031-03-14 10:00:00"
+                        "request_notified_at": "2031-03-14 10:00:00",
+                        "gives_rights": 1
                     },
                     {
                         "id": "event_role#7",
@@ -10257,7 +10269,8 @@
                         "last_translated_at": null,
                         "group_id": null,
                         "is_auto_sourced": 0,
-                        "request_notified_at": null
+                        "request_notified_at": null,
+                        "gives_rights": 1
                     }
                 ]
             },
