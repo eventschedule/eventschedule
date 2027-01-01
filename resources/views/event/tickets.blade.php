@@ -284,7 +284,7 @@
                          and the sale was stamped with the series start instead of the date the buyer
                          picked. Same expression the waitlist fetch below already uses. --}}
                     event_date: @json($date ?? request()->date),
-                    eventCustomValues: @json(old('event_custom_values', [])),
+                    eventCustomValues: @json((object) (old('event_custom_values') ?? [])),
                     eventMultiselectValues: {},
                     name: @json(old('name', auth()->check() ? auth()->user()->name : '')),
                     email: @json(old('email', auth()->check() ? auth()->user()->email : '')),
@@ -314,7 +314,7 @@
                     turnstileToken: '',
                     turnstileWidgetId: null,
                     currencyDecimals: @json(\App\Utils\MoneyUtils::decimalsFor($event->ticket_currency_code)),
-                    promoCode: '',
+                    promoCode: @json(is_string(old('promo_code')) ? old('promo_code') : ''),
                     promoCodeValid: false,
                     promoCodeMessage: '',
                     discountAmount: 0,
@@ -332,7 +332,7 @@
                          total would quietly drop: a suggested amount as itself, anything else as "Other". --}}
                     donationChoice: @json(is_numeric(old('donation_amount')) && (float) old('donation_amount') > 0 ? (in_array((float) old('donation_amount'), array_map('floatval', (new \App\Services\Ticketing\EventSelling($event))->donationAmounts()), true) ? (float) old('donation_amount') : 'other') : null),
                     donationOther: @json(is_numeric(old('donation_amount')) && ! in_array((float) old('donation_amount'), array_map('floatval', (new \App\Services\Ticketing\EventSelling($event))->donationAmounts()), true) ? (string) old('donation_amount') : ''),
-                    giftCardCode: '',
+                    giftCardCode: @json(is_string(old('gift_card_code')) ? old('gift_card_code') : ''),
                     giftCardValid: false,
                     giftCardMessage: '',
                     giftCardBalance: 0,
@@ -396,24 +396,12 @@
                 };
             },
             created() {
-                // Initialize multiselect arrays for event-level fields
-                Object.entries(this.eventCustomFields).forEach(([key, field]) => {
-                    if (field.type === 'multiselect') {
-                        this.eventMultiselectValues[key] = [];
-                    }
-                });
+                this.startAnswers(this.eventCustomFields, this.eventCustomValues, this.eventMultiselectValues);
                 this.tickets.forEach(ticket => {
                     if (! ticket.selectedQty) {
                         ticket.selectedQty = 0;
                     }
-                    // Initialize multiselect arrays for ticket-level fields
-                    if (ticket.custom_fields) {
-                        Object.entries(ticket.custom_fields).forEach(([key, field]) => {
-                            if (field.type === 'multiselect') {
-                                ticket.multiselect_values[key] = [];
-                            }
-                        });
-                    }
+                    this.startAnswers(ticket.custom_fields, ticket.custom_values, ticket.multiselect_values);
                 });
                 if (this.tickets.length === 1 && this.tickets[0].quantity > 0 && !this.tickets[0].selectedQty) {
                     this.tickets[0].selectedQty = 1;
@@ -445,14 +433,16 @@
                 }
                 const urlParams = new URLSearchParams(window.location.search);
                 const promoParam = urlParams.get('promo');
-                if (promoParam) {
+                if (promoParam && !this.promoCode) {
                     this.promoCode = promoParam;
-                    this.$nextTick(() => {
-                        if (this.tickets.some(t => t.selectedQty > 0)) {
-                            this.applyPromoCode();
-                        }
-                    });
                 }
+                // From the address, or back from a refusal or a payment that was cancelled
+                this.$nextTick(() => {
+                    if (this.tickets.some(t => t.selectedQty > 0)) {
+                        this.applyPromoCode();
+                        this.applyGiftCard();
+                    }
+                });
             },
             mounted() {
                 // A refused order comes back open on the tickets, and what the server refused
@@ -1028,6 +1018,18 @@
                 getTicketById(id) {
                     return this.tickets.find(t => t.id === id) || null;
                 },
+                {{-- Every question starts with an answer: '' or a dropdown is an empty box where it
+                     has "Please select" to say, and a list for the ones that are ticked, read
+                     back from the words it was posted as after a refusal. --}}
+                startAnswers(fields, values, lists) {
+                    Object.entries(fields || {}).forEach(([key, field]) => {
+                        if (field.type === 'multiselect') {
+                            lists[key] = lists[key] || String(values[key] || '').split(', ').filter(Boolean);
+                        } else {
+                            values[key] = values[key] ?? '';
+                        }
+                    });
+                },
                 rebuildGuests() {
                     if (!this.individualTickets) return;
                     const newGuests = [];
@@ -1057,16 +1059,8 @@
                             newGuests[i].ticketCustomValues = {};
                             newGuests[i].ticketMultiselectValues = {};
                         }
-                        // Initialize multiselect arrays for ticket custom fields
                         if (this.individualTicketFields) {
-                            const ticket = this.getTicketById(newGuests[i].ticketId);
-                            if (ticket && ticket.custom_fields) {
-                                Object.entries(ticket.custom_fields).forEach(([key, field]) => {
-                                    if (field.type === 'multiselect' && !newGuests[i].ticketMultiselectValues[key]) {
-                                        newGuests[i].ticketMultiselectValues[key] = [];
-                                    }
-                                });
-                            }
+                            this.startAnswers(this.getTicketById(newGuests[i].ticketId)?.custom_fields, newGuests[i].ticketCustomValues, newGuests[i].ticketMultiselectValues);
                         }
                     }
                     this.guests = newGuests;
@@ -1244,15 +1238,23 @@
                                 email: g.email,
                                 phone: g.phone,
                                 ticketCustomValues: g.ticketCustomValues || {},
+                                ticketMultiselectValues: g.ticketMultiselectValues || {},
                             })),
                             eventCustomValues: this.eventCustomValues,
+                            eventMultiselectValues: this.eventMultiselectValues,
                             ticketCustomValues: {},
+                            ticketMultiselectValues: {},
+                            promoCode: this.promoCode,
+                            giftCardCode: this.giftCardCode,
+                            donationChoice: this.donationChoice,
+                            donationOther: this.donationOther,
                         };
                         this.tickets.forEach(t => {
                             state.ticketQtys[t.id] = t.selectedQty;
                             if (t.custom_values && Object.keys(t.custom_values).length) {
                                 state.ticketCustomValues[t.id] = t.custom_values;
                             }
+                            state.ticketMultiselectValues[t.id] = t.multiselect_values;
                         });
                         this.addons.forEach(a => {
                             state.addonQtys[a.id] = a.selectedQty;
@@ -1290,19 +1292,18 @@
                         if (state.email) this.email = state.email;
                         if (state.phone) this.phone = state.phone;
 
-                        // Restore event custom values
-                        if (state.eventCustomValues) {
-                            this.eventCustomValues = state.eventCustomValues;
-                        }
+                        // The codes, tried again once the page is up (created()), and the donation
+                        ['promoCode', 'giftCardCode', 'donationChoice', 'donationOther'].forEach(key => {
+                            if (state[key]) this[key] = state[key];
+                        });
 
-                        // Restore ticket-level custom values
-                        if (state.ticketCustomValues) {
-                            this.tickets.forEach(t => {
-                                if (state.ticketCustomValues[t.id]) {
-                                    t.custom_values = Object.assign(t.custom_values || {}, state.ticketCustomValues[t.id]);
-                                }
-                            });
-                        }
+                        // Restore the answers, the event's and then each ticket's
+                        Object.assign(this.eventCustomValues, state.eventCustomValues);
+                        Object.assign(this.eventMultiselectValues, state.eventMultiselectValues);
+                        this.tickets.forEach(t => {
+                            Object.assign(t.custom_values, state.ticketCustomValues?.[t.id]);
+                            Object.assign(t.multiselect_values, state.ticketMultiselectValues?.[t.id]);
+                        });
 
                         // Rebuild guests with restored quantities
                         this.rebuildGuests();
@@ -1314,12 +1315,8 @@
                                     this.guests[i].name = saved.name || '';
                                     this.guests[i].email = saved.email || '';
                                     this.guests[i].phone = saved.phone || '';
-                                    if (saved.ticketCustomValues) {
-                                        this.guests[i].ticketCustomValues = Object.assign(
-                                            this.guests[i].ticketCustomValues || {},
-                                            saved.ticketCustomValues
-                                        );
-                                    }
+                                    Object.assign(this.guests[i].ticketCustomValues, saved.ticketCustomValues);
+                                    Object.assign(this.guests[i].ticketMultiselectValues, saved.ticketMultiselectValues);
                                 }
                             });
                         }

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -258,5 +260,52 @@ class GuestTicketFormTest extends TestCase
         // Taken off, a code leaves the box too, or Checkout would put it straight back.
         $remove = substr($html, strpos($html, 'removePromoCode() {'), 200);
         $this->assertStringContainsString("this.promoCode = '';", $remove);
+    }
+
+    /**
+     * A refused order came back without the answers to the event's questions and without its code:
+     * the total went up again with nothing said. The answers start as an object, because a list
+     * with named keys is saved for the way back as "[]", which then wiped what the server returned.
+     */
+    public function test_a_refused_order_keeps_its_answers_and_its_code(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, [
+            'starts_at' => now()->addDays(7)->setTime(12, 0)->format('Y-m-d H:i:s'),
+            'tickets_enabled' => true,
+            'creator_role_id' => $role->id,
+            'custom_fields' => [
+                'f1' => ['name' => 'Heard of us', 'type' => 'dropdown', 'options' => 'A friend, A poster', 'required' => false],
+                'f2' => ['name' => 'Bands', 'type' => 'multiselect', 'options' => 'Tide, Ada, Low', 'required' => false],
+            ],
+        ]);
+        $ticket = $this->createTicket($event, ['price' => 10, 'quantity' => 5]);
+        $event->promoCodes()->create(['code' => 'LIGHTS20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+        $url = $event->fresh()->getGuestUrl($role->subdomain).'?tickets=true';
+
+        $html = $this->get($url)->assertOk()->getContent();
+        $this->assertStringContainsString('eventCustomValues: {},', $html);
+        $this->assertStringContainsString("promoCode: '',", str_replace('"', "'", $html));
+        // An unanswered dropdown says "Please select" rather than nothing.
+        $this->assertStringContainsString("values[key] = values[key] ?? '';", $html);
+
+        $html = $this->from($url)->followingRedirects()->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'name' => str_repeat('M', 300),
+            'email' => 'maya@guests.dev',
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
+            'event_custom_values' => ['f1' => 'A friend', 'f2' => 'Tide, Ada'],
+            'promo_code' => 'LIGHTS20',
+        ])->assertOk()->getContent();
+
+        $this->assertStringContainsString('eventCustomValues: {"f1":"A friend","f2":"Tide, Ada"},', $html);
+        $this->assertStringContainsString('promoCode: "LIGHTS20",', $html);
+
+        // And a payment that was backed out of, which has no old input: the form's own copy.
+        $save = substr($html, $at = strpos($html, 'saveFormState() {'), strpos($html, 'restoreFormState() {') - $at);
+        foreach (['promoCode', 'giftCardCode', 'donationChoice', 'eventMultiselectValues', 'ticketMultiselectValues'] as $key) {
+            $this->assertStringContainsString($key.':', $save, $key.' is kept for the way back');
+        }
     }
 }
