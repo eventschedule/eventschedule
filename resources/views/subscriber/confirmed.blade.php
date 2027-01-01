@@ -46,7 +46,7 @@
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
                 {{ __('messages.subscription_confirm_body', ['schedule' => $role->name]) }}
             </p>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-500">
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
                 {{ __('messages.subscription_confirm_cadence') }}
             </p>
             {{-- The last thing before the account exists, and the only surface that can say so
@@ -55,7 +55,7 @@
                  rendered when the mail was built. A schedule claimed in between would have sent a
                  mail with no note and then made an account anyway. --}}
             @if ((new \App\Services\Schedules\ScheduleAccess($role))->willCreateAccountOnConfirm())
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-500">
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
                 {{ __('messages.subscribe_account_note') }}
             </p>
             @endif

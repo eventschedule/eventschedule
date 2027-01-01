@@ -38,12 +38,12 @@
             display: inline-block;
             padding: .75rem 1.5rem;
             border-radius: .75rem;
-            background-color: #4E81FA;
+            background-color: #2456E6;
             color: #ffffff;
             font-weight: 600;
             text-decoration: none;
         }
-        .action:hover { background-color: #3b6ce0; }
+        .action:hover { background-color: #1a3fb0; }
         @media (prefers-color-scheme: dark) {
             body { background-color: #111827; color: #f9fafb; }
             .schedule { color: #9ca3af; }

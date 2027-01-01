@@ -663,7 +663,7 @@
                                     <!-- View button -->
                                     <a :href="preview.parsed[rowListedIndex(idx)].event_url"
                                         target="_blank"
-                                        class="px-4 py-2 {{ (isset($isGuest) && $isGuest) ? 'bg-blue-500 hover:bg-blue-600' : 'bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)]' }} text-white rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-md">
+                                        class="px-4 py-2 bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)] text-white rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-md">
                                         {{ __('messages.view') }}
                                     </a>
                                     <!-- Show Select button if event hasn't been added to curator schedule -->
@@ -1230,7 +1230,7 @@
                             {{-- In a list a row is done when all of it is: a series whose first
                                  date went in and whose third did not still needs its Save. --}}
                             <template v-if="listMode ? rowState(idx) === 'saved' : savedEvents[idx]">
-                                <button v-if="!savedEventData[idx]?.is_curated && !{{ isset($isGuest) && $isGuest ? 'true' : 'false' }}" @click="handleEdit(idx)" type="button" class="px-4 py-2 {{ (isset($isGuest) && $isGuest) ? 'bg-blue-500 hover:bg-blue-600' : 'bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)]' }} text-white rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-md">
+                                <button v-if="!savedEventData[idx]?.is_curated && !{{ isset($isGuest) && $isGuest ? 'true' : 'false' }}" @click="handleEdit(idx)" type="button" class="px-4 py-2 bg-[var(--brand-button-bg)] hover:bg-[var(--brand-button-bg-hover)] text-white rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-md">
                                     {{ __('messages.edit') }}
                                 </button>
                                 <button v-if="{{ auth()->check() ? 'true' : 'false' }}" @click="handleView(idx)" type="button" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all duration-200 hover:scale-105 hover:shadow-md">
@@ -1250,10 +1250,10 @@
                                 <button @click="saveRow(idx)" 
                                         type="button" 
                                         :disabled="savingEvents[idx] || !canSaveRow(idx)"
-                                        :class="['px-4 py-2 rounded-lg transition-all duration-200',
+                                        :class="['px-4 py-2 min-h-[44px] rounded-lg transition-all duration-200',
                                             (savingEvents[idx] || !canSaveRow(idx))
                                                 ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
-                                                : '{{ (isset($isGuest) && $isGuest) ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-[var(--brand-button-bg)] text-white hover:bg-[var(--brand-button-bg-hover)]' }} hover:scale-105']">
+                                                : 'bg-[var(--brand-button-bg)] text-white hover:bg-[var(--brand-button-bg-hover)] hover:scale-105']">
                                     <span v-if="savingEvents[idx]" class="inline-flex items-center">
                                         <svg class="animate-spin -ms-1 me-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

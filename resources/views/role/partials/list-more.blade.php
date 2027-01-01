@@ -7,6 +7,11 @@
 {{-- Where a guest's list grows by itself (growListRows()): an empty mark the list's script watches
      as the end of the list comes near. "Show more" below stays for a keyboard and past the point
      the list stops growing by itself. --}}
+{{-- Nothing coming and past rows below: "Upcoming events" stood over a gap. An empty schedule has its
+     own card (role/partials/calendar-empty). --}}
+@if ($guestRows ?? false)
+<p v-if="firstPastGroupIndex === 0 && activeFilterCount === 0" class="gk-list-none" v-pre>{{ __('messages.no_upcoming_events') }}</p>
+@endif
 <span v-if="hasMoreListRows && listRowLimit < listAutoUntil" data-list-sentinel aria-hidden="true"></span>
 <div v-if="hasMoreListRows" data-list-more class="mt-6 text-center">
     <button type="button" @click.stop="showMoreListRows"

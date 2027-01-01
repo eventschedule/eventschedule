@@ -502,7 +502,7 @@
         /* GP Language Switcher */
         .gp-lang-switcher { background-color: #f3f4f6; }
         .gp-lang-active { background-color: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-        .gp-lang-inactive { color: #6b7280; }
+        .gp-lang-inactive { color: #4b5563; }
         .gp-lang-inactive:hover { color: #374151; }
         .dark .gp-lang-switcher { background: linear-gradient(135deg, rgb(var(--ap-border)), rgb(var(--ap-surface))); border: 1px solid rgba(255,255,255,0.06); }
         .dark .gp-lang-active { background-color: rgb(var(--ap-rail-deep)); color: rgb(var(--ap-ink-2)); box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); }

@@ -271,6 +271,8 @@
          label stands on the panel's own frosted ground and each rule is a light line over a dark
          one, so both read on whatever the owner put behind the list: a grey hairline vanished on
          one photograph and scratched across the next, and plain text was dark on a dark page. --}}
+    #gp-event-interest input::placeholder { color: var(--gk-ink-3); opacity: 1; }
+    .gk-list-none { margin: 0; padding-block: .25rem .5rem; font-size: 1rem; color: var(--gk-ink-3); }
     .gk-past { display: flex; align-items: center; gap: 1rem; padding-block: .75rem 0; }
     .gk-past::before { content: ''; flex: 1; height: 2px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .62)) top / 100% 1px no-repeat, linear-gradient(rgb(0 0 0 / .32), rgb(0 0 0 / .32)) bottom / 100% 1px no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); }
     .gk-past::after { content: ''; flex: 1; height: 2px; background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .62)) top / 100% 1px no-repeat, linear-gradient(rgb(0 0 0 / .32), rgb(0 0 0 / .32)) bottom / 100% 1px no-repeat; -webkit-mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent); }
