@@ -95,6 +95,14 @@
             border-top: 1px solid rgb(var(--ap-border));
             background: rgb(var(--ap-surface));
         }
+        /* In a box that opens inside a section the button belongs to the box: it neither floats nor
+           brings the page's white with it. */
+        .event-add-box .settings-save {
+            position: static;
+            padding-top: 0;
+            border-top: 0;
+            background: none;
+        }
         /* The ways to get paid other than Stripe (the 2026-11 redesign): each name at 15px, what it
            is right after it on the same line, and the row's word at the end. The schedule form's
            rows keep their values in a column of their own; these read as a sentence. */

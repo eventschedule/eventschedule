@@ -334,6 +334,7 @@ class SettingsPageTest extends TestCase
         $this->assertSame(0, preg_match('/value="sale\.created"\s+checked/', $edit[1]), 'only the types that were ticked');
 
         $this->assertSame(1, preg_match('/<form id="webhook-add-form".*?<\/form>/s', $html, $addForm));
+        $this->assertStringContainsString('ap-secondary-btn', $addForm[0], 'one solid button on the screen, and that is Save');
         $add = $addForm[0];
         $this->assertStringNotContainsString('text-red-600', $add, 'the form for a new webhook does not take the message for itself');
         $this->assertStringNotContainsString('Typed before the refusal', $add);
@@ -476,7 +477,8 @@ class SettingsPageTest extends TestCase
     /**
      * The black uppercase button is x-primary-button's. No button of the page is one, whatever its
      * type attribute says, in any state of the account; and every button that submits a form and
-     * is not a text action or the red one is the brand button.
+     * is not a text action or the red one is the brand button, except the one that adds a webhook:
+     * its box opens beside the section's own Save, and a screen has one solid button.
      */
     public function test_every_section_saves_with_the_brand_button(): void
     {
@@ -493,7 +495,8 @@ class SettingsPageTest extends TestCase
 
                 $submits = ! str_contains($button, 'type="button"');
                 $textAction = str_contains($button, 'event-link') || str_contains($button, 'event-subrow') || str_contains($button, 'mobile-section-header');
-                if ($submits && ! $textAction && ! str_contains($button, 'settings-danger')) {
+                $addsInABox = str_contains($button, 'ap-secondary-btn') && str_contains($button, 'settings-save-button');
+                if ($submits && ! $textAction && ! $addsInABox && ! str_contains($button, 'settings-danger')) {
                     $this->assertStringContainsString('--brand-button-bg', $button, "{$state}: a save that is not the brand button: {$button}");
                     $forms++;
                 }

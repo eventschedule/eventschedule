@@ -182,7 +182,7 @@
             </div>
         </div>
 
-        @include('profile.partials.save', ['saveClass' => '', 'saveLabel' => __('messages.add_webhook')])
+        @include('profile.partials.save', ['saveClass' => '', 'saveLabel' => __('messages.add_webhook'), 'saveOutlined' => true])
     </form>
 </section>
 
