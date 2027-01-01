@@ -39,7 +39,7 @@
 
     .auth-split-body label { font-size: .9375rem; }
     .auth-split-body :is(input[type="email"], input[type="text"]:not(.code-input), input[type="password"]) { height: 3.25rem; margin-top: .5rem; padding-inline: 1rem; border: 1px solid var(--as-line); border-radius: .625rem; background: var(--as-ground); box-shadow: none; font-size: 1rem; }
-    .auth-split-body [data-password-toggle] { top: .5rem; color: var(--as-quiet); }
+    .auth-split-body [data-password-toggle] { color: var(--as-quiet); }
     .auth-split-body :is(input[type="email"], input[type="text"]:not(.code-input), input[type="password"]):focus { border-color: var(--brand-blue); box-shadow: 0 0 0 3px var(--ap-focus-ring); outline: none; }
     .auth-split-body input[aria-invalid="true"]:not(:focus) { border-color: var(--as-bad); }
 
