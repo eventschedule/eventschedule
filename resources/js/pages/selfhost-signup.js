@@ -13,7 +13,7 @@ const form = document.getElementById('selfhost-signup');
 const databaseStep = document.getElementById('database-step');
 const accountStep = document.getElementById('account-step');
 const building = document.getElementById('setup-building');
-const $ = (id) => document.getElementById(id);
+const byId = (id) => document.getElementById(id);
 
 // Kept in this tab, so a reload does not empty the form. Never a password: those are typed again.
 const KEPT = ['database_name', 'database_username', 'database_host', 'database_port', 'name', 'email'];
@@ -29,7 +29,7 @@ let migrated = ! config.connectsDatabase;
 function keep() {
     if (! config.connectsDatabase) return;
     try {
-        sessionStorage.setItem(KEY, JSON.stringify(Object.fromEntries(KEPT.map((id) => [id, $(id).value]))));
+        sessionStorage.setItem(KEY, JSON.stringify(Object.fromEntries(KEPT.map((id) => [id, byId(id).value]))));
     } catch (e) { /* a private window: a reload starts over */ }
 }
 
@@ -37,7 +37,7 @@ function fillInAgain() {
     try {
         const kept = JSON.parse(sessionStorage.getItem(KEY) || 'null') || {};
         KEPT.forEach((id) => {
-            if (typeof kept[id] === 'string' && kept[id] !== '') $(id).value = kept[id];
+            if (typeof kept[id] === 'string' && kept[id] !== '') byId(id).value = kept[id];
         });
     } catch (e) { /* nothing was kept */ }
 }
@@ -53,8 +53,8 @@ function readBrowser() {
         const firstPortuguese = (navigator.languages || [own]).filter((l) => /^pt\b/i.test(l))[0] || '';
         language = /^pt/i.test(own) && /^pt-PT$/i.test(firstPortuguese) ? 'pt-PT' : own.substring(0, 2);
     }
-    $('timezone').value = timezone;
-    $('language_code').value = language;
+    byId('timezone').value = timezone;
+    byId('language_code').value = language;
     // A Google or Facebook sign-up never posts this form: SocialAuthController reads these.
     document.cookie = 'browser_timezone=' + timezone + ';path=/;max-age=3600;SameSite=Lax';
     document.cookie = 'browser_language=' + language + ';path=/;max-age=3600;SameSite=Lax';
@@ -71,7 +71,7 @@ function goTo(next, focus) {
     step = next;
     accountStep.disabled = next !== 2;
     show(next === 1 ? databaseStep : accountStep);
-    if (focus) $(focus).focus();
+    if (focus) byId(focus).focus();
 }
 
 function say(box, text, title) {
@@ -107,16 +107,16 @@ function refusedAtTheDoor(status) {
 // Step 1
 
 function connect() {
-    const button = $('connect-database');
+    const button = byId('connect-database');
     const label = button.textContent;
-    const values = Object.fromEntries(Object.entries(DATABASE_FIELDS).map(([name, id]) => [name, $(id).value]));
+    const values = Object.fromEntries(Object.entries(DATABASE_FIELDS).map(([name, id]) => [name, byId(id).value]));
 
     busy = true;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     button.textContent = button.dataset.busy;
-    say($('database-error'), '');
-    $('use-anyway').hidden = true;
+    say(byId('database-error'), '');
+    byId('use-anyway').hidden = true;
     markDatabaseFields([]);
 
     post(config.urls.test, values).catch(() => ({ data: null })).then(({ status, data }) => {
@@ -136,21 +136,21 @@ function connect() {
 function refuseDatabase(answer) {
     const asks = { login: ['database_password'], server: ['database_host', 'database_port'] }[answer.reason] || ['database_name'];
 
-    say($('database-error'), answer.error, answer.title);
-    $('use-anyway').hidden = ! answer.can_continue;
+    say(byId('database-error'), answer.error, answer.title);
+    byId('use-anyway').hidden = ! answer.can_continue;
     if (! answer.reason || answer.reason === 'other') return;
 
     markDatabaseFields(asks);
-    if (answer.reason === 'server') $('database-elsewhere').open = true;
-    $(asks[0]).focus({ preventScroll: true });
+    if (answer.reason === 'server') byId('database-elsewhere').open = true;
+    byId(asks[0]).focus({ preventScroll: true });
 }
 
 function markDatabaseFields(ids) {
     Object.values(DATABASE_FIELDS).forEach((id) => {
         if (ids.includes(id)) {
-            $(id).setAttribute('aria-invalid', 'true');
+            byId(id).setAttribute('aria-invalid', 'true');
         } else {
-            $(id).removeAttribute('aria-invalid');
+            byId(id).removeAttribute('aria-invalid');
         }
     });
 }
@@ -165,7 +165,7 @@ function openAccountStep() {
 
 function createAccount() {
     busy = true;
-    say($('setup-error'), '');
+    say(byId('setup-error'), '');
     clearFieldErrors();
     if (building) {
         showProgress(0, 0);
@@ -191,7 +191,7 @@ function createAccount() {
  * that fails or is cut off leaves the button live: pressing it again carries on from there.
  */
 function migrate(lastCount) {
-    const values = Object.fromEntries(Object.values(DATABASE_FIELDS).map((id) => [id, $(id).value]));
+    const values = Object.fromEntries(Object.values(DATABASE_FIELDS).map((id) => [id, byId(id).value]));
 
     return post(config.urls.migrate, values).catch(() => {
         throw config.t.interrupted;
@@ -218,7 +218,7 @@ function showProgress(done, total) {
     const bar = building.querySelector('[role="progressbar"]');
     bar.setAttribute('aria-valuenow', percent);
     bar.firstElementChild.style.width = percent + '%';
-    $('setup-percent').textContent = percent + '%';
+    byId('setup-percent').textContent = percent + '%';
 }
 
 /** The widget's token arrives on its own a moment after load; past eight seconds the server answers. */
@@ -262,19 +262,19 @@ function failAccount(reason) {
 
     if (typeof reason !== 'object' || reason instanceof Error) {
         goTo(2);
-        say($('setup-error'), typeof reason === 'string' ? reason : config.t.wrong);
+        say(byId('setup-error'), typeof reason === 'string' ? reason : config.t.wrong);
         return;
     }
 
     const field = Object.keys(reason)[0];
     if (config.connectsDatabase && Object.values(DATABASE_FIELDS).includes(field)) {
         goTo(1);
-        say($('database-error'), reason[field][0]);
+        say(byId('database-error'), reason[field][0]);
         return;
     }
 
     goTo(2);
-    say($('setup-error'), firstOf(reason));
+    say(byId('setup-error'), firstOf(reason));
     Object.keys(reason).forEach((name) => {
         const input = accountStep.querySelector('[name="' + CSS.escape(name) + '"]:not([type="hidden"])');
         if (input) input.setAttribute('aria-invalid', 'true');
@@ -314,8 +314,8 @@ form.addEventListener('input', (e) => {
 
 if (config.connectsDatabase) {
     fillInAgain();
-    $('use-anyway').addEventListener('click', openAccountStep);
-    $('setup-back').addEventListener('click', () => history.back());
+    byId('use-anyway').addEventListener('click', openAccountStep);
+    byId('setup-back').addEventListener('click', () => history.back());
     window.addEventListener('popstate', () => {
         if (busy) return;
         if (history.state && history.state.setupStep === 2) {

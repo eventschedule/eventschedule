@@ -73,7 +73,7 @@ class DashboardPageCharacterizationTest extends TestCase
             // A release waiting for a selfhost install (lane 23c, DashboardPage::appUpdate()).
             'appUpdate',
             'federationListingSchedules', 'homeSchedulePrompt',
-            'federationInvite', 'federationLiveCount',
+            'federationInvite', 'federationLiveCount', 'yourSite',
             // Written by AppServiceProvider's composers. The 'home' composer's schedule lists were
             // also computed by home() with the same expressions until lane 12e (b), and written over.
             'schedules', 'venues', 'curators', 'runsNewsletters', 'hasTickets', 'hasCarpoolActivity', 'siteDefaults',
