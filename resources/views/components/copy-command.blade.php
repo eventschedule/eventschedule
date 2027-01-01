@@ -1,14 +1,14 @@
 @props(['id', 'value', 'label' => null])
 
 {{-- A command to run on the server, shown whole (it wraps: a long path cut off in a field hid the
-     end of the command), with a Copy button beside it. Where the clipboard API is unavailable (an
+     end of the command), with a Copy button beside it, or under it on a phone. Where the clipboard API is unavailable (an
      http:// selfhost install) the button selects the command instead, ready to copy by hand. The
      button is outlined: a page has one solid button. --}}
-<div {{ $attributes->merge(['class' => 'flex items-start gap-2']) }}>
+<div {{ $attributes->merge(['class' => 'flex items-start gap-2 max-[479px]:flex-col max-[479px]:items-stretch']) }}>
     <code id="{{ $id }}" dir="ltr" @if ($label) aria-label="{{ $label }}" @endif
         class="block flex-1 min-w-0 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2.5 font-mono text-sm text-gray-900 dark:text-gray-100 break-all select-all" v-pre>{{ $value }}</code>
     <button type="button" data-copy-command="{{ $id }}"
-        class="ap-secondary-btn ap-btn-sm inline-flex shrink-0 items-center rounded-lg border border-gray-300 dark:border-gray-600 px-4 text-sm font-semibold text-gray-900 dark:text-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">
+        class="ap-secondary-btn ap-btn-sm inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-300 dark:border-gray-600 px-4 text-sm font-semibold text-gray-900 dark:text-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">
         <span data-copy-command-label>{{ __('messages.copy') }}</span>
     </button>
 </div>

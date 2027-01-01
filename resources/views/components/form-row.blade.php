@@ -23,7 +23,7 @@
     data-row-group="{{ $group }}" data-tab="{{ $tab }}"
     aria-expanded="false" aria-controls="{{ $pane ?? $group.'-tab-'.$tab }}">
     <span class="event-row-title">{{ $title }}</span>
-    <span class="event-row-summary {{ $warn ? 'is-warn' : '' }} {{ $muted || $summary === '' ? 'is-empty' : '' }}" data-summary="{{ $group }}:{{ $tab }}">@if ($chip)<span class="event-row-chip" aria-hidden="true" hidden></span>@endif<bdi>{{ $summary }}</bdi></span>
+    <span class="event-row-summary {{ $warn ? 'is-warn' : '' }} {{ $muted || $summary === '' ? 'is-empty' : '' }}" data-summary="{{ $group }}:{{ $tab }}">@if ($chip)<span class="event-row-chip" aria-hidden="true" hidden></span>@endif<bdi{!! is_rtl() ? ' dir="rtl"' : '' !!}>{{ $summary }}</bdi></span>
     @if ($locked)
     <x-lock-badge :tier="$locked" class="event-row-lock" />
     @endif

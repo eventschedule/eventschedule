@@ -43,7 +43,7 @@
         ? __('messages.no_events_in_month', ['month' => Carbon\Carbon::create($year, $month, 1)->locale(app()->getLocale())->translatedFormat('F Y')])
         : $label('no_scheduled_events');
     $alwaysShowFilters = in_array($route ?? '', ['guest', 'admin']);
-    $stickyBleedClass = ($route === 'guest' && !(isset($embed) && $embed)) ? '-mx-5 px-5' : '-mx-4 px-4';
+    [$stickyBleedClass, $stickyGround] = [$route === 'guest' && ! (isset($embed) && $embed) ? '-mx-5 px-5' : '-mx-4 px-4', $ownPage ? 'bg-[rgb(var(--ap-bg))]' : 'bg-white dark:bg-gray-800'];
     // Whether this is a guest PAGE (or embed): its list is in the page once, the cards from a
     // tablet up and the rows on a phone (the name is from when it was rows at every width), and
     // it has the chips above the list, the ticket line on a card and the month on a phone.
@@ -1924,7 +1924,7 @@
         @else
         <div v-if="currentView === 'list' && isLoadingEvents" class="md:hidden animate-pulse">
             {{-- Date Header Skeleton --}}
-            <div class="sticky top-0 z-10 {{ $stickyBleedClass }} bg-white dark:bg-gray-800">
+            <div class="sticky top-0 z-10 {{ $stickyBleedClass }} {{ $stickyGround }}">
                 <div class="px-4 pb-5 pt-3 flex items-center gap-4">
                     <div class="flex-1 h-px bg-gray-200 dark:bg-gray-600"></div>
                     <div class="h-5 w-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
@@ -2038,7 +2038,7 @@
                         <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
                     </div>
                     {{-- Date Header (guard the dateless group so it never shows "Invalid Date") --}}
-                    <div v-if="group.date && group.date !== 'no-date'" class="sticky top-0 z-10 {{ $stickyBleedClass }} bg-white dark:bg-gray-800">
+                    <div v-if="group.date && group.date !== 'no-date'" class="sticky top-0 z-10 {{ $stickyBleedClass }} {{ $stickyGround }}">
                         <div class="pb-5 pt-3 px-4 flex items-center gap-4">
                             <div class="flex-1 h-px bg-gray-200 dark:bg-gray-600"></div>
                             <div class="font-semibold text-gray-900 dark:text-gray-100 text-center" v-text="formatDateHeader(group.date)" {{ rtl_class($role ?? null, 'dir=rtl', '', $ownPage) }}></div>

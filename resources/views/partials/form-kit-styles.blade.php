@@ -286,6 +286,8 @@
         width: 100%;
         white-space: normal;
       }
+      /* Unseen while the row is open, and not a line of nothing under its name. */
+      .event-subrow[aria-expanded="true"] .event-row-summary { display: none; }
     }
     .event-seg {
       box-shadow: inset 0 0 0 1px rgb(var(--ap-border));
@@ -431,13 +433,10 @@
     }
     /* On a phone the title row is shared with Actions: the link keeps its path and lets the host go. */
     @media (max-width: 639px) {
-      .event-url-strip {
-        flex-wrap: wrap;
-        row-gap: 0.125rem;
-      }
-      .event-url-host {
-        display: none;
-      }
+      .event-url-strip { flex-wrap: wrap; row-gap: 0.125rem; }
+      .event-url-host { display: none; }
+      /* An event's path is long: on its own line, so that Copy and View stay together. */
+      .event-url-text:has(~ #copy-event-link-btn) { flex: 1 0 100%; }
     }
     /* What kind of page this is, over its title, in the brand colour (the 2026-11 redesign). */
     .event-eyebrow {

@@ -65,8 +65,8 @@
          edge to edge under the way back, as every stage does. --}}
     .gk-tk-topbar { max-width: 36rem; }
     {{-- Over the ticket itself, which stands on the page with no sheet: its own width. --}}
-    .gk-tk-topbar-ticket { max-width: 26rem; padding-inline: 0; }
-    @media (max-width: 27.99rem) { .gk-tk-topbar-ticket { padding-inline: 1rem; padding-bottom: .75rem; } }
+    .gk-tk-topbar-ticket { max-width: 26rem; padding-inline: 0; padding-bottom: .75rem; }
+    @media (max-width: 27.99rem) { .gk-tk-topbar-ticket { padding-inline: 1rem; } }
     .gk-tk-sheet.gk-stage { max-width: 36rem; justify-items: stretch; gap: 1.5rem; margin-top: .875rem; font-family: inherit; }
     @media (min-width: 40rem) { .gk-tk-sheet.gk-stage { margin-top: .875rem; padding: 2.25rem 2.25rem 2.5rem; } }
     .gk-tk-sheet .gk-ticket { justify-self: center; max-width: 27rem; }

@@ -70,6 +70,16 @@
         #profile-save-bar-wrap:not([hidden]) {
             display: contents;
         }
+        /* On a phone the next sections follow it at once: the room under the fixed bar is kept at
+           the foot of the page instead. */
+        @media (max-width: 1023px) {
+            #profile-save-bar-wrap .event-save-spacer {
+                height: 0;
+            }
+            :has(> #profile-save-bar-wrap:not([hidden])) {
+                padding-bottom: 7.5rem;
+            }
+        }
         /* A rule between who you are and what you prefer (the 2026-11 redesign). The rows under
            it (Localization, Appearance) stand in the kit's box, as every list of rows does. */
         #section-profile #profile-preferences {
@@ -583,7 +593,7 @@
                     <div class="form-kit-col">
                         @if (in_array('section-password', $settingsTabs['section-security']['blocks'], true))
                         <div id="section-password" class="settings-block">
-                            @include('profile.partials.update-password-form', ['settingsSection' => 'section-password', 'settingsBlock' => true])
+                            @include('profile.partials.update-password-form', ['settingsSection' => 'section-password', 'settingsBlock' => true, 'twoFactorBelow' => in_array('section-two-factor', $settingsTabs['section-security']['blocks'], true)])
                         </div>
                         @endif
                         @if (in_array('section-two-factor', $settingsTabs['section-security']['blocks'], true))

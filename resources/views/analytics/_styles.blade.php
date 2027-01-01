@@ -397,6 +397,8 @@
     .an-ghost-figs { display: flex; flex-wrap: wrap; gap: 1rem 3rem; opacity: 0.55; }
     .an-ghost-figs .an-fig { border: 0; padding: 0; flex: none; }
     .an-ghost-figs .an-fig-value { color: rgb(var(--ap-ink-4)); }
+    /* On a phone the words cover the whole card, and the figures shone through them. */
+    @media (max-width: 639px) { .an-ghost-figs { visibility: hidden; } }
     .an-ghost-plot {
       position: relative;
       height: 11rem;
