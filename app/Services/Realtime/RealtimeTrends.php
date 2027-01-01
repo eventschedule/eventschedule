@@ -75,7 +75,7 @@ class RealtimeTrends
 
     public function cached(): array
     {
-        $use24 = (bool) auth()->user()?->use_24_hour_time;
+        $use24 = get_use_24_hour_time(null);
 
         // Under the blocked accounts it leaves out, so a block shows at once rather than in a minute.
         $blocked = md5(implode(',', (new BlockedAccounts)->userIds()));
@@ -96,7 +96,7 @@ class RealtimeTrends
         $previousStart = $back($start, $count);
         $previousEnd = $back($this->now, $count);
 
-        $use24 = (bool) auth()->user()?->use_24_hour_time;
+        $use24 = get_use_24_hour_time(null);
         $buckets = [];
         for ($i = 0, $at = $start; $i < $count; $i++, $at = $unit === 'hour' ? $at->addHour() : $at->addDay()) {
             $local = $at->setTimezone($this->zone);

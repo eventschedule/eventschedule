@@ -22,7 +22,7 @@
     $ptPageUrl = fn (int $page) => route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'participants'] + array_merge($ptQuery, ['page' => $page > 1 ? $page : null]));
     // Across the whole list, so the column does not come and go as the pages turn.
     $ptAnyFiles = $ptList['anyFiles'];
-    $ptTime = fn (\Carbon\Carbon $at) => $at->format($role->use_24_hour_time ? 'H:i' : 'g:i A');
+    $ptTime = fn (\Carbon\Carbon $at) => $at->format(get_use_24_hour_time($role) ? 'H:i' : 'g:i A');
     $ptDate = function (?\Carbon\Carbon $at) use ($ptZone) {
         if (! $at) {
             return null;

@@ -60,7 +60,7 @@ class RealtimeSoFar
 
     public function cached(): array
     {
-        $use24 = (bool) auth()->user()?->use_24_hour_time;
+        $use24 = get_use_24_hour_time(null);
         $blocked = md5(implode(',', (new BlockedAccounts)->userIds()));
 
         // By the minute: the card's clock and its cut move with it.
@@ -69,7 +69,7 @@ class RealtimeSoFar
 
     public function build(): array
     {
-        $use24 = (bool) auth()->user()?->use_24_hour_time;
+        $use24 = get_use_24_hour_time(null);
         $today = $this->now->startOfDay();
         // Today reads the four weeks before it; the longer periods as far back as the period
         // before them goes (8 weeks for 4 weeks, the start of last month), inside the 62 days

@@ -671,6 +671,7 @@ class HomeDashboard
                     'image' => $this->safe(fn () => $sale->event->getImageUrl(ImageUtils::VARIANT_WIDTH)) ?: null,
                     'url' => route('ticket.view', ['event_id' => UrlUtils::encodeId($sale->event_id), 'secret' => $sale->secret]),
                     'start' => $row['start'],
+                    'schedule' => $sale->event->creatorRole,
                     'place' => $venue?->ownName() ?: $sale->event->creatorRole?->name,
                     // Tickets, not add-ons; the whole group's where this is the row that bought it.
                     'quantity' => max(1, (int) ($sale->group_id && (int) $sale->group_id === (int) $sale->id
@@ -711,8 +712,8 @@ class HomeDashboard
         return [
             'when' => $day === $today ? 'today' : ($day === Carbon::now($zone)->addDay()->format('Y-m-d') ? 'tomorrow' : null),
             'date' => $start->translatedFormat('D, M j'),
-            'time' => $start->translatedFormat($this->timeFormat(null)),
-        ] + array_diff_key($row, ['start' => true]);
+            'time' => $start->translatedFormat($this->timeFormat($row['schedule'])),
+        ] + array_diff_key($row, ['start' => true, 'schedule' => true]);
     }
 
     private function timeFormat(?Role $role): string

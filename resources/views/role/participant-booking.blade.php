@@ -20,7 +20,7 @@
             $contacts = [['label' => '', 'name' => '', 'organisation' => '', 'email_address' => '', 'phone' => '', 'website' => '']];
         }
         $zone = $role->timezone ?: config('app.timezone');
-        $clock = $role->use_24_hour_time ? 'H:i' : 'g:i A';
+        $clock = get_use_24_hour_time($role) ? 'H:i' : 'g:i A';
 
         // Labels offered for a file or a link: the kind of schedule decides the first few.
         $fileLabels = $role->isVenue()

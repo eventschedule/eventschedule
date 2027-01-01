@@ -405,7 +405,7 @@
         $settingsLocalization = $settingsJoin([
             $languageKey ? __('messages.'.$languageKey) : null,
             $user->timezone ? str_replace('_', ' ', \Illuminate\Support\Str::afterLast($user->timezone, '/')) : null,
-            $user->use_24_hour_time ? __('messages.settings_24_hour') : __('messages.settings_12_hour'),
+            uses_24_hour_time($user, null) ? __('messages.settings_24_hour') : __('messages.settings_12_hour'),
         ]);
 
         // The line under each name: what is saved now, from what the page already knows. A warning

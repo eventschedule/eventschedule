@@ -211,7 +211,7 @@
 
                     <div>
                         <x-toggle name="use_24_hour_time" label="{{ __('messages.use_24_hour_time_format') }}"
-                            checked="{{ old('use_24_hour_time', $user->use_24_hour_time) }}" />
+                            checked="{{ old('use_24_hour_time', uses_24_hour_time($user, null)) }}" />
                     </div>
 
                 </div>

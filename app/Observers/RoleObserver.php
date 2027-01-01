@@ -402,6 +402,18 @@ class RoleObserver
         }
     }
 
+    /**
+     * A schedule nobody was asked about (a venue typed into the event form, a performer, a venue out
+     * of a calendar) starts on its time zone's own clock: the column's default is 12 hours, and its
+     * page read "8 PM" beside the "20:00" of the schedule that made it.
+     */
+    public function creating(Role $model): void
+    {
+        if ($model->getAttribute('use_24_hour_time') === null) {
+            $model->setAttribute('use_24_hour_time', uses_24_hour_time(null, $model));
+        }
+    }
+
     public function created(Role $model): void
     {
         foreach (array_keys($model->imageVariantSlots()) as $slot) {

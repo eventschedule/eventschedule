@@ -98,7 +98,7 @@
                     <td class="c-wrap"><bdi>{{ $entry->event?->name }}</bdi></td>
                     <td class="c-date">{{ $waitlistDay }}</td>
                     <td><span class="event-status {{ $waitlistTone }}">{{ __('messages.'.$waitlistWord) }}</span></td>
-                    <td class="c-date" data-label="{{ __('messages.created_at') }}">{{ $entry->created_at->translatedFormat('M j, Y g:ia') }}</td>
+                    <td class="c-date" data-label="{{ __('messages.created_at') }}">{{ $entry->created_at->translatedFormat(get_use_24_hour_time(null) ? 'M j, Y H:i' : 'M j, Y g:i A') }}</td>
                     <td class="c-actions">
                         <button type="button" data-id="{{ \App\Utils\UrlUtils::encodeId($entry->id) }}" class="event-link is-danger js-waitlist-remove">{{ __('messages.remove') }}</button>
                     </td>

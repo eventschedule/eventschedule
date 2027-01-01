@@ -28,7 +28,7 @@
             return __('messages.feedback_sends_in', ['count' => $hours]);
         }
 
-        return $when->translatedFormat('M j, g:i A');
+        return $when->translatedFormat(get_use_24_hour_time(null) ? 'M j, H:i' : 'M j, g:i A');
     };
 @endphp
 
@@ -174,7 +174,7 @@
                     <td class="c-main c-strong"><bdi>{{ $awaitingSale->name }}</bdi></td>
                     <td class="c-wrap"><bdi>{{ $awaitingSale->event->name ?? '' }}</bdi></td>
                     <td class="c-date">{{ $feedbackDay($awaitingSale->event_date) }}</td>
-                    <td class="c-date" data-label="{{ __('messages.feedback_sent') }}">{{ $awaitingSale->feedback_sent_at->translatedFormat('M j, Y g:i A') }}</td>
+                    <td class="c-date" data-label="{{ __('messages.feedback_sent') }}">{{ $awaitingSale->feedback_sent_at->translatedFormat(get_use_24_hour_time(null) ? 'M j, Y H:i' : 'M j, Y g:i A') }}</td>
                     <td class="c-actions">
                         <button type="button" class="event-link" data-resend-feedback="{{ \App\Utils\UrlUtils::encodeId($awaitingSale->id) }}">{{ __('messages.feedback_resend') }}</button>
                     </td>

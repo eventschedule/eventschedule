@@ -61,7 +61,7 @@ class ProfileUpdateRequest extends FormRequest
     public function toInput(): UpdateProfileInput
     {
         $validated = $this->validated();
-        $validated['use_24_hour_time'] = $this->input('use_24_hour_time') ? true : null;
+        $validated['use_24_hour_time'] = $this->clock();
         if ($this->has('ask_before_following')) {
             $validated['follow_consent_dismissed'] = ! $this->boolean('ask_before_following');
         }
@@ -76,5 +76,21 @@ class ProfileUpdateRequest extends FormRequest
             $this->hasFile('profile_image') ? $this->file('profile_image') : null,
             CurrentSetupGuide::visit($this),
         );
+    }
+
+    /**
+     * The clock as the account keeps it. The switch shows the time zone's own clock until the
+     * person chooses (uses_24_hour_time()), so one left as it was shown chooses nothing. Turned
+     * off it is "not chosen" again, unless the time zone would turn it straight back on.
+     */
+    private function clock(): ?bool
+    {
+        $on = $this->boolean('use_24_hour_time');
+
+        if ($on === uses_24_hour_time($this->user(), null)) {
+            return $this->user()->use_24_hour_time;
+        }
+
+        return $on ?: (detect_24_hour_time($this->validated('timezone'), null) ? false : null);
     }
 }

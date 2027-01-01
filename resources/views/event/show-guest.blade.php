@@ -156,7 +156,7 @@
         $allPhotoData->push([
           'src' => $photo->photo_url,
           'thumb' => $photo->photo_url,
-          'meta' => $photo->submitterName().' · '.$photo->created_at->format('M j, Y g:ia'),
+          'meta' => $photo->submitterName().' · '.$photo->created_at->format(get_use_24_hour_time($role) ? 'M j, Y H:i' : 'M j, Y g:i A'),
         ]);
       }
     }
@@ -168,7 +168,7 @@
       $allPhotoData->push([
         'src' => $photo->photo_url,
         'thumb' => $photo->photo_url,
-        'meta' => $photo->submitterName().' · '.$photo->created_at->format('M j, Y g:ia'),
+        'meta' => $photo->submitterName().' · '.$photo->created_at->format(get_use_24_hour_time($role) ? 'M j, Y H:i' : 'M j, Y g:i A'),
       ]);
     }
     @endphp

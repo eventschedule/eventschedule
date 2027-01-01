@@ -7,6 +7,7 @@ use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
@@ -71,7 +72,7 @@ class EventDeclined extends Mailable
                 'subject' => str_replace(':venue', $role->name, __('messages.request_declined_subject')),
                 // A queued send has no request, so the date is rendered in the language this
                 // message is being sent in, and in the recipient's own 12/24-hour preference.
-                'eventDate' => $event->localStartsAt(true, null, false, null, $locale, (bool) $this->recipient->use_24_hour_time),
+                'eventDate' => $event->localStartsAt(true, null, false, null, $locale, uses_24_hour_time($this->recipient, $event->creatorRole)),
                 'unsubscribeUrl' => $this->unsubscribeUrl(),
             ]
         );
@@ -80,7 +81,7 @@ class EventDeclined extends Mailable
     /**
      * Get the attachments for the message.
      *
-     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
+     * @return array<int, Attachment>
      */
     public function attachments(): array
     {

@@ -703,7 +703,7 @@ class AdminDashboard
             ->get()
             ->keyBy('id');
 
-        $use24 = (bool) auth()->user()?->use_24_hour_time;
+        $use24 = get_use_24_hour_time(null);
         $rows = [];
 
         foreach ($picked as $pick) {

@@ -73,7 +73,7 @@ final class NewSchedulePage
         $role->background_rotation = rand(0, 359);
         $role->timezone = $user->timezone;
         $role->language_code = $user->language_code;
-        $role->use_24_hour_time = $user->use_24_hour_time;
+        $role->use_24_hour_time = get_use_24_hour_time(null);
 
         if (config('app.is_testing')) {
             $role->plan_type = 'enterprise';

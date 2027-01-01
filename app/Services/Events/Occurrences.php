@@ -37,28 +37,15 @@ final class Occurrences
         }
 
         $subdomain = request()->subdomain;
-        $role = false;
-        $enable24 = false;
+        $role = null;
 
         if ($subdomain) {
             $role = $this->event->roles->first(function ($role) use ($subdomain) {
                 return $role->subdomain == $subdomain;
             });
-
-            if ($role) {
-                $enable24 = $role->use_24_hour_time;
-            }
         }
 
-        if ($user = auth()->user()) {
-            if ($user->use_24_hour_time !== null) {
-                $enable24 = $user->use_24_hour_time;
-            }
-        }
-
-        if ($use24 !== null) {
-            $enable24 = $use24;
-        }
+        $enable24 = $use24 ?? get_use_24_hour_time($role ?? $this->event->creatorRole);
 
         $language = $locale ?: ($role ? $role->language_code : null);
 
@@ -149,11 +136,7 @@ final class Occurrences
     {
         $tz = $this->event->scheduleTimezone();
         $role = $this->event->creatorRole;
-        $enable24 = (bool) ($role?->use_24_hour_time);
-
-        if (($user = auth()->user()) && $user->use_24_hour_time !== null) {
-            $enable24 = $user->use_24_hour_time;
-        }
+        $enable24 = get_use_24_hour_time($role);
 
         $local = $utcInstant->copy()->setTimezone($tz);
 
@@ -687,13 +670,7 @@ final class Occurrences
 
     public function use24HourTime()
     {
-        if ($user = auth()->user()) {
-            if ($user->use_24_hour_time !== null) {
-                return (bool) $user->use_24_hour_time;
-            }
-        }
-
-        return $this->event->creatorRole && $this->event->creatorRole->use_24_hour_time;
+        return get_use_24_hour_time($this->event->creatorRole);
     }
 
     public function getTimeFormat()

@@ -1461,20 +1461,27 @@ if (! function_exists('css_url')) {
 
 if (! function_exists('get_use_24_hour_time')) {
     /**
-     * Get the effective 24-hour time preference.
-     * If logged-in user has an explicit preference, use it;
-     * otherwise fall back to the role's setting.
+     * The clock a page is written in for whoever is looking at it: uses_24_hour_time() for the
+     * signed-in person.
      */
     function get_use_24_hour_time(?object $role): bool
     {
-        if (auth()->check()) {
-            $user = auth()->user();
-            if ($user->use_24_hour_time !== null) {
-                return (bool) $user->use_24_hour_time;
-            }
-        }
+        return uses_24_hour_time(auth()->user(), $role);
+    }
+}
 
-        return $role && $role->use_24_hour_time ? true : false;
+if (! function_exists('uses_24_hour_time')) {
+    /**
+     * The one rule for 24 or 12 hours: what the person chose, or else what the schedule says, or
+     * else what its time zone (the person's where there is no one schedule) is used to. Never a
+     * plain "12 hours because nobody said": a month of several schedules did that, and read
+     * "8 PM" above a list that read "20:00".
+     */
+    function uses_24_hour_time(?User $user, ?object $role): bool
+    {
+        return (bool) ($user?->use_24_hour_time
+            ?? $role?->use_24_hour_time
+            ?? detect_24_hour_time($role?->timezone ?: $user?->timezone, $role?->language_code ?: $user?->language_code));
     }
 }
 

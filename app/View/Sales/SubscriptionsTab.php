@@ -66,7 +66,7 @@ final class SubscriptionsTab
                 'usages' => $usages->map(fn ($u) => [
                     'event' => $eventNames[(int) ($u['event_id'] ?? 0)] ?? '—',
                     'date' => $u['date'] ?? '',
-                    'time' => isset($u['at']) ? Carbon::createFromTimestamp((int) $u['at'])->format('M j, g:i A') : '',
+                    'time' => isset($u['at']) ? Carbon::createFromTimestamp((int) $u['at'])->format(get_use_24_hour_time(null) ? 'M j, H:i' : 'M j, g:i A') : '',
                     'kind' => match ($u['kind'] ?? 'redemption') {
                         'booking' => 'booked',
                         'forfeited' => 'forfeited',
