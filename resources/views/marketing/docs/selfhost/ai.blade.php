@@ -43,11 +43,11 @@
         <h3 id="no-key" class="doc-subheading">What an install with no key looks like</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">AI features are entirely optional. With neither key configured, the AI buttons are hidden and three screens change:</p>
         <ul class="doc-list">
-            <li>The import screen still takes a link to a calendar, or to a page that publishes its events as data, since reading those involves no AI. Below it, the installation's admin sees a <strong class="text-gray-900 dark:text-white">Get API Key</strong> panel marked <em>Optional</em>.</li>
+            <li>The import screen still takes a link to a calendar, or to a page that publishes its events as data, since reading those involves no AI. Below it, the installation's admin sees a <strong class="text-gray-900 dark:text-white">Let AI read flyers and web pages</strong> panel marked <em>Optional</em>.</li>
             <li>The public import page reads only text and images, so on a schedule that accepts requests with <strong class="text-gray-900 dark:text-white">AI Import</strong> as its <strong class="text-gray-900 dark:text-white">Event submission form</strong> and <strong class="text-gray-900 dark:text-white">Require Account</strong> off, visitors are given the <strong class="text-gray-900 dark:text-white">Booking Form</strong>, which uses no AI, until a key is in place. The schedule form says so under AI Import.</li>
             <li>The submission form used when <strong class="text-gray-900 dark:text-white">Require Account</strong> is on keeps working. It only loses its <strong class="text-gray-900 dark:text-white">Auto-fill</strong> box.</li>
         </ul>
-        <p class="text-gray-600 dark:text-gray-300">The panel walks through <strong class="text-gray-900 dark:text-white">Get API Key</strong>, <strong class="text-gray-900 dark:text-white">Add to Environment</strong> and <strong class="text-gray-900 dark:text-white">Restart Application</strong>. An OpenAI key does as well as a Gemini one. Nothing else in the app is affected.</p>
+        <p class="text-gray-600 dark:text-gray-300">The panel walks through <strong class="text-gray-900 dark:text-white">Get a free key from Google AI Studio</strong>, <strong class="text-gray-900 dark:text-white">Add to environment</strong> and <strong class="text-gray-900 dark:text-white">Reload this page</strong> (on Docker, run <code class="doc-inline-code">docker compose up -d</code>). An OpenAI key does as well as a Gemini one. Nothing else in the app is affected.</p>
     </section>
 
     <!-- AI Features -->
@@ -331,7 +331,7 @@
 
         <div class="doc-fields doc-fields--grouped">
             <div class="doc-field">
-                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">"Setup Required: Gemini API Key" on the public import page, or "Get API Key" on the import screen</h3>
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-2">"Setup Required: Gemini API Key" on the public import page, or "Let AI read flyers and web pages" on the import screen</h3>
                 <ul class="doc-list text-sm">
                     <li>Either panel shows when neither key is readable, so check that <code class="doc-inline-code">GEMINI_API_KEY</code> or <code class="doc-inline-code">OPENAI_API_KEY</code> is set in <code class="doc-inline-code">.env</code></li>
                     <li>Run <code class="doc-inline-code">php artisan config:clear</code>, and <code class="doc-inline-code">php artisan config:cache</code> again if you cache your config</li>

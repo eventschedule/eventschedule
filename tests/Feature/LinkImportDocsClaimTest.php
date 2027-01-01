@@ -147,7 +147,7 @@ class LinkImportDocsClaimTest extends TestCase
             'import_box_placeholder', 'import_link_detected', 'import_read_link', 'import_read_text',
             'import_read_flyer', 'import_other_sources', 'import_from_eventbrite', 'import_read_whole_page',
             'import_row_incomplete', 'import_already_listed', 'import_start_over', 'import_all_day',
-            'eventbrite_select_all', 'add_image', 'get_api_key',
+            'eventbrite_select_all', 'add_image', 'ai_setup_title',
             'import_panel_undo', 'import_panel_embed', 'import_panel_view_schedule', 'import_panel_import_more',
             'import_panel_add_more',
             // Google Calendar as a source.
