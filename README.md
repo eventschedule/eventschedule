@@ -45,7 +45,7 @@ Event Schedule gives a venue, a performer or a community one place to publish a 
 
 - **Everything is unlocked.** Every paid-plan feature of the hosted version is switched on in a selfhosted install. No license keys, no plan tiers, and no platform fees on ticket sales.
 - **No telemetry.** No usage reporting and no license check. JS and CSS libraries and fonts are vendored in the repo instead of pulled from a CDN. See [what a fresh install connects to](#what-a-fresh-install-connects-to).
-- **Easy to deploy.** Install with Docker, Softaculous or by hand. A browser setup wizard tests the database connection, runs the migrations and writes the config. Updates are one click from the admin panel, migrations included.
+- **Easy to deploy.** Start the ready Docker image with one Compose file, or install with Softaculous or by hand. A browser setup wizard tests the database connection, runs the migrations and writes the config. Updates are one click from the admin panel, migrations included, or a pull of the new image.
 - **Bring your own everything.** SMTP, Stripe or PayPal, Google and Microsoft credentials, Gemini or OpenAI keys. Each one is an [environment variable](#configuration), and the feature stays completely out of the way until you set it.
 - **Or skip the server.** The same app runs at [eventschedule.com](https://eventschedule.com), with a free plan and nothing to maintain.
 
@@ -115,29 +115,31 @@ Event Schedule gives a venue, a performer or a community one place to publish a 
 | **Cost** | Free plan; paid plans add paid ticketing and advanced features ([pricing](https://eventschedule.com/pricing)) | Free, with every feature included |
 | **Ticket sales** | No platform fee | No platform fee |
 | **Infrastructure** | We run the servers | Your server, your data |
-| **Updates** | Automatic | One click in the admin panel |
+| **Updates** | Automatic | One click in the admin panel, or a new Docker image |
 | **Branding** | Removable on paid plans | A small Event Schedule credit on guest pages (see [License](#license)) |
 
 ## Installation
 
-You need PHP 8.2+, MySQL 5.7+ or MariaDB 10.3+, Apache or Nginx, HTTPS and a cron entry. The [Installation Guide](https://eventschedule.com/docs/selfhost/installation) covers every step in detail.
-
 ### Docker
 
+The quickest way: a ready image with the web server, PHP and the scheduler in it, built and tested from each release for Intel/AMD and ARM. You need Docker with the Compose plugin.
+
 ```bash
-git clone https://github.com/eventschedule/dockerfiles.git
-cd dockerfiles
-# Set DB_PASSWORD and APP_URL in .env, then:
-docker compose up --build -d
+mkdir eventschedule && cd eventschedule
+curl -fsSLO https://raw.githubusercontent.com/eventschedule/dockerfiles/main/image/docker-compose.yml
+echo "DB_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
 ```
 
-The app is then at http://localhost:8080. See the [dockerfiles repo](https://github.com/eventschedule/dockerfiles) for the details.
+Open http://localhost:8080/sign_up; the first account is the admin. For your own domain, add `APP_URL=https://events.example.com` to `.env` and put a reverse proxy in front. To update, run `docker compose pull && docker compose up -d`. The [Docker guide](https://eventschedule.com/docs/selfhost/docker) covers HTTPS, email, backups and building from the source.
 
 ### Softaculous
 
 [One-click install](https://www.softaculous.com/apps/calendars/Event_Schedule) on any host that offers Softaculous.
 
 ### Manual
+
+You need PHP 8.2+, MySQL 5.7+ or MariaDB 10.3+, Apache or Nginx, HTTPS and a cron entry. The [Installation Guide](https://eventschedule.com/docs/selfhost/installation) covers every step in detail.
 
 1. Create an empty MySQL database and a user for it.
 2. Download `eventschedule.zip` from the [latest release](https://github.com/eventschedule/eventschedule/releases/latest) and extract it. Dependencies and compiled assets are included, so the server needs neither Composer nor Node.
