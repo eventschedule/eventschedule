@@ -1,7 +1,7 @@
 {{--
     The sign-in pages in two halves (the 2026-12 redesign): the form on white, a blue panel beside
     it (partials/auth-split-panel), and no card. Included by layouts/auth for a page that has a top bar (log in, the
-    hosted sign-up, forgot password); a schedule's own mail pages and the selfhost install form
+    hosted sign-up, forgot password and the pages that ask for a password or a code); a schedule's own mail pages and the selfhost install form
     keep the card. Plain CSS after the app's stylesheet, so a tie goes to this file and no build
     has to know its classes. The panel says nothing, so below 60rem, where it could only stand
     under the form, it is not drawn at all.
@@ -27,18 +27,21 @@
     .auth-split-bar img { height: 2rem; width: auto; }
     html[dir="ltr"]:not(.dark) .auth-split-bar img { margin-inline-start: -.3125rem; }
     .auth-split-switch { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; color: var(--as-quiet); }
-    .auth-split-switch a { padding-block: .6875rem; font-weight: 600; white-space: nowrap; color: var(--brand-blue); border-radius: .25rem; }
+    .auth-split-switch :is(a, button) { padding-block: .6875rem; font-weight: 600; white-space: nowrap; color: var(--brand-blue); border-radius: .25rem; }
     .auth-split-switch .is-question { text-align: end; }
-    .auth-split-switch a:hover { text-decoration: underline; }
+    .auth-split-switch :is(a, button):hover { text-decoration: underline; }
     @media (max-width: 35rem) { .auth-split-switch .is-question { display: none; } }
 
     .auth-split-body { margin-block: auto; }
     .auth-split-title { font-size: clamp(2.25rem, 10vw, 3rem); font-weight: 800; line-height: 1.08; letter-spacing: -.028em; word-spacing: .04em; color: rgb(var(--ap-ink)); text-wrap: balance; overflow-wrap: break-word; }
+    {{-- A sentence, or one long word in some languages. --}}
+    .auth-split-title.is-long { font-size: clamp(1.75rem, 8vw, 2.25rem); }
     [dir="rtl"] .auth-split-title { letter-spacing: 0; }
     .auth-split-lead { margin-top: .75rem; font-size: 1.0625rem; line-height: 1.625rem; color: var(--as-quiet); text-wrap: pretty; }
 
     .auth-split-body label { font-size: .9375rem; }
     .auth-split-body :is(input[type="email"], input[type="text"]:not(.code-input), input[type="password"]) { height: 3.25rem; margin-top: .5rem; padding-inline: 1rem; border: 1px solid var(--as-line); border-radius: .625rem; background: var(--as-ground); box-shadow: none; font-size: 1rem; }
+    .auth-split-body input[readonly] { background: var(--as-hover); }
     .auth-split-body [data-password-toggle] { color: var(--as-quiet); }
     .auth-split-body :is(input[type="email"], input[type="text"]:not(.code-input), input[type="password"]):focus { border-color: var(--brand-blue); box-shadow: 0 0 0 3px var(--ap-focus-ring); outline: none; }
     .auth-split-body input[aria-invalid="true"]:not(:focus) { border-color: var(--as-bad); }

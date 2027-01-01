@@ -1,7 +1,8 @@
 <x-auth-layout>
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('messages.confirm_your_password') }}
-    </div>
+    <x-slot name="topBar">
+        <p class="auth-split-switch"><a href="{{ route('home') }}">{{ __('messages.dashboard') }}</a></p>
+    </x-slot>
+    <h1 class="auth-split-title is-long mb-8">{{ __('messages.confirm_password') }}</h1>
 
     <form method="POST" action="{{ route('password.confirm') }}">
         @csrf
@@ -17,10 +18,6 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="flex justify-end mt-4">
-            <x-primary-button>
-                {{ __('messages.confirm') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-split-go mt-6">{{ __('messages.confirm') }}</button>
     </form>
 </x-auth-layout>

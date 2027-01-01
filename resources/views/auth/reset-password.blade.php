@@ -8,10 +8,11 @@
     mail, which App\Mail\SetPassword owns.
 --}}
 <x-auth-layout>
-    <div class="text-center">
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('messages.reset_password_heading') }}
-        </h2>
+    <x-slot name="topBar">
+        <p class="auth-split-switch"><a href="{{ route('login') }}">{{ __('messages.log_in') }}</a></p>
+    </x-slot>
+    <div>
+        <h1 class="auth-split-title is-long">{{ __('messages.reset_password_heading') }}</h1>
         @php
             // Only when it really is an address. This GET validates no token and carries no
             // throttle (routes/auth.php), so ?email= is attacker-controlled - and naming it in
@@ -22,7 +23,7 @@
             $resetEmail = filter_var((string) $request->email, FILTER_VALIDATE_EMAIL) ?: null;
         @endphp
         {{-- bdi: an LTR address inside RTL prose reorders around punctuation in ar/he. --}}
-        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p class="auth-split-lead">
             @if ($resetEmail)
                 {!! __('messages.reset_password_body', [
                     'email' => '<bdi dir="ltr" class="font-medium text-gray-900 dark:text-gray-100">'.e($resetEmail).'</bdi>',
@@ -33,7 +34,7 @@
         </p>
     </div>
 
-    <form method="POST" action="{{ route('password.store') }}" class="mt-6">
+    <form method="POST" action="{{ route('password.store') }}" class="mt-8">
         @csrf
         <x-honeypot />
 
@@ -49,14 +50,14 @@
         <div>
             <x-input-label for="email" :value="__('messages.email')" />
             <x-text-input id="email" name="email" type="email" readonly
-                class="block mt-1 w-full bg-gray-50 dark:!bg-gray-800 text-gray-700 dark:text-gray-300"
+                class="block mt-1 w-full text-gray-700 dark:text-gray-300"
                 autocomplete="username" :value="old('email', $request->email)" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         {{-- autofocus here rather than on the email above: that field is already filled from the
              link, and on a phone focusing it opens the keyboard over the field they actually need. --}}
-        <div class="mt-4">
+        <div class="mt-6">
             <x-input-label for="password" :value="__('messages.password')" />
             <x-password-input id="password" class="block mt-1 w-full" name="password" required autofocus
                 minlength="8" autocomplete="new-password" aria-describedby="password_hint" />
@@ -66,10 +67,6 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-6">
-            <x-primary-button>
-                {{ __('messages.reset_password_button') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-split-go mt-6">{{ __('messages.reset_password_button') }}</button>
     </form>
 </x-auth-layout>

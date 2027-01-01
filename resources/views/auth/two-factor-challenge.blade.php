@@ -1,11 +1,10 @@
 <x-auth-layout>
+    <x-slot name="topBar">
+        <p class="auth-split-switch"><a href="{{ route('login') }}">{{ __('messages.log_in') }}</a></p>
+    </x-slot>
     <div id="totp-section">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-            {{ __('messages.two_factor_challenge') }}
-        </h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-            {{ __('messages.two_factor_challenge_description') }}
-        </p>
+        <h1 class="auth-split-title is-long">{{ __('messages.two_factor_challenge') }}</h1>
+        <p class="auth-split-lead mb-8">{{ __('messages.two_factor_challenge_description') }}</p>
 
         <form method="POST" action="{{ route('two-factor.challenge') }}">
             @csrf
@@ -17,24 +16,14 @@
                 <x-input-error :messages="$errors->get('code')" class="mt-2" />
             </div>
 
-            <div class="flex items-center justify-between mt-4">
-                <button type="button" id="show-recovery" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:underline">
-                    {{ __('messages.two_factor_use_recovery_code') }}
-                </button>
-                <x-primary-button>
-                    {{ __('messages.verify') }}
-                </x-primary-button>
-            </div>
+            <button type="submit" class="auth-split-go mt-6">{{ __('messages.verify') }}</button>
+            <p class="auth-split-switch mt-2"><button type="button" id="show-recovery">{{ __('messages.two_factor_use_recovery_code') }}</button></p>
         </form>
     </div>
 
     <div id="recovery-section" class="hidden">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
-            {{ __('messages.two_factor_recovery') }}
-        </h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-            {{ __('messages.two_factor_recovery_description') }}
-        </p>
+        <h1 class="auth-split-title is-long">{{ __('messages.two_factor_recovery') }}</h1>
+        <p class="auth-split-lead mb-8">{{ __('messages.two_factor_recovery_description') }}</p>
 
         <form method="POST" action="{{ route('two-factor.challenge') }}">
             @csrf
@@ -46,14 +35,8 @@
                 <x-input-error :messages="$errors->get('recovery_code')" class="mt-2" />
             </div>
 
-            <div class="flex items-center justify-between mt-4">
-                <button type="button" id="show-totp" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:underline">
-                    {{ __('messages.two_factor_use_authenticator') }}
-                </button>
-                <x-primary-button>
-                    {{ __('messages.verify') }}
-                </x-primary-button>
-            </div>
+            <button type="submit" class="auth-split-go mt-6">{{ __('messages.verify') }}</button>
+            <p class="auth-split-switch mt-2"><button type="button" id="show-totp">{{ __('messages.two_factor_use_authenticator') }}</button></p>
         </form>
     </div>
 

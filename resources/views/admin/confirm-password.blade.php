@@ -1,4 +1,11 @@
 <x-auth-layout>
+    <x-slot name="topBar">
+        <p class="auth-split-switch"><a href="{{ route('home') }}">{{ __('messages.dashboard') }}</a></p>
+    </x-slot>
+    <h1 class="auth-split-title is-long">{{ __('messages.confirm_password') }}</h1>
+
+    <p class="auth-split-lead mb-8">{{ __('messages.admin_confirm_password') }}</p>
+
     @if (session('warning'))
         <div class="mb-4 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg">
             <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
@@ -18,10 +25,6 @@
         </p>
     @endif
 
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('messages.admin_confirm_password') }}
-    </div>
-
     <form method="POST" action="{{ route('admin.password.confirm') }}">
         @csrf
 
@@ -36,10 +39,6 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="flex justify-end mt-4">
-            <x-primary-button>
-                {{ __('messages.confirm') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-split-go mt-6">{{ __('messages.confirm') }}</button>
     </form>
 </x-auth-layout>
