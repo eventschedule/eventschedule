@@ -1006,10 +1006,13 @@ class PaymentDoorsCharacterizationTest extends TestCase
         $this->clean();
         $this->assertSeen($this->landing($landed + ['to' => $this->ticketPage(embed: true)]), $this->seen($this->get($this->stripeUrl('success', ['session_id' => 'cs_1', 'direct' => '1', 'embed' => 'true']))));
 
-        // A session of another sale's: the event's page, with no secret in the address.
+        // A session of another sale's: the event's page, with no secret in the address, and the word
+        // that a payment is being confirmed.
         $this->clean();
         $this->stripe[0]['metadata']['sale_id'] = 'someone-else';
-        $this->assertSeen(self::REDIRECT + $landed + ['to' => $this->sale->getEventUrl(), 'sold' => 2], $this->seen($this->get($this->stripeUrl('success', ['session_id' => 'cs_1', 'direct' => '1']))));
+        $this->assertSeen(self::REDIRECT + $landed + [
+            'to' => $this->sale->getEventUrl(), 'sold' => 2, 'flash' => ['payment_confirming' => [EventModel::class, $this->sale->event_id]],
+        ], $this->seen($this->get($this->stripeUrl('success', ['session_id' => 'cs_1', 'direct' => '1']))));
     }
 
     public function test_backing_out_of_the_card_checkout_releases_the_sale(): void

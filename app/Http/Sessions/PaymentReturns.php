@@ -3,6 +3,7 @@
 namespace App\Http\Sessions;
 
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Utils\UrlUtils;
 
@@ -40,6 +41,29 @@ final class PaymentReturns
             'event_id' => UrlUtils::encodeId($sale->event_id),
             'charge_unknown' => $chargeUnknown,
         ]);
+    }
+
+    /**
+     * Session key of the one-shot "your payment is being confirmed" signal.
+     */
+    public const CONFIRMING_FLASH = 'payment_confirming';
+
+    /**
+     * The buyer is back from Stripe and Stripe could not vouch for it, so they are sent to the event
+     * (or to the schedule's gift cards) with no ticket. Without a word there, they paid and landed
+     * on a page that asks them to buy.
+     *
+     * Said of the PAGE and never of the sale: the address is a GET anybody can open with a number
+     * they guessed (GHSA-fc2p-5626-5rf4), so nothing here may differ by what became of the sale.
+     */
+    public static function flashConfirming(Event|Role|null $page): void
+    {
+        session()->flash(self::CONFIRMING_FLASH, $page ? [$page::class, $page->id] : null);
+    }
+
+    public static function isConfirming(Event|Role $page): bool
+    {
+        return session(self::CONFIRMING_FLASH) === [$page::class, $page->id];
     }
 
     /**

@@ -280,8 +280,8 @@
   @includeWhen($pageDesign->slot('event-styles'), $pageDesign->slot('event-styles'))
   <div class="gk-stage gk-event-page{{ $pageDesign->stageClass() }} {{ $embedEvent ? 'pb-6' : 'pb-20 sm:pb-8' }}" @if ($embedEvent) data-embed-root @endif>
 
-    {{-- Two columns on a laptop; on a phone their children are dealt into one, in the order the
-         kit's .gk-o rules give (partials/guest-kit-styles says why). --}}
+    @include('event.partials.payment-confirming', ['page' => $event])
+    {{-- Two columns on a laptop, one on a phone (the .gk-o rules of partials/guest-kit-styles). --}}
     <div class="gk-event">
     {{-- The way back, across the top of both columns (inside the grid, so a page with one
          column lines it up with that column). --}}

@@ -34,6 +34,8 @@
             <p class="gk-subtitle">{{ __('messages.gift_card_purchase_subtitle', ['schedule' => $role->name]) }}</p>
         </header>
 
+        @include('event.partials.payment-confirming', ['page' => $role])
+
         @if (session('error'))
         <div class="gk-note gk-note-bad gk-gf-gap">
             {{ session('error') }}

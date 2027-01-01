@@ -10,6 +10,7 @@ use App\Actions\GiftCards\SettleGiftCard;
 use App\Actions\GiftCards\SettleGiftCardInput;
 use App\Exceptions\BusinessException;
 use App\Http\Requests\GiftCardPurchaseRequest;
+use App\Http\Sessions\PaymentReturns;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Role;
@@ -124,6 +125,8 @@ class GiftCardController extends Controller
         if ($verified) {
             return redirect($giftCard->getViewUrl());
         }
+
+        PaymentReturns::flashConfirming($giftCard->role);
 
         // The card's own schedule, not the $subdomain route parameter, which nothing validates.
         return redirect($giftCard->role

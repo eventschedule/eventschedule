@@ -179,13 +179,13 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         // The four sale-return routes below look a sale up by its encoded id, which is not secret
         // (and a legacy id is enumerable), so each is throttled. Prefixed: an unprefixed throttle
         // shares one per-IP bucket with every other guest route. GHSA-fc2p-5626-5rf4.
-        Route::get('/checkout/success/{sale_id}/{date}', [TicketCheckoutController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
+        Route::get('/checkout/success/{sale_id}/{date}', [TicketCheckoutController::class, 'success'])->name('checkout.success')->middleware(['throttle:100,1,checkout_return', 'page_language']);
         Route::get('/checkout/cancel/{sale_id}/{date}', [TicketCheckoutController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
         Route::get('/payment/success/{sale_id}', [TicketCheckoutController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
         Route::get('/payment/cancel/{sale_id}', [TicketCheckoutController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
         Route::get('/gift-cards', [GiftCardController::class, 'showPurchase'])->name('gift_card.purchase');
         Route::post('/gift-cards', [GiftCardController::class, 'purchase'])->name('gift_card.purchase.store')->middleware('throttle:10,1');
-        Route::get('/gift-cards/success/{gift_card_id}', [GiftCardController::class, 'success'])->name('gift_card.success')->middleware('throttle:100,1');
+        Route::get('/gift-cards/success/{gift_card_id}', [GiftCardController::class, 'success'])->name('gift_card.success')->middleware(['throttle:100,1', 'page_language']);
         Route::get('/gift-cards/cancel/{gift_card_id}', [GiftCardController::class, 'cancel'])->name('gift_card.cancel')->middleware('throttle:100,1');
         Route::get('/gift-cards/payment/success/{gift_card_id}', [GiftCardController::class, 'paymentUrlSuccess'])->name('gift_card.payment_url.success')->middleware('throttle:100,1');
         Route::get('/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');

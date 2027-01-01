@@ -425,11 +425,11 @@ class TicketCheckoutController extends Controller
         // secret (and a legacy id is enumerable). So hand it back only once the Stripe session is
         // shown to belong to this sale - the same rule as AppointmentController::checkoutSuccess().
         // An unverified hit goes back to the event page, on the sale's own schedule rather than the
-        // $subdomain route parameter, which nothing validates; a real buyer still gets the ticket
-        // link by email, and the webhook settles the sale either way. GHSA-fc2p-5626-5rf4.
+        // $subdomain route parameter, told only that it is being confirmed. GHSA-fc2p-5626-5rf4.
         if ($verified) {
             return PaymentDoor::show(NextPage::landing($sale, $event, request()->boolean('embed')));
         }
+        PaymentReturns::flashConfirming($event);
 
         return redirect($event ? $sale->getEventUrl() : '/');
     }

@@ -244,4 +244,55 @@ class CheckoutSuccessSecretTest extends TestCase
             ->assertRedirect($card->getViewUrl());
         $this->assertSame('pi_test_1', $card->fresh()->transaction_reference);
     }
+
+    /**
+     * A buyer whose return Stripe could not vouch for (a slow answer is enough) landed on a page that
+     * asked them to buy, with no word on their payment. What is said is the same for every sale: the
+     * number in this address can be guessed, so the answer may not tell what became of it.
+     */
+    public function test_an_unverified_return_says_the_payment_is_being_confirmed_and_nothing_of_the_sale(): void
+    {
+        [$role, $sale] = $this->unpaidSale();
+        $note = function () use ($role, $sale): string {
+            $html = $this->flushSession()->followingRedirects()->get($this->ticketSuccessUrl($role, $sale, 'x'))->assertOk()->getContent();
+            $this->assertStringNotContainsString($sale->secret, $html);
+            $this->assertStringNotContainsString($sale->email, $html);
+            $this->assertSame(1, preg_match_all('/<p data-payment-confirming[^>]*>([^<]*)<\/p>/', $html, $found));
+            // Once: a reload, or the page opened later, says nothing.
+            $this->assertStringNotContainsString('data-payment-confirming', $this->get($sale->getEventUrl())->getContent());
+
+            return $found[1][0];
+        };
+
+        $this->stripeRejectsTheSession();
+        $this->assertSame('Your payment is being confirmed. Your ticket will come by email.', $note());
+
+        $this->sessionFor(['sale_id' => UrlUtils::encodeId($sale->id + 1000)]);
+        foreach (['unpaid', 'paid', 'cancelled', 'refunded', 'expired'] as $status) {
+            $sale->forceFill(['status' => $status])->save();
+            $this->assertSame('Your payment is being confirmed. Your ticket will come by email.', $note(), $status);
+        }
+
+        // An install that sends no mail promises none.
+        config(['app.hosted' => false, 'mail.default' => 'log']);
+        $this->assertSame(__('messages.no_mail_payment_confirming_ticket'), $note());
+    }
+
+    public function test_an_unverified_gift_card_return_says_the_same_on_the_gift_card_page(): void
+    {
+        $card = $this->giftCard();
+        $card->role->forceFill([
+            'gift_cards_enabled' => true, 'gift_card_amounts' => [25, 50], 'gift_card_payment_method' => 'cash', 'language_code' => 'he',
+            'email_settings' => ['host' => 'smtp.test.dev', 'port' => 587, 'username' => 'mailer', 'password' => 'secret', 'from_address' => 'events@schedule.dev'],
+        ])->save();
+        $this->stripeRejectsTheSession();
+
+        foreach (['unpaid', 'active'] as $status) {
+            $card->forceFill(['status' => $status])->save();
+            $html = $this->flushSession()->followingRedirects()->get($this->giftCardSuccessUrl($card, 'x'))->assertOk()->getContent();
+            $this->assertStringContainsString(e(__('messages.payment_confirming_card', locale: 'he')).'</p>', $html);
+            $this->assertStringNotContainsString($card->secret, $html);
+            $this->assertStringNotContainsString($card->code, $html);
+        }
+    }
 }
