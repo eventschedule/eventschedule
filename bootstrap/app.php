@@ -202,6 +202,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         Integration::handles($exceptions);
 
+        // The setup wizard's: a refused form is written to the session to be filled in again.
+        $exceptions->dontFlash(['database_password']);
+
         // The embedded signup form runs inside an iframe on the schedule's own website, where the
         // platform's full-page 429 would replace the form with our error screen. Render the form
         // again with the message inline instead; still a 429, so nothing downstream mistakes it

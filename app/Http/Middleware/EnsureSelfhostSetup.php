@@ -18,8 +18,15 @@ class EnsureSelfhostSetup
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (selfhost_needs_setup() && ! $request->is('sign_up', 'sign_up/*', 'test_database')) {
-            return redirect()->route('sign_up');
+        if (selfhost_needs_setup()) {
+            if (! $request->is('sign_up', 'sign_up/*', 'test_database')) {
+                return redirect()->route('sign_up');
+            }
+
+            // The wizard posts with the page's language in the address, and reads the answers out on it.
+            if (is_valid_language_code($request->query('lang'))) {
+                app()->setLocale($request->query('lang'));
+            }
         }
 
         return $next($request);

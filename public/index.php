@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\FolderInstall;
+use App\Support\SetupPaths;
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
@@ -121,6 +122,24 @@ if (class_exists(FolderInstall::class)) {
     try {
         $_SERVER = FolderInstall::fix($_SERVER, dirname(__DIR__));
     } catch (Throwable) {
+    }
+}
+
+// A new install whose folders are closed to the web server cannot start Laravel, which answered with a
+// blank error 500: say which ones instead (App\Support\SetupPaths). Guarded as above.
+if (! $isHosted && class_exists(SetupPaths::class)) {
+    try {
+        $closedPaths = SetupPaths::page(dirname(__DIR__), is_string($_GET['lang'] ?? null) ? $_GET['lang'] : 'en');
+    } catch (Throwable) {
+        $closedPaths = null;
+    }
+
+    if ($closedPaths !== null) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo $closedPaths;
+        exit;
     }
 }
 

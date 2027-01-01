@@ -86,7 +86,8 @@ class PolicyLinkTest extends TestCase
     public function test_every_consent_surface_uses_the_helper(): void
     {
         $surfaces = [
-            'auth/register.blade.php',
+            'auth/register-selfhost.blade.php',
+            'partials/auth-terms-line.blade.php',
             'event/tickets.blade.php',
             'event/rsvp.blade.php',
             'event/booking-request.blade.php',

@@ -182,7 +182,7 @@ return [
     '/search' => '2026-12-26',
     '/seating-chart-maker' => '2026-12-26',
     '/self-hosting-terms-of-service' => '2027-01-01',
-    '/selfhost' => '2026-12-26',
+    '/selfhost' => '2027-01-01',
     '/songkick-alternative' => '2026-12-26',
     '/splash-alternative' => '2026-12-26',
     '/squarespace-replacement' => '2026-12-26',

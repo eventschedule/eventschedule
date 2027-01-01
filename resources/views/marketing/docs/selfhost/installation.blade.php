@@ -111,7 +111,6 @@
             <li>XML</li>
             <li>cURL</li>
             <li>GD</li>
-            <li>MySQLi - used by the <span class="font-semibold text-gray-900 dark:text-white">Test</span> button in the setup wizard, which checks your credentials before migrations run</li>
             <li>Zip - used by backup export and import, and by <code class="doc-inline-code">php artisan app:update</code></li>
         </ul>
 
@@ -156,7 +155,7 @@
 
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">Security Note</div>
-            <p>Replace <code class="doc-inline-code">change_me</code> with a strong, unique password. Never use default or weak passwords in production. The setup wizard also requires a password, so a user with a blank password will not be accepted.</p>
+            <p>Replace <code class="doc-inline-code">change_me</code> with a strong, unique password. Never use default or weak passwords in production. The setup wizard asks for that password, so a user with a blank password will not be accepted.</p>
         </div>
     </section>
 
@@ -248,22 +247,23 @@
 <span class="code-keyword">sudo chown</span> www-data:www-data .env</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Use the same user as in step 3. The app writes its <code class="doc-inline-code">APP_KEY</code> to this file on the first request, and the wizard saves your database settings to it. If the web-server user cannot write to it, the wizard shows a warning at the top of the form and stops before touching the database, so you are never left half configured.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Use the same user as in step 3. The app writes its <code class="doc-inline-code">APP_KEY</code> to this file on the first request, and the wizard saves your database settings to it. If the web-server user cannot write to this file, or to a folder from step 3, the page says which one instead of starting, so you are never left half configured.</p>
 
         <div class="doc-callout doc-callout-tip">
             <div class="doc-callout-title">Leave APP_URL blank</div>
             <p>Do not set <code class="doc-inline-code">APP_URL</code> in <code class="doc-inline-code">.env</code> yourself. The setup wizard appears while it is blank (or if the database has no tables), and it writes the correct value for you once setup succeeds. You also do not need to fill in the database credentials by hand; just create the empty database from step 1 and enter its details in the wizard, which creates all the tables.</p>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Now access your application at <code class="doc-inline-code">https://your-domain.com</code> in your browser. Because <code class="doc-inline-code">APP_URL</code> is still blank, every request is redirected to the setup wizard, which is the sign-up page. Work through it in order:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Now access your application at <code class="doc-inline-code">https://your-domain.com</code> in your browser. Because <code class="doc-inline-code">APP_URL</code> is still blank, every request is redirected to the setup wizard, which has two steps:</p>
 
         <ol class="doc-list doc-list-numbered mb-6">
-            <li><span class="font-semibold text-gray-900 dark:text-white">Enter the database connection:</span> MySQL Host, Port, Database, Username and Password. The first four are pre-filled from the <code class="doc-inline-code">DB_*</code> values in your <code class="doc-inline-code">.env</code>. All five are required, so a MySQL user with a blank password is not accepted.</li>
-            <li><span class="font-semibold text-gray-900 dark:text-white">Press Test.</span> The account fields below stay hidden until the connection succeeds, so this is not an optional check. If the database already contains an Event Schedule installation, Test says so and keeps the form disabled, which is what stops you overwriting an existing site.</li>
-            <li><span class="font-semibold text-gray-900 dark:text-white">Create the admin account:</span> Email, Full Name and a password of at least 8 characters. This first account becomes the instance admin.</li>
-            <li><span class="font-semibold text-gray-900 dark:text-white">Accept the selfhosting terms,</span> and optionally tick <span class="font-semibold text-gray-900 dark:text-white">Report errors to the developers to help us improve the app (optional)</span>, which sets <code class="doc-inline-code">REPORT_ERRORS=true</code> so crashes are sent to the developers.</li>
-            <li><span class="font-semibold text-gray-900 dark:text-white">Press Sign Up.</span> The wizard runs the migrations first, and only writes to <code class="doc-inline-code">.env</code> once they succeed, so a bad database never leaves you with a half-configured install. It then sets <code class="doc-inline-code">APP_URL</code> to the address you loaded the wizard on, sets <code class="doc-inline-code">APP_ENV=production</code>, saves the <code class="doc-inline-code">DB_*</code> values, and creates the <code class="doc-inline-code">public/storage</code> symlink.</li>
+            <li><span class="font-semibold text-gray-900 dark:text-white">Connect your database.</span> Enter the database name, user and password you made in step 1. They are filled in from the <code class="doc-inline-code">DB_*</code> values in your <code class="doc-inline-code">.env</code> where it has any, and the password is required. The server and the port are behind <span class="font-semibold text-gray-900 dark:text-white">The database is on another server</span>: most hosts use the ones that are already there. Press <span class="font-semibold text-gray-900 dark:text-white">Continue</span>. If something is wrong, the page says which value it is, and nothing you typed is lost. A database that already holds another app's tables, or another Event Schedule, is pointed out here, before anything is written to it.</li>
+            <li><span class="font-semibold text-gray-900 dark:text-white">Create your account.</span> Enter your name, your email and a password of at least 8 characters, and accept the selfhosting terms. This first account runs the whole site. You can also tick <span class="font-semibold text-gray-900 dark:text-white">Report errors to the developers to help us improve the app (optional)</span>, which sets <code class="doc-inline-code">REPORT_ERRORS=true</code> so crashes are sent to the developers. Press <span class="font-semibold text-gray-900 dark:text-white">Create my site</span>.</li>
         </ol>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-6">The wizard then makes the database tables, which takes a minute or two, and only writes to <code class="doc-inline-code">.env</code> once that has worked, so a bad database never leaves you with a half-configured install. If it is cut off, press the button again and it carries on where it stopped. It sets <code class="doc-inline-code">APP_URL</code> to the address you loaded the wizard on and <code class="doc-inline-code">APP_ENV=production</code>, saves the <code class="doc-inline-code">DB_*</code> values, and creates the <code class="doc-inline-code">public/storage</code> symlink.</p>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-6">An install whose database and address are already set, such as the Docker image, has no first step: it opens on the account.</p>
 
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">The wizard does not configure email</div>
@@ -645,7 +645,7 @@ MAPS_API_KEY=your-browser-key</code></pre>
         </h2>
 
         <h3 class="doc-subheading">"Permission denied" writing storage/logs/laravel.log</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The web-server user cannot write to <code class="doc-inline-code">storage</code> (and often <code class="doc-inline-code">.env</code>). Re-run the ownership and permission commands from the <a href="#permissions" class="doc-link">file permissions</a> step, making sure to use the user your web server actually runs as. On Alpine-based Docker images that is the numeric UID <code class="doc-inline-code">82</code>, not <code class="doc-inline-code">www-data</code>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The web-server user cannot write to <code class="doc-inline-code">storage</code> (and often <code class="doc-inline-code">.env</code>). On an install that is not set up yet, the page lists the files and folders it cannot write to. Re-run the ownership and permission commands from the <a href="#permissions" class="doc-link">file permissions</a> step, making sure to use the user your web server actually runs as. On Alpine-based Docker images that is the numeric UID <code class="doc-inline-code">82</code>, not <code class="doc-inline-code">www-data</code>.</p>
 
         <h3 class="doc-subheading">A 500 error, or you can't get back to the setup wizard</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">This usually means the database has no tables yet (migrations did not run). The setup wizard reappears automatically whenever the database is empty, so fix the underlying cause (database privileges or the file permissions above) and reload the page to run setup again.</p>
@@ -655,8 +655,8 @@ MAPS_API_KEY=your-browser-key</code></pre>
             <p>If the wizard still does not appear, open <code class="doc-inline-code">.env</code>, clear the <code class="doc-inline-code">APP_URL</code> value so it is blank, and reload. The wizard will run again and rewrite <code class="doc-inline-code">APP_URL</code> once setup succeeds.</p>
         </div>
 
-        <h3 id="troubleshooting-page-expired" class="doc-subheading">Sign Up answers "Page Expired" (419)</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The site is on plain HTTP. <code class="doc-inline-code">.env.example</code> ships <code class="doc-inline-code">SESSION_SECURE_COOKIE=true</code>, so the browser never stores the session cookie over HTTP and every form fails its security check. <strong class="text-gray-900 dark:text-white">Test</strong> still works, which makes it look as if only Sign Up is broken. Browsers treat <code class="doc-inline-code">http://localhost</code> as secure, so you see this on a LAN address or a hostname, not on localhost. Install a certificate, or for a test install only set <code class="doc-inline-code">SESSION_SECURE_COOKIE=false</code> (see <a href="#environment" class="doc-link">HTTPS and Session Cookies</a>).</p>
+        <h3 id="troubleshooting-page-expired" class="doc-subheading">The setup page says it has expired (419)</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The site is on plain HTTP. <code class="doc-inline-code">.env.example</code> ships <code class="doc-inline-code">SESSION_SECURE_COOKIE=true</code>, so the browser never stores the session cookie over HTTP and every form fails its security check. The first step of the setup wizard still works, which makes it look as if only <strong class="text-gray-900 dark:text-white">Create my site</strong> is broken. Browsers treat <code class="doc-inline-code">http://localhost</code> as secure, so you see this on a LAN address or a hostname, not on localhost. Install a certificate, or for a test install only set <code class="doc-inline-code">SESSION_SECURE_COOKIE=false</code> (see <a href="#environment" class="doc-link">HTTPS and Session Cookies</a>).</p>
 
         <h3 class="doc-subheading">No email is ever delivered</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Start with <code class="doc-inline-code">MAIL_MAILER</code>, which ships as <code class="doc-inline-code">log</code>. That writes the whole message into <code class="doc-inline-code">storage/logs/laravel.log</code> instead of sending it, so finding your "missing" emails in that file confirms the diagnosis. Set your real mail credentials as described in <a href="{{ route('marketing.docs.selfhost.email') }}" class="doc-link">Email Setup</a>.</p>

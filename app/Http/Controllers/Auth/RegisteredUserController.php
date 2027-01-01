@@ -25,6 +25,7 @@ use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
 use App\View\Accounts\KeptPage;
+use App\View\Accounts\SelfhostSignup;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -120,9 +121,15 @@ class RegisteredUserController extends Controller
             MarketingDailyStat::record('signup_views');
         }
 
-        return view('auth.register', [
-            'smsPhone' => $smsPhone, 'keptPage' => $this->keptPage(),
-        ]);
+        return $this->signupPage($smsPhone);
+    }
+
+    /** Hosted signs up in two steps with a code; a selfhost install sets itself up, or adds an account. */
+    private function signupPage(?string $smsPhone): View
+    {
+        return config('app.hosted')
+            ? view('auth.register', ['smsPhone' => $smsPhone, 'keptPage' => $this->keptPage()])
+            : view('auth.register-selfhost', ['smsPhone' => $smsPhone, 'page' => new SelfhostSignup]);
     }
 
     /**
@@ -462,8 +469,8 @@ class RegisteredUserController extends Controller
             ]);
         }
 
-        if (selfhost_needs_setup() && $refused = $this->setUpInstall($request)) {
-            return $refused;
+        if (selfhost_needs_setup()) {
+            $this->setUpInstall($request);
         }
 
         if (! public_registration_enabled() && ! config('app.is_testing') && User::count() > 0) {
@@ -507,9 +514,9 @@ class RegisteredUserController extends Controller
     /**
      * The setup wizard's half of a fresh install's first sign-up: the database, then the .env that names it.
      *
-     * @return RedirectResponse|null back to the form, saying why; null when the install is configured
+     * @throws ValidationException back to the form, saying why
      */
-    private function setUpInstall(Request $request): ?RedirectResponse
+    private function setUpInstall(Request $request): void
     {
         $request->validate(self::SETUP_DATABASE_RULES);
 
@@ -521,7 +528,7 @@ class RegisteredUserController extends Controller
 
         // Fail fast if we cannot persist configuration, before running migrations.
         if (! is_writable($envPath)) {
-            return back()->withErrors(['database_host' => __('messages.env_not_writable')])->withInput();
+            throw ValidationException::withMessages(['database_host' => __('messages.env_not_writable')]);
         }
 
         // Apply the posted credentials to the live connection and run migrations
@@ -539,7 +546,7 @@ class RegisteredUserController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->withErrors(['database_host' => __('messages.setup_migration_failed')])->withInput();
+            throw ValidationException::withMessages(['database_host' => __('messages.setup_migration_failed')]);
         }
 
         // Migrations succeeded: now it is safe to persist the configuration to .env.
@@ -548,7 +555,7 @@ class RegisteredUserController extends Controller
         try {
             $this->writeSetupEnv($request, $envPath, $url);
         } catch (\Exception $e) {
-            return back()->withErrors(['database_host' => __('messages.env_not_writable')])->withInput();
+            throw ValidationException::withMessages(['database_host' => __('messages.env_not_writable')]);
         }
 
         // Non-critical for first boot: a failed symlink must not block setup.
@@ -558,8 +565,6 @@ class RegisteredUserController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-
-        return null;
     }
 
     /** @throws \Exception when it cannot be written */

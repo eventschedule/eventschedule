@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Install\DatabaseProbe;
 use Illuminate\Http\Request;
 use PDO;
 
@@ -38,31 +39,13 @@ class SetupController extends Controller
             return response()->json(['success' => false, 'error' => __('messages.setup_php_extension_missing', ['extension' => 'pdo_mysql'])]);
         }
 
-        $host = (string) $request->input('host');
-
-        try {
-            $connection = new PDO(
-                sprintf('mysql:host=%s;port=%d;dbname=%s', $host, (int) $request->input('port'), $request->input('database')),
-                (string) $request->input('username'),
-                (string) $request->input('password'),
-                [PDO::ATTR_TIMEOUT => 10, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
-            );
-        } catch (\Throwable $e) {
-            // Don't expose detailed MySQL errors - they can reveal server information
-            \Log::warning('Database connection test failed', ['host' => $host, 'error' => $e->getMessage()]);
-
-            return response()->json(['success' => false, 'error' => __('messages.setup_database_unreachable')]);
-        }
-
-        try {
-            if ((int) $connection->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
-                return response()->json(['success' => true, 'has_existing_user' => true]);
-            }
-        } catch (\PDOException $e) {
-            // Table doesn't exist - that's fine, it's a fresh database
-        }
-
-        return response()->json(['success' => true]);
+        return response()->json((new DatabaseProbe)->try(
+            (string) $request->string('host'),
+            (int) $request->input('port'),
+            (string) $request->string('database'),
+            (string) $request->string('username'),
+            (string) $request->string('password'),
+        ));
     }
 
     /** @return list<string> */

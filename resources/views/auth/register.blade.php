@@ -1,3 +1,4 @@
+{{-- The hosted sign-up. A selfhost install's, the setup wizard among them, is auth/register-selfhost. --}}
 <x-auth-layout>
 
     <x-slot name="head">
@@ -26,18 +27,8 @@
             document.cookie = "browser_timezone=" + timezone + ";path=/;max-age=3600;SameSite=Lax";
             document.cookie = "browser_language=" + document.getElementById('language_code').value + ";path=/;max-age=3600;SameSite=Lax";
 
-            @if (selfhost_needs_setup())
-                // Disable register button initially
-                document.querySelector('button[type="submit"]').disabled = true;
-
-                @if (!is_writable(base_path('.env')))
-                    var testBtn = document.getElementById('test-connection-btn');
-                    if (testBtn) testBtn.disabled = true;
-                @endif
-            @endif
         });
 
-        @if (config('app.hosted'))
         var lockedEmail = null;
 
         /**
@@ -179,7 +170,6 @@
             // blank <bdi> where the address should be.
             var panel = document.getElementById('code-sent-panel');
             if (panel && email) panel.style.display = 'block';
-
 
             // Name the step, in the page and in the tab strip. This flow REQUIRES leaving the tab
             // to read a mail, and every auth page shipped the same literal <title>Event Schedule</title>,
@@ -384,8 +374,8 @@
          * sendVerificationCode() posts to an endpoint that sends the mail SYNCHRONOUSLY
          * (notifyNow, because the visitor is waiting for the code) and config/mail.php sets no
          * SMTP timeout, so this can block for seconds. It used to grey the button and change its
-         * text, with no spinner and nothing announced - while the selfhost database test further
-         * down this same file has had one all along.
+         * text, with no spinner and nothing announced - while the selfhost database test has
+         * had one all along.
          */
         function setSendButtonBusy(btn, label) {
             if (!btn) return;
@@ -1454,171 +1444,6 @@
                 }
             });
         }
-        @endif
-
-        @if (! config('app.hosted'))
-
-            document.addEventListener('DOMContentLoaded', function() {
-                var testConnectionBtn = document.getElementById('test-connection-btn');
-                if (testConnectionBtn) {
-                    testConnectionBtn.addEventListener('click', function() {
-                        testConnection();
-                    });
-                }
-            });
-
-            function testConnection() {
-                var host = document.getElementById('database_host').value;
-                var port = document.getElementById('database_port').value;
-                var database = document.getElementById('database_name').value;
-                var username = document.getElementById('database_username').value;
-                var password = document.getElementById('database_password').value;
-                var stopped = 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z';
-
-                // Show loading state
-                document.getElementById('test-result').innerHTML = '<span class="text-gray-500 dark:text-gray-400"><svg class="inline-block w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> {{ __('messages.testing') }}...</span>';
-
-                fetch('{{ route('app.test_database') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify({
-                        host: host,
-                        port: port, 
-                        database: database,
-                        username: username,
-                        password: password
-                    })
-                })
-                .then(response => {
-                    if (!response.ok) throw new Error('Request failed');
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.success && data.has_existing_user) {
-                        showTestResult('text-amber-600 dark:text-amber-400', stopped, @json(__('messages.database_already_initialized')), false);
-                    } else if (data.success) {
-                        showTestResult('text-green-600 dark:text-green-400', 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z', @json(__('messages.connection_successful')) + '!', true);
-                    } else {
-                        showTestResult('text-red-600 dark:text-red-400', stopped, data.error, false);
-                    }
-                })
-                .catch(error => {
-                    showTestResult('text-red-600 dark:text-red-400', stopped, @json(__('messages.error_testing_connection')), false);
-                });
-            }
-
-            // Sign Up, and the wizard's fields for the account, wait for a connection that works.
-            function showTestResult(ink, icon, text, works) {
-                var result = document.getElementById('test-result');
-                result.innerHTML = '<span class="' + ink + '"><svg class="inline-block w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="' + icon + '" /></svg> <span></span></span>';
-                result.querySelector('span span').textContent = text;
-                document.querySelector('button[type="submit"]').disabled = ! works;
-                @if (selfhost_needs_setup())
-                var regFields = document.getElementById('registration-fields');
-                if (regFields) regFields.style.display = works ? 'block' : 'none';
-                @endif
-            }
-
-        @endif
-
-        @if (selfhost_needs_setup())
-            /**
-             * Build the database before the form is posted (issue #133).
-             *
-             * Run inside the one sign-up request, the migrations outlasted a shared host's request
-             * timeout and the install ended on a bare 500. They run here a slice per request
-             * (RegisteredUserController::migrateForSetup()), and the form is posted once they are
-             * all done, so store() finds nothing left to migrate. A slice that fails or is cut off
-             * leaves the button live: pressing it again carries on from where it stopped.
-             */
-            document.addEventListener('DOMContentLoaded', function () {
-                var form = document.querySelector('form[action="{{ route('sign_up') }}"]');
-                if (!form) return;
-
-                var migrated = false;
-                var running = false;
-
-                form.addEventListener('submit', function (e) {
-                    if (migrated) return;
-                    e.preventDefault();
-                    if (running) return;
-                    running = true;
-
-                    var button = form.querySelector('button[type="submit"]');
-                    button.disabled = true;
-                    document.getElementById('setup-error').hidden = true;
-                    showSetupProgress('');
-
-                    runSetupMigrations(-1).then(function () {
-                        migrated = true;
-                        // submit() skips this listener and the browser's own checks, which the
-                        // press that started all this has already passed.
-                        form.submit();
-                    }).catch(function (message) {
-                        running = false;
-                        button.disabled = false;
-                        document.getElementById('setup-progress').hidden = true;
-                        document.getElementById('setup-error-text').textContent = message;
-                        document.getElementById('setup-error').hidden = false;
-                    });
-                });
-            });
-
-            // The count is isolated left to right, or a Hebrew or Arabic page reads it backwards.
-            function showSetupProgress(count) {
-                var progress = document.getElementById('setup-progress');
-                progress.textContent = @json(__('messages.setting_up_database')) + (count ? ' \u2066' + count + '\u2069' : '');
-                progress.hidden = false;
-            }
-
-            function runSetupMigrations(lastCount) {
-                var failed = @json(__('messages.setup_migration_failed'));
-                var interrupted = @json(__('messages.setup_migration_interrupted'));
-
-                return fetch(@json(route('sign_up.migrate')), {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify({
-                        database_host: document.getElementById('database_host').value,
-                        database_port: document.getElementById('database_port').value,
-                        database_name: document.getElementById('database_name').value,
-                        database_username: document.getElementById('database_username').value,
-                        database_password: document.getElementById('database_password').value
-                    })
-                }).catch(function () {
-                    throw interrupted;
-                }).then(function (response) {
-                    // The cookie did not come back: the address (setup-address-notice says which), or the page's age.
-                    if (response.status === 419) throw @json(__('messages.signup_page_expired'));
-
-                    return response.json().catch(function () {
-                        // Not JSON: the server or a proxy in front of it ended the request.
-                        throw interrupted;
-                    }).then(function (data) {
-                        if (!response.ok) {
-                            var errors = data.errors ? Object.values(data.errors) : [];
-                            throw data.error || (errors.length ? errors[0][0] : failed);
-                        }
-
-                        if (data.done) return;
-
-                        // A slice that moved nothing on would ask again forever.
-                        if (data.migrated <= lastCount) throw failed;
-
-                        showSetupProgress(data.migrated + ' / ' + data.total);
-
-                        return runSetupMigrations(data.migrated);
-                    });
-                });
-            }
-        @endif
 
         </script>
 
@@ -1650,13 +1475,6 @@
 
             @include('partials.code-boxes-styles')
 
-            /* The card is overflow:hidden, which still SCROLLS to reveal a focused element: the
-               input's extra 44px reaches past the card's padding, so focusing it slid the whole
-               card 20px sideways. clip cuts the same corners but cannot be scrolled; a browser
-               without it keeps the layout's overflow-hidden. (The selfhost form's card: hosted has none.) */
-            .auth-card {
-                overflow: clip;
-            }
             /* The rest of the look is the layout's (partials/auth-split-styles). A row of its own,
                with room enough to tap on a phone. */
             #product-updates-field { min-height: 2.75rem; align-items: center; }
@@ -1680,7 +1498,6 @@
     <x-slot name="abovePage">
     </x-slot>
 
-    @if (config('app.hosted'))
     {{-- In the layout's top bar, opposite the logo. The whole link used to be the question, so
          the destination was never stated: the question stays plain text and only the answer is
          a link. The link also carries the address, so /login can prefill it. Hidden in step two
@@ -1692,35 +1509,23 @@
                 href="{{ route('login') }}">{{ __('messages.log_in') }}</a>
         </p>
     </x-slot>
-    @endif
 
-    @php
-        // The hosted sign-up is a two-step flow: the visitor gives an email, we mail a code, and
-        // only then does the rest of the form appear. $stepped is that "still on step one" state.
-        //
-        // It gates `required` as well as the hiding, because a required control inside a hidden
-        // container is one the browser refuses to focus: constraint validation then fails, the
-        // submit is silently abandoned and nothing is reported. That is the defect issue #124 was
-        // about on the booking form, and Enter in the email field reaches a submit from step one.
-        // revealSignupFields() arms name, password and the code the moment they become visible.
-        //
-        // Not gated on is_testing any more: local installs run APP_TESTING=true, so the stepped
-        // page was only ever seen in production and the one-screen fallback is what got reviewed.
-        // store() still skips the code check under is_testing, so locally any six digits pass.
-        $stepped = config('app.hosted');
-    @endphp
+    {{-- A two-step flow: the visitor gives an email, we mail a code, and only then does the rest of
+         the form appear. The fields of step two are rendered hidden and without `required`, because a
+         required control inside a hidden container is one the browser refuses to focus: constraint
+         validation then fails, the submit is silently abandoned and nothing is reported (issue #124 on
+         the booking form), and Enter in the email field reaches a submit from step one.
+         revealSignupFields() arms name, password and the code the moment they become visible.
+
+         store() skips the code check under is_testing, so locally any six digits pass. --}}
 
     {{-- The page had no <h1> and nothing saying why to be on it: a logo, then fields. Every promise
          the visitor was reading a moment earlier ("Set up in under 2 minutes", "No credit card
          required", marketing/index.blade.php:533,1832) was dropped at the point of commitment.
 
-         Hosted only. On selfhost this is either the install wizard or an operator adding an account
-         to their own server, where "no credit card" describes nothing.
-
          No price here, deliberately: plan_price() and platform_currency() own those, and a figure
          written into a string is wrong on any install that changed its currency. "No credit card"
          is currency-free, which is why the claim is phrased that way. --}}
-    @if (config('app.hosted'))
     <div class="mb-8">@includeWhen($keptPage, 'auth.kept-page')
         <h1 id="signup-heading" data-first="{{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}" class="auth-split-title">
             {{ __($keptPage ? 'messages.signup_page_heading' : 'messages.signup_heading') }}
@@ -1748,7 +1553,6 @@
             <button type="button" id="change-email-btn" class="font-medium text-[var(--brand-blue)] hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-blue)]">{{ __('messages.change') }}<span class="sr-only">: {{ __('messages.use_another_email') }}</span></button>
         </p>
     </div>
-    @endif
 
     <form method="POST" action="{{ route('sign_up') }}" class="w-full">
         @csrf
@@ -1775,80 +1579,6 @@
         </div>
         @endif
 
-        @if (selfhost_needs_setup())
-
-            @include('auth.partials.setup-address-notice')
-            @if (!is_writable(base_path('.env')))
-            <div class="mb-4 rounded-md bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 p-4">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-yellow-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <div class="ml-3">
-                        <p class="text-sm text-yellow-700 dark:text-yellow-300">
-                            {{ __('messages.env_not_writable') }}
-                            <a href="https://eventschedule.com/docs/selfhost/installation#permissions" target="_blank" rel="noopener noreferrer" class="font-medium text-yellow-700 dark:text-yellow-200 underline hover:text-yellow-600 dark:hover:text-yellow-100">{{ __('messages.learn_more') }}<svg class="inline-block w-3 h-3 ml-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg></a>
-                        </p>
-                    </div>
-                </div>
-            </div>
-            @endif
-
-            <!-- Host -->
-            <div class="mt-4">
-                <x-input-label for="database_host" :value="__('messages.mysql_host')" />
-                <x-text-input id="database_host" class="block mt-1 w-full" type="text" name="database_host" :value="old('database_host', config('database.connections.mysql.host'))" required
-                    autocomplete="off" />
-                <x-input-error :messages="$errors->get('database_host')" class="mt-2" />
-            </div>
-
-            <!-- Port -->
-            <div class="mt-4">
-                <x-input-label for="database_port" :value="__('messages.port')" />
-                <x-text-input id="database_port" class="block mt-1 w-full" type="text" name="database_port" :value="old('database_port', config('database.connections.mysql.port'))" required
-                    autocomplete="off" />
-                <x-input-error :messages="$errors->get('database_port')" class="mt-2" />
-            </div>
-
-            <!-- Database -->
-            <div class="mt-4">
-                <x-input-label for="database_name" :value="__('messages.database')" />
-                <x-text-input id="database_name" class="block mt-1 w-full" type="text" name="database_name" :value="old('database_name', config('database.connections.mysql.database'))" required
-                    autocomplete="off" />
-                <x-input-error :messages="$errors->get('database_name')" class="mt-2" />
-            </div>
-
-            <!-- Username -->
-            <div class="mt-4">
-                <x-input-label for="database_username" :value="__('messages.username')" />
-                <x-text-input id="database_username" class="block mt-1 w-full" type="text" name="database_username" :value="old('database_username', config('database.connections.mysql.username'))" required
-                    autocomplete="off" />
-                <x-input-error :messages="$errors->get('database_username')" class="mt-2" />
-            </div>
-
-            <!-- Password -->
-            <div class="mt-4">
-                <x-input-label for="database_password" :value="__('messages.password')" />
-                <x-password-input id="database_password" class="block mt-1 w-full" name="database_password" :value="old('database_password')"
-                    autocomplete="new-password" />
-                <x-input-error :messages="$errors->get('database_password')" class="mt-2" />
-            </div>
-
-            <div class="flex items-center justify-between mt-4 space-x-4">
-                <div id="test-result"></div>
-                <x-primary-button type="button" id="test-connection-btn">
-                    {{ __('messages.test') }}
-                </x-primary-button>
-            </div>
-
-        @endif
-
-        @if (selfhost_needs_setup())
-        <div id="registration-fields" style="display: none;">
-        @endif
-
         @if(!empty($smsPhone))
             <input type="hidden" name="sms_token" value="{{ old('sms_token', session('sms_token', request('sms_token'))) }}">
             <div class="mt-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg">
@@ -1862,7 +1592,7 @@
              one path with no code to wait for. It folds away in step two once a code is out, and
              "Use a different email" brings it back - see showCodeSentState(). Selfhost keeps it
              below the form (further down). --}}
-        @if (config('app.hosted') && (config('services.google.client_id') || facebook_login_enabled()) && public_registration_enabled())
+        @if ((config('services.google.client_id') || facebook_login_enabled()) && public_registration_enabled())
         <div id="google-signup-section" class="w-full">
             {{-- "Continue with", not "Sign up with": a returning Google user reaching this page
                  should not be told they are signing up. Google first, Facebook second: Google is
@@ -1881,8 +1611,7 @@
         @endif
 
         <!-- Email Address -->
-        <div @if (! config('app.hosted')) class="mt-4" @endif>
-            @if (config('app.hosted'))
+        <div>
             {{-- Full width: the send button used to share this row and squeezed the address to
                  half the card. It now sits below the Turnstile widget, where the step ends.
                  #email-entry is visually hidden once a code is sent (still rendered, for password
@@ -1973,27 +1702,22 @@
                      subject line is true of the code mail (signup_verification_code_subject). --}}
                 <p id="code-help-note" class="mt-1 text-xs text-gray-500 dark:text-gray-400" style="display: none;">{{ __('messages.signup_verification_code_expiry') }} {{ __('messages.subscribe_done_note') }} {{ __('messages.signup_code_in_subject') }}</p>
             </div>
-            @else
-            <x-input-label for="email" :value="__('messages.email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', base64_decode(is_string(request()->email) ? request()->email : ''))" required
-                autocomplete="email" />
-            @endif
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Name -->
-        <div class="mt-4" id="name-field" @if($stepped) style="display: none;" @endif>
+        <div class="mt-4" id="name-field" style="display: none;">
             <x-input-label for="name" :value="__('messages.full_name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" :required="! $stepped"
-                :autofocus="! $stepped" autocomplete="name" />
+            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')"
+                autocomplete="name" />
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 
         <!-- Password -->
-        <div class="mt-4" id="password-field" @if($stepped) style="display: none;" @endif>
+        <div class="mt-4" id="password-field" style="display: none;">
             <x-input-label for="password" :value="__('messages.password')" />
 
-            <x-password-input id="password" class="block mt-1 w-full" name="password" :required="! $stepped" minlength="8"
+            <x-password-input id="password" class="block mt-1 w-full" name="password" minlength="8"
                 autocomplete="new-password" aria-describedby="password-help" />
 
             {{-- The only statement of the rule used to be minlength="8", whose violation message is
@@ -2009,7 +1733,6 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        @if (config('app.hosted'))
         {{-- No tick box: the line under the button (partials/auth-terms-line) says that pressing on
              accepts both documents, and this is what store() records it from. --}}
         <input type="hidden" name="terms" value="1">
@@ -2053,7 +1776,6 @@
                 sync();
             })();
         </script>
-        @endif
 
         <x-honeypot />
 
@@ -2062,7 +1784,6 @@
             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad" async defer {!! nonce_attr() !!}></script>
             <script {!! nonce_attr() !!}>
                 function onTurnstileLoad() {
-                    @if (config('app.hosted'))
                     // interaction-only: most visitors pass without seeing anything, so the
                     // widget only takes up room for the traffic Cloudflare wants to challenge.
                     // The token therefore arrives on its own a moment after load, which is why
@@ -2081,19 +1802,12 @@
                             turnstileInteractive = false;
                         },
                     });
-                    @else
-                    turnstile.render('#turnstile-widget', {
-                        sitekey: '{{ \App\Utils\TurnstileUtils::getSiteKey() }}',
-                        size: 'flexible',
-                    });
-                    @endif
                 }
             </script>
-            <div id="turnstile-widget" @if (! config('app.hosted')) class="mt-4" @endif></div>
+            <div id="turnstile-widget"></div>
             <x-input-error :messages="$errors->get('cf-turnstile-response')" class="mt-2" />
         @endif
 
-        @if (config('app.hosted'))
         {{-- Below the Turnstile widget rather than beside the email field, so the address gets
              the full width and the step reads top to bottom: address, check, go. The id is what
              the script block drives (busy state, cooldown, hidden in step two), so keep it. --}}
@@ -2101,89 +1815,11 @@
             {{ __('messages.signup_continue') }}
             <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>
         </button>
-        @endif
-
-        @if (! config('app.hosted') && (config('services.google.client_id') || facebook_login_enabled()) && public_registration_enabled())
-        <div id="google-signup-section" class="w-full mt-6">
-            {{-- A flex rule with the label between the two halves, NOT an absolutely-positioned
-                 line behind an opaque label. .auth-card is a gradient (app.css) and this layout
-                 opts into the six --ap-* palettes, so no flat mask colour can match the surface
-                 behind it: the old `px-2 bg-white dark:bg-gray-800` painted a visible patch.
-                 Same fix, and the same reasoning, as event/guest-submit.blade.php:569-571. --}}
-            <div class="mb-6 flex items-center gap-4">
-                <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-                <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.or') }}</span>
-                <div class="flex-1 h-px bg-gray-300 dark:bg-gray-600"></div>
-            </div>
-
-            {{-- "Continue with", not "Sign up with": half of all accounts arrive this way and a
-                 returning Google user reaching this page should not be told they are signing up.
-                 The component carries aria-hidden on the icon and the logical me-2 margin; its
-                 docblock asks the seven hand-rolled copies to adopt it when next touched. --}}
-            <div class="space-y-3">
-                @if (config('services.google.client_id'))
-                <x-google-button>{{ __('messages.continue_with_google') }}</x-google-button>
-                @endif
-                @if (facebook_login_enabled())
-                <x-facebook-button>{{ __('messages.continue_with_facebook') }}</x-facebook-button>
-                @endif
-            </div>
-        </div>
-        @endif
-
-        @if (! config('app.hosted'))
-        <div class="mt-8" id="terms-field">
-            <div class="relative flex items-start">
-                <div class="flex h-6 items-center">
-                    <input id="terms" name="terms" type="checkbox" value="1" {{ old('terms') ? 'checked' : '' }} required
-                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                </div>
-                <div class="ms-3 text-sm leading-6">
-                    <label for="terms" class="font-medium text-gray-900 dark:text-gray-300">
-                        {!! str_replace([':terms'], [
-                            '<a href="' . policy_url('terms', '/self-hosting-terms-of-service') . '" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline"> ' . __('messages.terms_of_service') . '</a>',
-                        ], __('messages.i_accept_the_terms')) !!}
-                    </label>
-                </div>
-            </div>
-            {{-- Consistency with every other field, not a fix for an invisible error: the summary
-                 block at the top of this form already renders $errors->first(), so the server-side
-                 `accepted` rule was always announced. This just points at the control it is about,
-                 and pairs with the old('terms') above so a rejected submit does not silently clear
-                 the box the visitor had already ticked. --}}
-            <x-input-error :messages="$errors->get('terms')" class="mt-2" />
-        </div>
-        @endif
-
-        @if (\App\Services\ErrorReporting\ErrorReportConsent::isAsked())
-        <div class="mt-4">
-            <div class="relative flex items-start">
-                <div class="flex h-6 items-center">
-                    <input id="report_errors" name="report_errors" type="checkbox" value="1"
-                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] dark:focus:ring-offset-gray-800">
-                </div>
-                <div class="ms-3 text-sm leading-6">
-                    <label for="report_errors" class="font-medium text-gray-900 dark:text-gray-300">
-                        {{ __('messages.report_errors') }}
-                    </label>
-                </div>
-            </div>
-        </div>
-        @endif
-        
-        @if (selfhost_needs_setup())
-        {{-- Filled in by runSetupMigrations() while the database is built, a slice per request. --}}
-        <p id="setup-progress" role="status" aria-live="polite" class="mt-6 text-sm text-gray-600 dark:text-gray-400" hidden></p>
-        <div id="setup-error" role="alert" class="mt-6 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 p-3" hidden>
-            <p id="setup-error-text" class="text-sm text-red-700 dark:text-red-300"></p>
-        </div>
-        @endif
 
         {{-- The margin lives on #submit-section, not on this wrapper: the wrapper is always
              rendered, so in step one its margin was dead space at the bottom of the card. --}}
         <div class="flex items-center justify-end">
-            <div id="submit-section" class="w-full {{ config('app.hosted') ? 'mt-6' : 'mt-8 sm:w-auto' }}" @if($stepped) style="display: none;" @endif>
-                @if (config('app.hosted'))
+            <div id="submit-section" class="w-full mt-6" style="display: none;">
                 {{-- Same full-width brand CTA as step one's send button, so both steps end in the
                      same place with the same kind of button. Disabled until a code has been sent:
                      see setCreateAccountEnabled(). --}}
@@ -2196,25 +1832,13 @@
                     {{ __('messages.create_account') }}
                     <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>
                 </button>
-                @else
-                <x-primary-button class="w-full sm:w-auto justify-center">
-                    {{ __('messages.sign_up') }}
-                </x-primary-button>
-                @endif
             </div>
         </div>
 
-
-        @if (config('app.hosted'))
         @include('partials.auth-terms-line')
-        @endif
-
-        @if (selfhost_needs_setup())
-        </div>
-        @endif
     </form>
 
-    @if(session('pending_request') && session('pending_request_allow_guest') && config('app.hosted'))
+    @if(session('pending_request') && session('pending_request_allow_guest'))
     <div id="guest-option" class="w-full mt-2">
         {{-- Flex rule, not a line behind an opaque label: the old bg-white mask painted a patch
              on the gradient .auth-card. --}}
