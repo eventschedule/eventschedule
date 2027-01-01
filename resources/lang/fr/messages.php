@@ -3620,7 +3620,7 @@ return [
     'guest_privacy_note' => ':schedule reçoit les informations que vous saisissez ici.',
     'ai_processing_notice' => 'Le texte et les images que vous ajoutez ici sont lus par un service d\'IA pour remplir les détails de l\'événement.',
     'data_export_title' => 'Vos données',
-    'data_export_description' => 'Téléchargez une copie des données personnelles que nous conservons sur votre compte et votre adresse e-mail : profil, achats, inscriptions, messages et journaux de sécurité. Le contenu de vos calendriers se trouve dans la sauvegarde de chaque calendrier. Nous vous enverrons un lien par e-mail dès qu\'elle sera prête.',
+    'data_export_description' => 'Téléchargez une copie des données personnelles que nous conservons sur votre compte et votre adresse e-mail : profil, achats, inscriptions, messages et journaux de sécurité. Le contenu de vos calendriers se trouve dans la sauvegarde de chaque calendrier.',
     'data_export_button' => 'Télécharger mes données',
     'data_export_requested' => 'Nous préparons vos données et vous enverrons un lien par e-mail dès qu\'elles seront prêtes.',
     'data_export_unavailable' => 'Ce site ne peut pas envoyer d\'e-mails, il ne peut donc pas vous transmettre le lien de téléchargement. Demandez une copie de vos données à l\'administrateur du site.',

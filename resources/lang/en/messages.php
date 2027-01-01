@@ -3969,7 +3969,7 @@ return [
     'guest_privacy_note' => ':schedule receives the details you enter here.',
     'ai_processing_notice' => 'Text and images you add here are read by an AI service to fill in the event details.',
     'data_export_title' => 'Your data',
-    'data_export_description' => 'Download a copy of the personal data held about your account and email address: your profile, purchases, sign-ups, messages and security records. Your schedules\' own content is in each schedule\'s backup. We email you a link when it is ready.',
+    'data_export_description' => 'Download a copy of the personal data held about your account and email address: your profile, purchases, sign-ups, messages and security records. Your schedules\' own content is in each schedule\'s backup.',
     'data_export_button' => 'Download my data',
     'data_export_requested' => 'We are preparing your data and will email you a link when it is ready.',
     'data_export_unavailable' => 'This site cannot send email, so it cannot deliver the download link. Ask the site\'s administrator for a copy of your data.',

@@ -3619,7 +3619,7 @@ return [
     'guest_privacy_note' => ':schedule erhält die Angaben, die Sie hier machen.',
     'ai_processing_notice' => 'Text und Bilder, die Sie hier hinzufügen, werden von einem KI-Dienst gelesen, um die Veranstaltungsdetails auszufüllen.',
     'data_export_title' => 'Ihre Daten',
-    'data_export_description' => 'Laden Sie eine Kopie der personenbezogenen Daten herunter, die wir zu Ihrem Konto und Ihrer E-Mail-Adresse speichern: Profil, Käufe, Anmeldungen, Nachrichten und Sicherheitsprotokolle. Die Inhalte Ihrer Zeitpläne finden Sie in der Sicherung des jeweiligen Zeitplans. Wir senden Ihnen einen Link per E-Mail, sobald sie bereit ist.',
+    'data_export_description' => 'Laden Sie eine Kopie der personenbezogenen Daten herunter, die wir zu Ihrem Konto und Ihrer E-Mail-Adresse speichern: Profil, Käufe, Anmeldungen, Nachrichten und Sicherheitsprotokolle. Die Inhalte Ihrer Zeitpläne finden Sie in der Sicherung des jeweiligen Zeitplans.',
     'data_export_button' => 'Meine Daten herunterladen',
     'data_export_requested' => 'Wir stellen Ihre Daten zusammen und senden Ihnen einen Link per E-Mail, sobald sie bereit sind.',
     'data_export_unavailable' => 'Diese Website kann keine E-Mails senden und daher den Download-Link nicht zustellen. Bitten Sie die Administration der Website um eine Kopie Ihrer Daten.',

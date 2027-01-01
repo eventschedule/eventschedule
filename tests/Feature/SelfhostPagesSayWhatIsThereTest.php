@@ -261,7 +261,10 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
         $this->admin->forceFill(['is_admin' => false])->save();
         $this->page(route('profile.edit'))->assertSee(__('messages.data_export_unavailable'))->assertDontSee(__('messages.no_mail_data_export'));
 
+        // The button's own line says that a link is mailed, where one can be.
+        $this->assertStringNotContainsStringIgnoringCase('email you', __('messages.data_export_description'));
         config(['mail.default' => 'smtp']);
+        $this->page(route('profile.edit'))->assertSee(__('messages.settings_data_export_how'));
         $this->page(route('profile.edit'))->assertSee(__('messages.email_updates_help'))->assertDontSee(__('messages.no_mail_email_updates'));
     }
 

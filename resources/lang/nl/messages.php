@@ -3619,7 +3619,7 @@ return [
     'guest_privacy_note' => ':schedule ontvangt de gegevens die je hier invult.',
     'ai_processing_notice' => 'Tekst en afbeeldingen die je hier toevoegt, worden door een AI-dienst gelezen om de evenementgegevens in te vullen.',
     'data_export_title' => 'Je gegevens',
-    'data_export_description' => 'Download een kopie van de persoonsgegevens die we over je account en je e-mailadres bewaren: je profiel, aankopen, aanmeldingen, berichten en beveiligingslogboeken. De inhoud van je agenda\'s staat in de back-up van elke agenda. We mailen je een link zodra die klaar is.',
+    'data_export_description' => 'Download een kopie van de persoonsgegevens die we over je account en je e-mailadres bewaren: je profiel, aankopen, aanmeldingen, berichten en beveiligingslogboeken. De inhoud van je agenda\'s staat in de back-up van elke agenda.',
     'data_export_button' => 'Mijn gegevens downloaden',
     'data_export_requested' => 'We zetten je gegevens klaar en mailen je een link zodra ze klaar zijn.',
     'data_export_unavailable' => 'Deze site kan geen e-mail versturen en kan de downloadlink dus niet bezorgen. Vraag de beheerder van de site om een kopie van je gegevens.',

@@ -3618,7 +3618,7 @@ return [
     'guest_privacy_note' => ':schedule riceve i dati che inserisci qui.',
     'ai_processing_notice' => 'Il testo e le immagini che aggiungi qui vengono letti da un servizio di IA per compilare i dettagli dell\'evento.',
     'data_export_title' => 'I tuoi dati',
-    'data_export_description' => 'Scarica una copia dei dati personali che conserviamo sul tuo account e sul tuo indirizzo email: profilo, acquisti, iscrizioni, messaggi e registri di sicurezza. I contenuti dei tuoi calendari sono nel backup di ciascun calendario. Ti invieremo un link via email quando sarà pronta.',
+    'data_export_description' => 'Scarica una copia dei dati personali che conserviamo sul tuo account e sul tuo indirizzo email: profilo, acquisti, iscrizioni, messaggi e registri di sicurezza. I contenuti dei tuoi calendari sono nel backup di ciascun calendario.',
     'data_export_button' => 'Scarica i miei dati',
     'data_export_requested' => 'Stiamo preparando i tuoi dati e ti invieremo un link via email quando saranno pronti.',
     'data_export_unavailable' => 'Questo sito non può inviare email, quindi non può consegnare il link per il download. Chiedi una copia dei tuoi dati all\'amministratore del sito.',

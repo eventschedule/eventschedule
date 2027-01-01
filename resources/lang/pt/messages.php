@@ -3619,7 +3619,7 @@ return [
     'guest_privacy_note' => ':schedule recebe os dados que você informar aqui.',
     'ai_processing_notice' => 'O texto e as imagens que você adicionar aqui são lidos por um serviço de IA para preencher os detalhes do evento.',
     'data_export_title' => 'Seus dados',
-    'data_export_description' => 'Baixe uma cópia dos dados pessoais que guardamos sobre sua conta e seu endereço de e-mail: perfil, compras, inscrições, mensagens e registros de segurança. O conteúdo das suas agendas está no backup de cada agenda. Enviaremos um link por e-mail quando estiver pronta.',
+    'data_export_description' => 'Baixe uma cópia dos dados pessoais que guardamos sobre sua conta e seu endereço de e-mail: perfil, compras, inscrições, mensagens e registros de segurança. O conteúdo das suas agendas está no backup de cada agenda.',
     'data_export_button' => 'Baixar meus dados',
     'data_export_requested' => 'Estamos preparando seus dados e enviaremos um link por e-mail quando estiverem prontos.',
     'data_export_unavailable' => 'Este site não consegue enviar e-mails, então não pode entregar o link de download. Peça uma cópia dos seus dados ao administrador do site.',

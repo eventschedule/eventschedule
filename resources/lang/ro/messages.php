@@ -3629,7 +3629,7 @@ return [
     'guest_privacy_note' => ':schedule primește datele pe care le introduci aici.',
     'ai_processing_notice' => 'Textul și imaginile pe care le adăugați aici sunt citite de un serviciu de inteligență artificială pentru a completa detaliile evenimentului.',
     'data_export_title' => 'Datele dumneavoastră',
-    'data_export_description' => 'Descărcați o copie a datelor personale pe care le păstrăm despre contul și adresa dumneavoastră de email: profil, cumpărături, abonări, mesaje și jurnale de securitate. Conținutul programelor dumneavoastră se află în copia de rezervă a fiecărui program. Vă trimitem un link pe email când este gata.',
+    'data_export_description' => 'Descărcați o copie a datelor personale pe care le păstrăm despre contul și adresa dumneavoastră de email: profil, cumpărături, abonări, mesaje și jurnale de securitate. Conținutul programelor dumneavoastră se află în copia de rezervă a fiecărui program.',
     'data_export_button' => 'Descarcă datele mele',
     'data_export_requested' => 'Vă pregătim datele și vă trimitem un link pe email când sunt gata.',
     'data_export_unavailable' => 'Acest site nu poate trimite emailuri, așa că nu poate livra linkul de descărcare. Cereți o copie a datelor dumneavoastră administratorului site-ului.',

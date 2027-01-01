@@ -1154,7 +1154,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'guest_privacy_note' => ':schedule recebe os dados que introduzir aqui.',
     'ai_processing_notice' => 'O texto e as imagens que adicionar aqui são lidos por um serviço de IA para preencher os detalhes do evento.',
     'data_export_title' => 'Os seus dados',
-    'data_export_description' => 'Transfira uma cópia dos dados pessoais que guardamos sobre a sua conta e o seu endereço de e-mail: perfil, compras, inscrições, mensagens e registos de segurança. O conteúdo das suas agendas está no backup de cada agenda. Enviaremos um link por e-mail quando estiver pronta.',
+    'data_export_description' => 'Transfira uma cópia dos dados pessoais que guardamos sobre a sua conta e o seu endereço de e-mail: perfil, compras, inscrições, mensagens e registos de segurança. O conteúdo das suas agendas está no backup de cada agenda.',
     'data_export_button' => 'Transferir os meus dados',
     'data_export_requested' => 'Estamos a preparar os seus dados e enviaremos um link por e-mail quando estiverem prontos.',
     'data_export_unavailable' => 'Este site não consegue enviar e-mails, por isso não pode entregar o link de transferência. Peça uma cópia dos seus dados ao administrador do site.',

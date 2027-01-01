@@ -3616,7 +3616,7 @@ return [
     'guest_privacy_note' => ':schedule saab siia sisestatud andmed.',
     'ai_processing_notice' => 'Siia lisatud teksti ja pilte loeb tehisintellekti teenus, et sündmuse andmed täita.',
     'data_export_title' => 'Sinu andmed',
-    'data_export_description' => 'Laadi alla koopia isikuandmetest, mida sinu konto ja e-posti aadressi kohta hoiame: profiil, ostud, registreerumised, sõnumid ja turvalogid. Sinu ajakavade sisu on iga ajakava varukoopias. Saadame sulle lingi e-postiga, kui see on valmis.',
+    'data_export_description' => 'Laadi alla koopia isikuandmetest, mida sinu konto ja e-posti aadressi kohta hoiame: profiil, ostud, registreerumised, sõnumid ja turvalogid. Sinu ajakavade sisu on iga ajakava varukoopias.',
     'data_export_button' => 'Laadi minu andmed alla',
     'data_export_requested' => 'Valmistame su andmeid ette ja saadame lingi e-postiga, kui need on valmis.',
     'data_export_unavailable' => 'See sait ei saa e-kirju saata, seega ei saa ta allalaadimislinki edastada. Küsi oma andmete koopiat saidi administraatorilt.',

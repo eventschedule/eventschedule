@@ -3969,7 +3969,7 @@ return [
     'guest_privacy_note' => 'Buraya girdiğiniz bilgiler :schedule ile paylaşılır.',
     'ai_processing_notice' => 'Buraya eklediğiniz metin ve görseller, etkinlik ayrıntılarını doldurmak için bir yapay zekâ hizmeti tarafından okunur.',
     'data_export_title' => 'Verileriniz',
-    'data_export_description' => 'Hesabınız ve e-posta adresinizle ilgili tutulan kişisel verilerin bir kopyasını indirin: profiliniz, satın alımlarınız, kayıtlarınız, mesajlarınız ve güvenlik kayıtlarınız. Programlarınızın kendi içeriği her programın yedeğinde bulunur. Hazır olduğunda size bir bağlantı e-postayla göndeririz.',
+    'data_export_description' => 'Hesabınız ve e-posta adresinizle ilgili tutulan kişisel verilerin bir kopyasını indirin: profiliniz, satın alımlarınız, kayıtlarınız, mesajlarınız ve güvenlik kayıtlarınız. Programlarınızın kendi içeriği her programın yedeğinde bulunur.',
     'data_export_button' => 'Verilerimi indir',
     'data_export_requested' => 'Verilerinizi hazırlıyoruz; hazır olduğunda size bir bağlantı e-postayla göndereceğiz.',
     'data_export_unavailable' => 'Bu site e-posta gönderemediği için indirme bağlantısını iletemiyor. Verilerinizin bir kopyası için sitenin yöneticisine başvurun.',
