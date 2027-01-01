@@ -280,11 +280,16 @@ class HomeDashboard
             }
         }
 
-        $sales = (int) (clone $paid)->where('sales.created_at', '>=', $start)->distinct()->count(DB::raw($purchase));
+        $counts = (clone $paid)->where('sales.created_at', '>=', $start)
+            ->selectRaw("COUNT(DISTINCT {$purchase}) AS sales, COUNT(DISTINCT CASE WHEN sales.payment_method = 'rsvp' THEN {$purchase} END) AS registrations")
+            ->first();
+        $sales = (int) $counts->sales;
 
         return [
             'currencies' => $currencies,
             'sales' => $sales,
+            // How many of them are free registrations, which nobody paid for.
+            'registrations' => (int) $counts->registrations,
             'days' => array_values($days),
             'ever' => $sales > 0 || (clone $paid)->exists(),
         ];
@@ -501,6 +506,7 @@ class HomeDashboard
             $schedule = $several ? $sale->event?->roles->first(fn ($role) => $editorIds->contains($role->id))?->name : null;
             $rows->push([
                 'type' => 'sale',
+                'registration' => $sale->isRsvp(),
                 'title' => (string) ($sale->event?->name ?: __('messages.realtime_deleted_event')),
                 'who' => trim((string) $sale->name) ?: null,
                 // The whole purchase, and tickets only: an add-on (parking) is not a ticket.

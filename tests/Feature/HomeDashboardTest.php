@@ -203,6 +203,27 @@ class HomeDashboardTest extends TestCase
      * A new follower is a person with a name; the feed used to build it from first_name and
      * last_name, which are not columns. Mutation: read those again.
      */
+    public function test_a_free_registration_is_not_called_a_sale(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+        $event = $this->createEvent($role, ['starts_at' => now()->addDays(5)->format('Y-m-d H:i:s'), 'rsvp_enabled' => true]);
+        $this->createSale($event, $role, ['status' => 'paid', 'payment_method' => 'rsvp', 'payment_amount' => 0]);
+
+        $revenue = $this->build($owner)['revenue'];
+        $this->assertSame([1, 1], [$revenue['sales'], $revenue['registrations']]);
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertSee(trans_choice('messages.dash_registrations_count', 1, ['count' => 1]))
+            ->assertSee(__('messages.recent_registrations'))
+            ->assertDontSee(trans_choice('messages.dash_sales_count', 1, ['count' => 1]))
+            ->assertDontSee(__('messages.recent_sales'));
+
+        $this->createSale($event, $role, ['status' => 'paid', 'payment_method' => 'cash', 'payment_amount' => 10]);
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertSee(trans_choice('messages.dash_sales_count', 1, ['count' => 1]).' · '.trans_choice('messages.dash_registrations_count', 1, ['count' => 1]))
+            ->assertSee(__('messages.recent_sales'));
+    }
+
     public function test_the_feed_names_followers_and_buyers(): void
     {
         $owner = $this->createOwner();

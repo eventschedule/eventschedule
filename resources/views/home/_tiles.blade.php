@@ -50,7 +50,13 @@
         // largest is the figure and the others follow the count of sales on its line.
         $main = $revenue['currencies'][0] ?? null;
         $others = array_slice($revenue['currencies'], 1);
-        $salesLine = trans_choice('messages.dash_sales_count', $revenue['sales'], ['count' => number_format($revenue['sales'])]);
+        // A free registration is not a sale, as on the Sales page.
+        $registrations = $revenue['registrations'];
+        $paidSales = $revenue['sales'] - $registrations;
+        $salesLine = collect([
+            $paidSales || ! $registrations ? trans_choice('messages.dash_sales_count', $paidSales, ['count' => number_format($paidSales)]) : null,
+            $registrations ? trans_choice('messages.dash_registrations_count', $registrations, ['count' => number_format($registrations)]) : null,
+        ])->filter()->implode(' · ');
     @endphp
     <x-dashboard-tile :href="route('sales')" :label="__('messages.revenue').' · '.$span">
         <span class="block {{ $figure }} {{ $main ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400' }}"><bdi dir="ltr">{{ $main ? \App\Utils\MoneyUtils::format($main['amount'], $main['currency_code']) : \App\Utils\MoneyUtils::format(0, $defaultCurrency) }}</bdi></span>

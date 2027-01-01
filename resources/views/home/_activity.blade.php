@@ -11,7 +11,9 @@
     $rows = $activity['rows'] ?? [];
     // The 2026-11 design calls the card "Recent sales"; that is what it holds unless a follower or
     // a newsletter is among the rows, and then it is activity.
+    // Free registrations alone are named for what they are.
     $onlySales = $rows && collect($rows)->every(fn ($row) => $row['type'] === 'sale');
+    $onlyRegistrations = $onlySales && collect($rows)->every(fn ($row) => $row['registration']);
     $kinds = [
         'sale' => ['label' => __('messages.dash_sale'), 'tile' => 'bg-green-50 dark:bg-green-500/10', 'ink' => 'text-green-600 dark:text-green-400',
             'icon' => 'M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z'],
@@ -26,7 +28,7 @@
      and how many, the amount at the end); no icon tile, the second line already says what kind. --}}
 <section class="ap-card rounded-xl flex flex-col overflow-hidden self-start w-full" aria-labelledby="dashboard-activity">
     <div class="px-4 sm:px-5 pt-4 sm:pt-5 pb-2 flex items-baseline justify-between gap-3">
-        <h2 id="dashboard-activity" class="text-xs font-semibold uppercase tracking-[0.06em] text-gray-500 dark:text-gray-400">{{ __($onlySales ? 'messages.recent_sales' : 'messages.recent_activity') }}</h2>
+        <h2 id="dashboard-activity" class="text-xs font-semibold uppercase tracking-[0.06em] text-gray-500 dark:text-gray-400">{{ __($onlyRegistrations ? 'messages.recent_registrations' : ($onlySales ? 'messages.recent_sales' : 'messages.recent_activity')) }}</h2>
         <a href="{{ route('sales') }}" class="inline-flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap text-[var(--brand-blue)] hover:underline">
             {{ __('messages.dash_all_sales') }}
             <svg class="w-3.5 h-3.5 {{ is_rtl() ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
@@ -41,7 +43,7 @@
                 $second = collect([
                     $row['type'] === 'sale' ? null : $kind['label'],
                     $row['who'] ?? null,
-                    $row['type'] === 'sale' ? trans_choice('messages.dash_tickets_count', $row['quantity'], ['count' => number_format($row['quantity'])]) : null,
+                    $row['type'] === 'sale' ? trans_choice($row['registration'] ? 'messages.dash_registrations_count' : 'messages.dash_tickets_count', $row['quantity'], ['count' => number_format($row['quantity'])]) : null,
                     $row['type'] === 'newsletter' ? __('messages.dash_sent_to', ['count' => number_format($row['sent'])]) : null,
                     $row['schedule'] ?? null,
                     $row['at']->diffForHumans(['short' => true]),
