@@ -4,7 +4,11 @@
          and the card ends with Cancel and then the button that goes on (a short form keeps them
          inside its card; a long one has the save bar). Two fields a row from a tablet up, as on
          Settings. --}}
-    @php $teamUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']); @endphp
+    @php
+        $teamUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']);
+        // With no SMS service on a selfhosted site nothing is ever sent to a number, so none is asked for.
+        $phoneReaches = config('app.hosted') || $errors->has('phone') || \App\Services\Messaging\SmsService::isConfigured();
+    @endphp
 
     <div class="page-shell page-col is-narrow">
         <x-page-header :title="$title" :lead="__(config('app.hosted') ? 'messages.team_lead' : 'messages.team_lead_selfhost')" :back="$teamUrl" :back-label="$role->name" />
@@ -29,11 +33,13 @@
                         <x-input-error class="mt-2" :messages="$errors->get('email')" />
                     </div>
 
+                    @if ($phoneReaches)
                     <div>
                         <x-input-label for="phone" :value="__('messages.phone_number')" optional />
                         <x-phone-input name="phone" :value="old('phone')" :country="$role->country_code ?? 'us'" />
                         <x-input-error class="mt-2" :messages="$errors->get('phone')" />
                     </div>
+                    @endif
 
                     <div>
                         <x-input-label for="level" :value="__('messages.role')" />

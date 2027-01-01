@@ -118,7 +118,9 @@
                 <tbody>
                     @foreach ($logs as $log)
                     @php
-                        // A dot and the action's own name: what an operator searches the log for.
+                        // What happened in words, where it has them, with the action's own name under it:
+                        // that is what an operator searches the log for.
+                        $said = \App\View\Admin\AuditWords::of($log->action);
                         // The pill used to be coloured by CATEGORY (auth blue, api orange, sale
                         // yellow...), so a failed sign-in wore the same blue as a good one. Now
                         // only what went wrong is coloured.
@@ -133,7 +135,11 @@
                                 <span class="c-quiet">-</span>
                             @endif
                         </td>
+                        @if ($said)
+                        <td class="c-main c-lead"><span class="event-status {{ $actionTone }}">{{ $said }}</span><span class="c-sub c-mono"><bdi dir="ltr">{{ $log->action }}</bdi></span></td>
+                        @else
                         <td class="c-main c-lead c-mono"><span class="event-status {{ $actionTone }}"><bdi dir="ltr">{{ $log->action }}</bdi></span></td>
+                        @endif
                         <td class="c-quiet c-mono"><bdi dir="ltr">{{ $log->ip_address }}</bdi></td>
                         <td class="c-quiet c-wrap c-line">@if ($log->metadata)<bdi>{{ Str::limit($log->metadata, 160) }}</bdi>@elseif ($log->model_type){{ class_basename($log->model_type) }} #{{ $log->model_id }}@endif</td>
                     </tr>

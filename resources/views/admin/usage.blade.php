@@ -161,7 +161,7 @@
                         {{-- Amber: rows the run has never reached, which is the sign of a cron
                              that is not keeping up. --}}
                         <td class="c-num {{ $pass['never_attempted'] > 0 ? 'usage-waiting' : 'c-quiet' }}" data-label="{{ __('messages.translation_never_attempted') }}">{{ number_format($pass['never_attempted']) }}</td>
-                        <td class="c-num c-quiet" data-label="{{ __('messages.translation_longest_waiting') }}">{{ $pass['oldest'] ? \Carbon\Carbon::parse($pass['oldest'])->diffForHumans() : __('messages.never') }}</td>
+                        <td class="c-num c-quiet" data-label="{{ __('messages.translation_longest_waiting') }}">{{ $pass['oldest'] ? \Carbon\Carbon::parse($pass['oldest'])->diffForHumans() : '-' }}</td>
                     </tr>
                     @endforeach
                 </tbody>

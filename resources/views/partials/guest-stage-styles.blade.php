@@ -562,6 +562,10 @@
         .gk-stage .gk-head-actions { display: flex; gap: .625rem; margin: 1.25rem 0 0; }
         .gk-stage .gk-head:not(.gk-head-logoed) .gk-head-actions { margin-inline-start: 0; }
         .gk-stage .gk-head-acts-rest { display: none; }
+        {{-- With no main button Share stood alone on its line and the others on the next: one row. --}}
+        .gk-stage .gk-head-actions:not(:has(> .gk-btn:not(.gk-head-share))) .gk-head-acts-rest { display: contents; }
+        .gk-stage .gk-head-acts-rest .gk-btn { flex: 1 1 auto; min-height: 3rem; border-radius: .875rem; font-size: 1rem; }
+        .gk-stage .gk-head:not(:has(.gk-head-actions > .gk-btn:not(.gk-head-share))) .gk-head-more-actions { display: none; }
         .gk-stage .gk-head-actions > .gk-btn:not(.gk-btn-icon), .gk-stage .gk-head-actions > a.gk-btn:not(.gk-btn-icon) { flex: 1 1 auto; min-height: 3rem; border-radius: .875rem; font-size: 1rem; }
         {{-- Share in words beside the full-width main button (his ask: wider, with a label). --}}
         .gk-stage .gk-head-actions > .gk-head-share { width: auto; min-width: 3rem; height: 3rem; gap: .5rem; padding-inline: 1.375rem; border-radius: .875rem; font-size: 1rem; }

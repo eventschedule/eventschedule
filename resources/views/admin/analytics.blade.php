@@ -92,7 +92,9 @@
             </x-page-card>
         </div>
 
-        <div class="page-grid2">
+        {{-- Nobody connects an account on a selfhosted site: its owner's keys are in the .env file. --}}
+        @php $showStripeFunnel = $stripeConnected || config('app.hosted'); @endphp
+        <div @class(['page-grid2' => $showStripeFunnel])>
             <x-page-card :title="__('messages.feature_adoption')">
                 <div class="insight-bars">
                     @foreach ($features as [$label, $percent, $count])
@@ -106,10 +108,11 @@
                     @endforeach
                 </div>
                 <x-slot name="foot">
-                    <p class="mt-4">@lang('messages.based_on_total_schedules', ['count' => number_format($totalSchedules)])</p>
+                    <p class="mt-4">@lang('messages.total_schedules_count', ['count' => number_format($totalSchedules)])</p>
                 </x-slot>
             </x-page-card>
 
+            @if ($showStripeFunnel)
             {{-- From a connected account to a finished one to an event that takes payment. The
                  share under a step is of the step before it; it was a line of bare numbers and
                  arrows under the chart. --}}
@@ -136,6 +139,7 @@
                     </div>
                 </div>
             </x-page-card>
+            @endif
         </div>
 
         <x-page-card :title="__('messages.top_schedules_by_events')">
@@ -248,6 +252,7 @@
                 }
             });
 
+            @if ($showStripeFunnel)
             // Stripe Funnel Chart
             const stripeFunnelCtx = document.getElementById('stripeFunnelChart').getContext('2d');
             new Chart(stripeFunnelCtx, {
@@ -292,6 +297,7 @@
                     }
                 }
             });
+            @endif
 
             // Top Schedules Chart
             @if ($topSchedulesByEvents->isNotEmpty())

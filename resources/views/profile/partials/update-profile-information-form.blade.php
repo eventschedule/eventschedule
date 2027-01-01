@@ -33,6 +33,9 @@
 
             <div class="grid gap-6 sm:grid-cols-2">
 
+            {{-- With no SMS service on a selfhosted site nothing is ever sent to a number, so none is
+                 asked for; one that is stored can still be changed or taken off. --}}
+            @if (config('app.hosted') || $user->phone || $errors->has('phone') || \App\Services\Messaging\SmsService::isConfigured())
             <div id="phone-field">
                 <x-input-label for="phone" :value="__('messages.phone_number')" optional />
                 <x-phone-input name="phone" :value="old('phone', $user->phone)" :disabled="is_demo_mode()" />
@@ -64,6 +67,7 @@
                     @endif
                 @endif
             </div>
+            @endif
 
             @if (isset($editorRoles) && $editorRoles->count() > 1)
             <div>

@@ -189,41 +189,6 @@
         </x-page-card>
         @endif
 
-        <x-page-card :title="__('messages.header_footer_code')" :lead="__('messages.header_footer_code_intro')">
-            <form method="POST" action="{{ route('admin.settings.update') }}" class="{{ $formClass }}">
-                @csrf
-
-                <div class="page-form-fields">
-                    <x-page-notice tone="warn">{{ __('messages.header_footer_code_warning') }}</x-page-notice>
-
-                    <div>
-                        <x-input-label for="custom_header_code" :value="__('messages.custom_header_code')" />
-                        <textarea id="custom_header_code" name="custom_header_code" rows="8" dir="ltr" {{ $demo ? 'disabled' : '' }}
-                            class="{{ $codeClass }}"
-                            placeholder="<!-- Google Tag Manager -->">{{ old('custom_header_code', $custom_header_code) }}</textarea>
-                        <p class="sys-help">{{ __('messages.custom_header_code_help') }}</p>
-                        <x-input-error class="mt-2" :messages="$errors->get('custom_header_code')" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="custom_footer_code" :value="__('messages.custom_footer_code')" />
-                        <textarea id="custom_footer_code" name="custom_footer_code" rows="8" dir="ltr" {{ $demo ? 'disabled' : '' }}
-                            class="{{ $codeClass }}">{{ old('custom_footer_code', $custom_footer_code) }}</textarea>
-                        <p class="sys-help">{{ __('messages.custom_footer_code_help') }}</p>
-                        <x-input-error class="mt-2" :messages="$errors->get('custom_footer_code')" />
-                    </div>
-
-                    @if ($demo)
-                    <x-page-notice tone="warn">{{ __('messages.demo_mode_settings_disabled') }}</x-page-notice>
-                    @endif
-                </div>
-
-                <div class="page-form-actions">
-                    <x-brand-button type="submit" data-quiet-until-change>{{ __('messages.save') }}</x-brand-button>
-                </div>
-            </form>
-        </x-page-card>
-
         @if ($federationAvailable)
         {{-- Anchor target for the dashboard adoption prompt's "Open settings" link. Arriving from
              the dashboard's invitation, it is marked and says what happens next (once: a flash). --}}
@@ -846,5 +811,41 @@
             </form>
         </x-page-card>
         @endif
+
+        {{-- Last: it is for few. --}}
+        <x-page-card :title="__('messages.header_footer_code')" :lead="__('messages.header_footer_code_intro')">
+            <form method="POST" action="{{ route('admin.settings.update') }}" class="{{ $formClass }}">
+                @csrf
+
+                <div class="page-form-fields">
+                    <x-page-notice tone="warn">{{ __('messages.header_footer_code_warning') }}</x-page-notice>
+
+                    <div>
+                        <x-input-label for="custom_header_code" :value="__('messages.custom_header_code')" />
+                        <textarea id="custom_header_code" name="custom_header_code" rows="8" dir="ltr" {{ $demo ? 'disabled' : '' }}
+                            class="{{ $codeClass }}"
+                            placeholder="<!-- Google Tag Manager -->">{{ old('custom_header_code', $custom_header_code) }}</textarea>
+                        <p class="sys-help">{{ __('messages.custom_header_code_help') }}</p>
+                        <x-input-error class="mt-2" :messages="$errors->get('custom_header_code')" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="custom_footer_code" :value="__('messages.custom_footer_code')" />
+                        <textarea id="custom_footer_code" name="custom_footer_code" rows="8" dir="ltr" {{ $demo ? 'disabled' : '' }}
+                            class="{{ $codeClass }}">{{ old('custom_footer_code', $custom_footer_code) }}</textarea>
+                        <p class="sys-help">{{ __('messages.custom_footer_code_help') }}</p>
+                        <x-input-error class="mt-2" :messages="$errors->get('custom_footer_code')" />
+                    </div>
+
+                    @if ($demo)
+                    <x-page-notice tone="warn">{{ __('messages.demo_mode_settings_disabled') }}</x-page-notice>
+                    @endif
+                </div>
+
+                <div class="page-form-actions">
+                    <x-brand-button type="submit" data-quiet-until-change>{{ __('messages.save') }}</x-brand-button>
+                </div>
+            </form>
+        </x-page-card>
     </div>
 </x-app-admin-layout>

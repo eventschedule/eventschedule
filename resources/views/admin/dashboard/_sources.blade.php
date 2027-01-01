@@ -64,7 +64,8 @@
         @endif
 
         <div class="mt-auto px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style="border-top: 1px solid var(--ap-hairline)">
-            <p class="text-xs text-gray-500 dark:text-gray-400 max-w-[24rem]">@lang('messages.admin_dash_consent_note')</p>
+            {{-- About the marketing pages, which a selfhosted site does not have. --}}
+            <p class="text-xs text-gray-500 dark:text-gray-400 max-w-[24rem]">@if (config('app.hosted') || config('app.is_nexus'))@lang('messages.admin_dash_consent_note')@endif</p>
             <x-link :href="route('admin.users')" class="text-sm font-medium whitespace-nowrap">@lang('messages.traffic_sources')</x-link>
         </div>
     @endif
