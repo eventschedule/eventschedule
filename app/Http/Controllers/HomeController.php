@@ -264,8 +264,16 @@ class HomeController extends Controller
                             ->whereIn('role_id', $roleIds)
                             ->where('is_accepted', true);
                     });
-                })->orWhere(function ($query) use ($user) {
-                    $query->where('user_id', $user->id);
+                })->orWhere(function ($query) use ($user, $roleIds) {
+                    $query->where('user_id', $user->id)
+                        // A booking or a request sent to a schedule is stored as its owner's own
+                        // event while it waits, and keeps its link once declined. Neither is on:
+                        // the schedule's own month and "Coming up" beside this one leave both out.
+                        ->whereNotExists(fn ($query) => $query->from('event_role')
+                            ->whereColumn('event_role.event_id', 'events.id')
+                            ->whereColumn('event_role.role_id', 'events.creator_role_id')
+                            ->whereIn('event_role.role_id', $roleIds)
+                            ->where(fn ($query) => $query->whereNull('is_accepted')->orWhere('is_accepted', false)));
                 });
             })
             ->inMonth($startOfGridUtc, $endOfGridUtc)
