@@ -88,7 +88,7 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
     public function test_a_page_says_what_there_is_to_do_on_it(): void
     {
         // The words are in the page's data: both pages are drawn in the browser.
-        $this->page(route('admin.translations.index'))->assertSee(substr(json_encode(__('messages.translations_already_done')), 1, -1), false);
+        $this->page(route('admin.translations'))->assertSee(substr(json_encode(__('messages.translations_already_done')), 1, -1), false);
         $this->page(route('event.create', ['subdomain' => $this->schedule()->subdomain]))->assertSee(substr(json_encode(__('messages.payment_in_person_hint')), 1, -1), false);
     }
 
