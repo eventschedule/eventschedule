@@ -2,6 +2,9 @@
 
 namespace Tests\Browser;
 
+use App\Models\Event;
+use App\Models\PromoCode;
+use App\Models\Sale;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\Browser\Traits\AccountSetupTrait;
@@ -75,6 +78,38 @@ class TicketFormJourneyTest extends DuskTestCase
             $browser->waitUntil("document.getElementById('gp-mobile-cta').offsetHeight === 0", 5);
             $browser->waitUntil("document.documentElement.classList.contains('es-a11y-cta-offset')", 5);
             $this->assertTrue($this->js($browser, "return document.querySelectorAll('[data-hidden-by-form]').length > 0;"), 'and what follows the form is put away, as it is when the button opens it');
+        });
+    }
+
+    /** A code typed and never applied was dropped by Checkout, which took the full price. */
+    public function test_checkout_applies_a_promo_code_that_was_only_typed(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $this->setupTestAccount($browser);
+            $this->createTestVenue($browser);
+            $this->createTestTalent($browser);
+            $this->createTestEventWithTickets($browser);
+            PromoCode::create(['event_id' => Event::query()->sole()->id, 'code' => 'LIGHTS20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+
+            $browser->visit('/talent/venue?tickets=true')->waitFor('#promo-code-input', 15);
+            $this->setQuantities($browser, 2);
+
+            // One that does not exist stops the order, once, and says so in the bar.
+            $browser->scrollIntoView('#promo-code-input')->type('#promo-code-input', 'NOTHING');
+            $this->pressCheckout($browser);
+            $browser->waitFor('#checkout-problem', 10)
+                ->assertSeeIn('#checkout-problem', __('messages.promo_code_invalid'))
+                ->assertPathIs('/talent/venue');
+            $this->assertSame(0, Sale::count(), 'nothing was ordered at the full price');
+
+            // The right one is applied by Checkout itself, and the order goes on by itself.
+            $browser->clear('#promo-code-input')->type('#promo-code-input', 'LIGHTS20');
+            $this->pressCheckout($browser);
+            $browser->waitUsing(30, 250, fn () => Sale::count() === 1);
+
+            $sale = Sale::query()->sole();
+            $this->assertSame(4.0, (float) $sale->discount_amount);
+            $this->assertSame(16.0, (float) $sale->payment_amount);
         });
     }
 
