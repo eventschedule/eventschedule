@@ -373,6 +373,7 @@ class HelpUtils
         // federation is one card on a page that is mostly about header and footer code.
         'admin/federation*' => '/docs/selfhost/federation',
         'admin/settings*' => '/docs/selfhost/admin#system-settings',
+        'admin/email*' => '/docs/selfhost/email#admin-page',
         // The short form a new schedule starts on, which is what Getting Started describes.
         'new/*' => '/docs/getting-started#create-schedule',
     ];

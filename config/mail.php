@@ -2,6 +2,12 @@
 
 use App\Support\MailSender;
 
+$default = env('MAIL_MAILER', 'log');
+$from = [
+    'address' => MailSender::address(env('MAIL_FROM_ADDRESS'), env('MAIL_USERNAME'), env('APP_URL')),
+    'name' => MailSender::name(env('MAIL_FROM_NAME')),
+];
+
 return [
 
     /*
@@ -16,7 +22,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => $default,
 
     /*
     |--------------------------------------------------------------------------
@@ -110,9 +116,19 @@ return [
     |
     */
 
-    'from' => [
-        'address' => MailSender::address(env('MAIL_FROM_ADDRESS'), env('MAIL_USERNAME'), env('APP_URL')),
-        'name' => MailSender::name(env('MAIL_FROM_NAME')),
-    ],
+    'from' => $from,
+
+    /*
+    |--------------------------------------------------------------------------
+    | What .env Says
+    |--------------------------------------------------------------------------
+    |
+    | The two above, as they were configured. A selfhost install without a mailer
+    | in .env may have one from its admin pages, which then takes their place while
+    | the app runs (App\Services\Mail\InstallMailSettings). Never changed itself.
+    |
+    */
+
+    'configured' => ['default' => $default, 'from' => $from],
 
 ];

@@ -61,7 +61,7 @@ return [
     '/docs/schedule-styling' => '2026-12-22',
     '/docs/selfhost' => '2026-11-28',
     '/docs/selfhost/accessibility' => '2026-10-23',
-    '/docs/selfhost/admin' => '2026-12-30',
+    '/docs/selfhost/admin' => '2027-01-01',
     '/docs/selfhost/ai' => '2027-01-01',
     '/docs/selfhost/apple-wallet' => '2026-11-11',
     '/docs/selfhost/boost' => '2026-10-23',

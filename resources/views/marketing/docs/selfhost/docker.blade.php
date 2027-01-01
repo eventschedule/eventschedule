@@ -218,7 +218,8 @@ TRUSTED_PROXIES=*</code></pre>
             </svg>
             5. Set Up Email
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Email carries ticket confirmations, password resets and team invites, so set it up before you sell anything. Add your SMTP server to <code class="doc-inline-code">.env</code>:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Email carries ticket confirmations, password resets and team invites, so set it up before you sell anything. Sign in and open <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>: pick your provider, type the user name and password, and it sends you a test. Nothing has to be restarted.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Or add your SMTP server to <code class="doc-inline-code">.env</code>, which then goes before the page:</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">
@@ -234,7 +235,7 @@ MAIL_FROM_ADDRESS=events@example.com
 MAIL_FROM_NAME="Your Venue"</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Port 465 uses SSL and any other port upgrades with STARTTLS. Run <code class="doc-inline-code">docker compose up -d</code> to apply it. The <a href="{{ route('marketing.docs.selfhost.email') }}" class="doc-link">Email guide</a> covers the other drivers and what is sent when.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Port 465 uses SSL and any other port upgrades with STARTTLS. Run <code class="doc-inline-code">docker compose up -d</code> to apply it. The <a href="{{ route('marketing.docs.selfhost.email') }}" class="doc-link">Email guide</a> covers both ways, the other drivers and what is sent when.</p>
     </section>
 
     <section id="payments" class="doc-section">

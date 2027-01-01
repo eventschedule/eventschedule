@@ -99,7 +99,7 @@
                     {!! __('messages.app_update_mail_help', ['email' => '<bdi dir="ltr">'.e($update_mail['email']).'</bdi>']) !!}
                 @else
                     {{ __('messages.app_update_mail_not_set_up') }}
-                    <x-link :href="marketing_url('/docs/selfhost/email')" target="_blank">{{ __('messages.set_up_email') }}</x-link>
+                    <x-mail-setup-link />
                 @endif
             </p>
         </div>

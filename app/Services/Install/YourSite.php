@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\Mail\InstallMail;
+use App\Services\Mail\InstallMailTest;
 use App\Services\Scheduler\SchedulerHealth;
 
 /**
@@ -139,8 +140,11 @@ final class YourSite
     {
         $sends = InstallMail::sends();
         $skipped = ! $sends && $this->stored()['no_email'];
+        // What the page saved was accepted once; what .env says may never have been tried. Either is
+        // taken at its word until a test of it has gone wrong.
+        $failed = $sends && (InstallMailTest::last()['problem'] ?? null) !== null;
 
-        return ['key' => 'email', 'done' => $sends || $skipped, 'skipped' => $skipped];
+        return ['key' => 'email', 'done' => ($sends && ! $failed) || $skipped, 'skipped' => $skipped, 'failed' => $failed];
     }
 
     /** @return array<string, mixed> */

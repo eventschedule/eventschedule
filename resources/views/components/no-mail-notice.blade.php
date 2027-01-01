@@ -6,7 +6,7 @@
     <p class="news-notice-body">{{ $slot }}@if (! $runsTheSite) {{ __('messages.no_mail_ask_admin') }}@endif</p>
     @if ($runsTheSite)
     <x-slot name="action">
-        <x-link :href="\App\Services\Mail\InstallMail::setupUrl()" target="_blank">{{ __('messages.how_to_set_up_email') }}</x-link>
+        <x-mail-setup-link />
     </x-slot>
     @endif
 </x-page-notice>

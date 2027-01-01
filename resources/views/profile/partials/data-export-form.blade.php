@@ -17,7 +17,7 @@
         <x-page-notice tone="warn">
             {{ __('messages.no_mail_data_export') }}
             <x-slot name="action">
-                <x-link :href="\App\Services\Mail\InstallMail::setupUrl()" target="_blank">{{ __('messages.how_to_set_up_email') }}</x-link>
+                <x-mail-setup-link />
             </x-slot>
         </x-page-notice>
     @else

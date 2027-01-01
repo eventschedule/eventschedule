@@ -9,6 +9,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminCopyController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminDomainController;
+use App\Http\Controllers\AdminEmailController;
 use App\Http\Controllers\AdminFederationController;
 use App\Http\Controllers\AdminFeedController;
 use App\Http\Controllers\AdminGrowthController;
@@ -783,6 +784,12 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/app-update/check', [AppUpdateController::class, 'check'])
             ->name('admin.app_update.check')
             ->middleware('throttle:5,1');
+        // How a selfhost install sends email. Registered everywhere and 404'd in the controller on
+        // the hosted service and the nexus, as App Update is.
+        Route::get('/admin/email', [AdminEmailController::class, 'show'])->name('admin.email');
+        Route::post('/admin/email', [AdminEmailController::class, 'save'])->name('admin.email.save');
+        Route::post('/admin/email/test', [AdminEmailController::class, 'test'])->name('admin.email.test');
+        Route::post('/admin/email/forget', [AdminEmailController::class, 'forget'])->name('admin.email.forget');
         Route::get('/admin/settings', [AdminSettingsController::class, 'settings'])->name('admin.settings');
         Route::post('/admin/settings', [AdminSettingsController::class, 'updateSettings'])->name('admin.settings.update');
         // Own endpoint, not admin.settings.update: cards sharing that action have to carry

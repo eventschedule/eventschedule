@@ -1,14 +1,15 @@
 <x-docs-page
     key="selfhost/email"
     title="Email Setup for a Selfhosted Install - Event Schedule"
-    description="Set up SMTP, Amazon SES or sendmail for a selfhosted Event Schedule, and see which emails it sends on its own, from ticket confirmations to on-sale alerts."
+    description="Set up email for a selfhosted Event Schedule from its admin pages or in .env, and see which emails it sends on its own, from ticket confirmations to on-sale alerts."
     lede="Configure email delivery so your Event Schedule install can send ticket confirmations, newsletters, subscriber digests, on-sale alerts, account emails and owner notifications."
     article-description="Configure email sending for your selfhosted Event Schedule instance. Set up SMTP, Amazon SES or another mail driver, and see which emails go out automatically and what each one needs."
 >
     <x-slot:toc>
         <x-doc-nav-link href="#overview">Overview</x-doc-nav-link>
         <x-doc-nav-link href="#what-is-sent">What Is Sent Automatically</x-doc-nav-link>
-        <x-doc-nav-link href="#smtp">SMTP Setup</x-doc-nav-link>
+        <x-doc-nav-link href="#admin-page">From the Admin Pages</x-doc-nav-link>
+        <x-doc-nav-link href="#smtp">SMTP in .env</x-doc-nav-link>
         <x-doc-nav-link href="#drivers">Other Mail Drivers</x-doc-nav-link>
         <x-doc-nav-link href="#sender">Sender Configuration</x-doc-nav-link>
         <x-doc-nav-link href="#testing">Testing</x-doc-nav-link>
@@ -24,7 +25,7 @@
             </svg>
             Overview
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Mail is configured once for the whole install, in your <code class="doc-inline-code">.env</code> file. Every schedule on the instance sends through that one mail transport. Without a working mail configuration these features do nothing:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Mail is set up once for the whole install: on the <a href="#admin-page" class="doc-link">Email page</a> of the admin pages, which is the easy way, or in your <code class="doc-inline-code">.env</code> file. Every schedule on the instance sends through that one mail transport. Without a working mail configuration these features do nothing:</p>
 
         <div class="doc-fields doc-fields--2">
             <div class="doc-field">
@@ -47,11 +48,11 @@
 
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">The default is not a real mail transport</div>
-            <p>Out of the box <code class="doc-inline-code">MAIL_MAILER=log</code>, and Event Schedule treats <code class="doc-inline-code">log</code> and <code class="doc-inline-code">array</code> as "no mail transport": nothing is delivered. Configure a real driver before you take a single booking.</p>
+            <p>Out of the box <code class="doc-inline-code">MAIL_MAILER=log</code>, and Event Schedule treats <code class="doc-inline-code">log</code> and <code class="doc-inline-code">array</code> as "no mail transport": nothing is delivered. Set email up before you take a single booking.</p>
         </div>
 
         <h3 id="no-transport" class="doc-subheading">What happens with no mail transport</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">While <code class="doc-inline-code">MAIL_MAILER</code> is <code class="doc-inline-code">log</code> or <code class="doc-inline-code">array</code>, an email goes one of two ways:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">While <code class="doc-inline-code">MAIL_MAILER</code> is <code class="doc-inline-code">log</code> or <code class="doc-inline-code">array</code> and nothing is set up under <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>, an email goes one of two ways:</p>
 
         <div class="doc-fields doc-fields--2">
             <div class="doc-field">
@@ -237,6 +238,31 @@
         </div>
     </section>
 
+    <!-- From the Admin Pages -->
+    <section id="admin-page" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+            </svg>
+            From the Admin Pages
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Open <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>. It needs no file on the server and no restart, and works the same on a Docker install.</p>
+
+        <ol class="doc-list doc-list-numbered mb-6">
+            <li><strong class="text-gray-900 dark:text-white">Choose what sends your email.</strong> An email account you have (Gmail, iCloud Mail, Yahoo or Fastmail), a service that sends email for websites (Amazon SES, Brevo, Mailgun, Mailjet, Postmark, Resend, SendGrid or SMTP2GO), or <strong class="text-gray-900 dark:text-white">Another mail server</strong>. The server and the port of a known one are filled in for you, under <strong class="text-gray-900 dark:text-white">Server details</strong>.</li>
+            <li><strong class="text-gray-900 dark:text-white">Type what it asks for.</strong> An email account wants an app password, which is not the one you sign in with. The page says what each one needs and links to where you make it.</li>
+            <li><strong class="text-gray-900 dark:text-white">Press Send a test and save.</strong> A test email goes to your own account's address. The settings are saved once the mail server has accepted it, and used from then on.</li>
+        </ol>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">If the test does not go through, the page says what was wrong, such as a password that was not accepted, a port that does not answer or a sender address your provider has not confirmed. Nothing is saved then, and settings that were already in use stay in use.</p>
+        <ul class="doc-list">
+            <li><strong class="text-gray-900 dark:text-white">Your .env file comes first.</strong> While <code class="doc-inline-code">MAIL_MAILER</code> there is anything but <code class="doc-inline-code">log</code> or <code class="doc-inline-code">array</code>, those settings are used and the page only shows them and sends a test. To set email up on the page instead, take <code class="doc-inline-code">MAIL_MAILER</code> out of the file.</li>
+            <li><strong class="text-gray-900 dark:text-white">The password is stored encrypted</strong> with your install's <code class="doc-inline-code">APP_KEY</code> and is never shown again. It was typed for one server, so changing the server, the port, the encryption or the user name asks for it again. If <code class="doc-inline-code">APP_KEY</code> changes, it can no longer be read, and the page asks you to type it once more.</li>
+            <li><strong class="text-gray-900 dark:text-white">Send me a test</strong> tries the settings in use at any time. <strong class="text-gray-900 dark:text-white">Stop using it</strong> deletes them.</li>
+            <li><strong class="text-gray-900 dark:text-white">Microsoft 365</strong> goes under <strong class="text-gray-900 dark:text-white">Another mail server</strong>, with the values in the <a href="#smtp" class="doc-link">list below</a>.</li>
+        </ul>
+    </section>
+
     <!-- SMTP Setup -->
     <section id="smtp" class="doc-section">
         <h2 class="doc-heading">
@@ -244,9 +270,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            SMTP Setup
+            SMTP in .env
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">SMTP is the recommended setup for a selfhosted install: it works with every provider and needs no extra packages. You can point it at your hosting provider's mail server, a mailbox at Gmail or Microsoft 365, or a transactional email service such as Amazon SES, Mailgun or Postmark.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Prefer a file to the <a href="#admin-page" class="doc-link">Email page</a>, or set servers up by script? Put the same settings in <code class="doc-inline-code">.env</code>. SMTP is the recommended setup for a selfhosted install: it works with every provider and needs no extra packages. You can point it at your hosting provider's mail server, a mailbox at Gmail or Microsoft 365, or a transactional email service such as Amazon SES, Mailgun or Postmark.</p>
 
         <h3 class="doc-subheading">Configure it in four steps</h3>
         <ol class="doc-list doc-list-numbered mb-6">
@@ -467,7 +493,7 @@
             </svg>
             Sender Configuration
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">The <code class="doc-inline-code">MAIL_FROM_ADDRESS</code> and <code class="doc-inline-code">MAIL_FROM_NAME</code> determine who emails appear to come from. A fresh install ships with <code class="doc-inline-code">MAIL_FROM_ADDRESS="hello@example.com"</code>, a reserved example domain that no receiving server will trust, so change it to an address on a domain you control before you send anything.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">With email set up on the <a href="#admin-page" class="doc-link">Email page</a>, the sender is the address and the name typed there. In <code class="doc-inline-code">.env</code>, <code class="doc-inline-code">MAIL_FROM_ADDRESS</code> and <code class="doc-inline-code">MAIL_FROM_NAME</code> determine who emails appear to come from. A fresh install ships with <code class="doc-inline-code">MAIL_FROM_ADDRESS="hello@example.com"</code>, a reserved example domain that no receiving server will trust, so change it to an address on a domain you control before you send anything.</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">
@@ -502,7 +528,7 @@
             </svg>
             Testing
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">After configuring your email settings, verify that mail is really being sent. The <strong class="text-gray-900 dark:text-white">Send Test Email</strong> button for SMTP settings belongs to the hosted-only <strong class="text-gray-900 dark:text-white">Email Settings</strong> row, so on a selfhosted install you test the transport from the command line.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">After configuring your email settings, verify that mail is really being sent. The quickest way is <strong class="text-gray-900 dark:text-white">Send me a test</strong> under <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>, which also tests settings that are in <code class="doc-inline-code">.env</code> and says what was wrong. The same from the command line:</p>
 
         <ol class="doc-steps">
             <li class="doc-step">
@@ -563,7 +589,8 @@
             <div class="doc-field">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Emails not sending</h3>
                 <ul class="doc-list text-sm">
-                    <li>Verify <code class="doc-inline-code">MAIL_MAILER</code> is not still <code class="doc-inline-code">log</code> or <code class="doc-inline-code">array</code> (<code class="doc-inline-code">log</code> is the default)</li>
+                    <li>Press <strong class="text-gray-900 dark:text-white">Send me a test</strong> under <strong class="text-gray-900 dark:text-white">Admin &gt; System &gt; Email</strong>: it names the most common problems</li>
+                    <li>With settings in <code class="doc-inline-code">.env</code>, verify <code class="doc-inline-code">MAIL_MAILER</code> is not still <code class="doc-inline-code">log</code> or <code class="doc-inline-code">array</code> (<code class="doc-inline-code">log</code> is the default)</li>
                     <li>Run <code class="doc-inline-code">php artisan config:clear</code> after changing <code class="doc-inline-code">.env</code></li>
                     <li>Check <code class="doc-inline-code">storage/logs/laravel.log</code> for error messages</li>
                     <li>If <code class="doc-inline-code">QUEUE_CONNECTION</code> is not <code class="doc-inline-code">sync</code>, confirm the <code class="doc-inline-code">schedule:run</code> cron job is installed. It is what runs the queue worker; check <code class="doc-inline-code">storage/logs/scheduler.log</code> and the <code class="doc-inline-code">failed_jobs</code> table</li>

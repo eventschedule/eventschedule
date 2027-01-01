@@ -2,11 +2,14 @@
 
 namespace App\Services\Mail;
 
+use Illuminate\Support\Facades\Route;
+
 /**
  * Whether mail leaves this install at all: what a page asks before it says that something was sent.
  *
- * The hosted install always sends. A selfhost install sends once MAIL_MAILER names a real transport;
- * until then (it ships as `log`) every message is written to storage/logs/laravel.log and nobody gets
+ * The hosted install always sends. A selfhost install sends once MAIL_MAILER names a real transport,
+ * or its admin has set a mail server up on /admin/email (InstallMailSettings); until then (it ships
+ * with `log`) every message is written to storage/logs/laravel.log and nobody gets
  * it. A schedule's own mail server is a hosted setting (RoleMailerService::shouldUseRoleMailer()), so
  * it makes no difference here. Whether a schedule on hosted may send what is asked of it is
  * EmailService::canSendScheduleMail()'s question, not this one.
@@ -23,10 +26,24 @@ final class InstallMail
             || ($mailer === 'array' && config('app.is_testing'));
     }
 
-    /** Where somebody is sent to set mail up. The one place to change when the app has a page for it. */
+    /**
+     * Whether the app has a page to set mail up on: everywhere but where mail is set up by a deploy.
+     * Right after an update a server may still hold the routes that the version before cached.
+     */
+    public static function isSetUpHere(): bool
+    {
+        return InstallMailSettings::offered() && Route::has('admin.email');
+    }
+
+    /** Where whoever runs this install is sent to set mail up. */
     public static function setupUrl(): string
     {
-        return marketing_url('/docs/selfhost/email#smtp');
+        return self::isSetUpHere() ? route('admin.email') : marketing_url('/docs/selfhost/email#smtp');
+    }
+
+    public static function setupLabel(): string
+    {
+        return __(self::isSetUpHere() ? 'messages.set_up_email' : 'messages.how_to_set_up_email');
     }
 
     /** Whether a message that could not leave is in the log, where whoever runs the server can read it. */

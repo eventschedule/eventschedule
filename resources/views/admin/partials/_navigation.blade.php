@@ -70,6 +70,7 @@
             'logs' => ['label' => __('messages.logs'), 'href' => route('admin.logs')],
             'app-update' => ! config('app.is_nexus') ? ['label' => __('messages.app_update'), 'href' => route('admin.app_update')] : null,
             'settings' => ['label' => __('messages.settings'), 'href' => route('admin.settings')],
+            'email' => \App\Services\Mail\InstallMail::isSetUpHere() ? ['label' => __('messages.email'), 'href' => route('admin.email')] : null,
             'translations' => ['label' => __('messages.translations'), 'href' => route('admin.translations')],
             'legal' => ['label' => __('messages.legal_pages'), 'href' => route('admin.legal')],
             'federation' => config('app.is_nexus') ? ['label' => __('messages.federation'), 'href' => route('admin.federation')] : null,

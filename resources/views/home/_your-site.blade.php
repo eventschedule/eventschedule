@@ -67,20 +67,16 @@
             <x-copy-link id="your-site-then" quiet wrap :value="$row['then']" :label="__('messages.your_site_then_run')" :copy="__('messages.copy')" />
             @endif
             @elseif ($row['key'] === 'email')
-            <p>{{ ltr_runs(__('messages.your_site_email_body')) }}</p>
+            <p>{{ __($row['failed'] ? 'messages.your_site_email_failed' : 'messages.your_site_email_body') }}</p>
             <div class="your-site-actions">
-                <x-secondary-link :href="\App\Services\Mail\InstallMail::setupUrl()" target="_blank" rel="noopener">
-                    {{ __('messages.how_to_set_up_email') }}
-                    {{-- x-link's own mark, on a button. --}}
-                    <svg class="ms-1.5 h-3.5 w-3.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor" stroke="currentColor" stroke-width="0.5" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5zm7.25-.75a.75.75 0 01.75-.75h3.5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0V6.31l-5.47 5.47a.75.75 0 01-1.06-1.06l5.47-5.47H12.25a.75.75 0 01-.75-.75z" clip-rule="evenodd" />
-                    </svg>
-                </x-secondary-link>
+                <x-secondary-link :href="\App\Services\Mail\InstallMail::setupUrl()">{{ __($row['failed'] ? 'messages.email_settings' : 'messages.set_up_email') }}</x-secondary-link>
+                @if (! $row['failed'])
                 <form method="POST" action="{{ route('home.your_site') }}">
                     @csrf
                     <input type="hidden" name="do" value="no_email">
                     <button type="submit" class="ap-text-action">{{ __('messages.your_site_no_email') }}</button>
                 </form>
+                @endif
             </div>
             @else
             <p>

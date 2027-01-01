@@ -37,6 +37,7 @@
             <x-doc-nav-link href="#system-logs">Logs</x-doc-nav-link>
             <x-doc-nav-link href="#system-app-update">App Update</x-doc-nav-link>
             <x-doc-nav-link href="#system-settings">Settings</x-doc-nav-link>
+            <x-doc-nav-link href="#system-email">Email</x-doc-nav-link>
             <x-doc-nav-link href="#system-translations">Translations</x-doc-nav-link>
             <x-doc-nav-link href="#system-legal-pages">Legal Pages</x-doc-nav-link>
             <x-doc-nav-link href="#system-federation">Federation</x-doc-nav-link>
@@ -84,7 +85,7 @@
                     </tr>
                     <tr>
                         <td>System</td>
-                        <td><a href="#system-audit-log" class="doc-link">Audit Log</a>, <a href="#system-queue" class="doc-link">Queue</a>, <a href="#system-logs" class="doc-link">Logs</a>, <a href="#system-app-update" class="doc-link">App Update</a>, <a href="#system-settings" class="doc-link">Settings</a>, <a href="#system-translations" class="doc-link">Translations</a>, <a href="#system-legal-pages" class="doc-link">Legal Pages</a>, <a href="#system-federation" class="doc-link">Federation</a>, <a href="#system-support" class="doc-link">Support</a></td>
+                        <td><a href="#system-audit-log" class="doc-link">Audit Log</a>, <a href="#system-queue" class="doc-link">Queue</a>, <a href="#system-logs" class="doc-link">Logs</a>, <a href="#system-app-update" class="doc-link">App Update</a>, <a href="#system-settings" class="doc-link">Settings</a>, <a href="#system-email" class="doc-link">Email</a>, <a href="#system-translations" class="doc-link">Translations</a>, <a href="#system-legal-pages" class="doc-link">Legal Pages</a>, <a href="#system-federation" class="doc-link">Federation</a>, <a href="#system-support" class="doc-link">Support</a></td>
                         <td>App Update: every install except eventschedule.com. Federation (the moderation queue for other installs): eventschedule.com only. Support: the support chat inbox when <code class="doc-inline-code">IS_HOSTED=true</code>, or, on a selfhosted install where it is available, your own conversation with Event Schedule</td>
                     </tr>
                 </tbody>
@@ -1367,6 +1368,17 @@
             <div class="doc-callout-title">Your own visit statistics need no consent</div>
             <p>The built-in analytics store daily totals only: views per device type, referrer, country and campaign tag. These totals hold no per-visitor record (Realtime, when on, is the one place that keeps a per-visitor record, for about an hour). IP address and user-agent are hashed with your <code class="doc-inline-code">APP_KEY</code> and a salt that rotates daily, purely to deduplicate and filter bots, and that hash lives in the cache until midnight rather than in the database. Nothing is read from or written to the visitor's device, so no banner is required for it.</p>
         </div>
+    </section>
+
+    <!-- System: Email -->
+    <section id="system-email" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+            </svg>
+            Email
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Where a selfhosted install is told how to send its email: pick a provider or another mail server, type the user name and password, and press <strong class="text-gray-900 dark:text-white">Send a test and save</strong>. The page then shows what is in use and when the last test was accepted, with <strong class="text-gray-900 dark:text-white">Send me a test</strong> to try it again. It is not shown on eventschedule.com. See <a href="{{ route('marketing.docs.selfhost.email') }}#admin-page" class="doc-link">Email Setup</a> for every step, and for what happens when the settings are in <code class="doc-inline-code">.env</code>.</p>
     </section>
 
     <!-- System: Translations -->
