@@ -333,7 +333,10 @@ if (AnalyticsPageConfig.eventPicker) {
                 Object.keys(byKey).forEach(function (key) {
                     var index = chart.data.labels.indexOf(key);
                     if (index < 0) return;
-                    var cx = x.getPixelForValue(index), list = byKey[key].slice(0, 3);
+                    var list = byKey[key].slice(0, 3);
+                    // The first and the last day stand at the canvas's own edge, which cut their marks in half.
+                    var half = (list.length - 1) / 2 * (r * 1.5) + r + 2;
+                    var cx = Math.max(half, Math.min(chart.width - half, x.getPixelForValue(index)));
                     list.forEach(function (e, n) {
                         var px = cx + (n - (list.length - 1) / 2) * (r * 1.5);
                         ctx.save();

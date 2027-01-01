@@ -349,6 +349,8 @@
     .an-mini-value { margin: 0.125rem 0 0; font-size: 1.25rem; font-weight: 650; color: rgb(var(--ap-ink)); }
     .an-mini-value span { font-size: 0.875rem; font-weight: 500; color: rgb(var(--ap-ink-3)); }
     .an-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--ap-ink)); }
+    /* Four columns in half the page: the headings may take a second line, the money may not go. */
+    .an-codes th { white-space: normal; vertical-align: bottom; }
     .an-table th:first-child, .an-table td:first-child { padding-inline-start: 0; }
     .an-table th:last-child, .an-table td:last-child { padding-inline-end: 0; }
     @media (min-width: 640px) {

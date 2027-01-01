@@ -168,7 +168,7 @@
             </div>
             @if ($promoCodeStats->isNotEmpty())
             <div class="page-scroll">
-            <table class="page-table is-compact an-table">
+            <table class="page-table is-compact is-snug an-table an-codes">
                 <thead>
                     <tr>
                         <th scope="col">{{ __('messages.promo_code') }}</th>

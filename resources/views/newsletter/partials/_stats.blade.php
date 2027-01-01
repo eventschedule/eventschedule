@@ -176,8 +176,14 @@
         const gridColor = token('--ap-border');
         const brand = css.getPropertyValue('--brand-blue').trim();
 
-        const openData = @json($openTimeline);
-        const clickData = @json($clickTimeline);
+        @php
+            // The days under the two curves, in the page's language ("Dec 28"), not as the database keeps them.
+            $onDay = fn ($row) => ['date' => \App\Utils\DateUtils::short(\Carbon\Carbon::parse($row->date), 'MMMd', 'M j'), 'count' => (int) $row->count];
+            $openDays = $openTimeline->map($onDay)->values();
+            $clickDays = $clickTimeline->map($onDay)->values();
+        @endphp
+        const openData = @json($openDays);
+        const clickData = @json($clickDays);
 
         const options = {
             responsive: true,
