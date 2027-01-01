@@ -21,7 +21,7 @@
     $allPhotoData = $allPhotos->map(fn($p) => [
         'src' => $p->photo_url,
         'thumb' => $p->photo_url,
-        'meta' => $p->submitterName().' · '.$p->created_at->format('M j, Y g:ia'),
+        'meta' => $p->submitterName().' · '.$p->created_at->localDate(true, false, true).' '.$p->created_at->format(get_use_24_hour_time($role) ? 'H:i' : 'g:i A'),
     ])->values();
     $canAddPhoto = ! $photoLimitReached && $event->isFanPhotosEnabled() && ! is_demo_role($role);
     @endphp

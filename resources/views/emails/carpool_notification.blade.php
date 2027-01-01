@@ -60,7 +60,7 @@
 <x-email.item :label="__('messages.carpool_direction')">{{ $offer->directionLabel() }}</x-email.item>
 <x-email.item :label="__('messages.carpool_city')">{{ $offer->city }}</x-email.item>
 @if ($offer->departure_time)
-<x-email.item :label="__('messages.carpool_departure_time')" ltr>{{ \Carbon\Carbon::parse($offer->departure_time)->format('H:i') }}</x-email.item>
+<x-email.item :label="__('messages.carpool_departure_time')" ltr>{{ \Carbon\Carbon::parse($offer->departure_time)->format((new \App\Services\Events\Occurrences($event))->use24HourTime() ? 'H:i' : 'g:i A') }}</x-email.item>
 @endif
 @if ($offer->meeting_point)
 <x-email.item :label="__('messages.carpool_meeting_point')" wide>{{ $offer->meeting_point }}</x-email.item>

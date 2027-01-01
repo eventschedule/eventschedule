@@ -7,7 +7,7 @@
 {{ $event->name }}
 
 {{ __('messages.date') }}: {{ $event->is_multi_day ? $event->getDateRangeDisplay($sale->event_date) : $event->getStartDateTime($sale->event_date, true)->localDate(true, false) }}
-{{ __('messages.time') }}: {{ $event->getStartEndTime($sale->event_date) }}
+{{ __('messages.time') }}: {{ $event->getStartEndTime($sale->event_date, (new \App\Services\Events\Occurrences($event))->use24HourTime()) }}
 
 @if(empty($sale->id))
 {{ __('messages.feedback_submit') }} ({{ __('messages.test_email_note') }})

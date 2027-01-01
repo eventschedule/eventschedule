@@ -21,7 +21,7 @@
         <div class="gk-pg-head">
             @include('role.partials.form-page-who', ['whoRole' => $role, 'whoLink' => $role->getGuestUrl() ?: null])
             <p class="gk-dateline">
-                <span>{{ $event->is_multi_day ? $event->getDateRangeDisplay($sale->event_date) : $event->getStartDateTime($sale->event_date, true)->localDate(true, false) }}</span><span class="gk-dateline-dot" aria-hidden="true">·</span><bdi dir="ltr">{{ $event->getStartEndTime($sale->event_date) }}</bdi>
+                <span>{{ $event->is_multi_day ? $event->getDateRangeDisplay($sale->event_date) : $event->getStartDateTime($sale->event_date, true)->localDate(true, false) }}</span><span class="gk-dateline-dot" aria-hidden="true">·</span><bdi dir="ltr">{{ $event->getStartEndTime($sale->event_date, (new \App\Services\Events\Occurrences($event))->use24HourTime()) }}</bdi>
             </p>
             <h1 class="gk-title" dir="auto">{{ $event->name }}</h1>
         </div>

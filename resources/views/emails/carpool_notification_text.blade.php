@@ -22,7 +22,7 @@
 {{ __('messages.carpool_direction') }}: {{ $offer->directionLabel() }}
 {{ __('messages.carpool_city') }}: {{ $offer->city }}
 @if ($offer->departure_time)
-{{ __('messages.carpool_departure_time') }}: {{ \Carbon\Carbon::parse($offer->departure_time)->format('H:i') }}
+{{ __('messages.carpool_departure_time') }}: {{ \Carbon\Carbon::parse($offer->departure_time)->format((new \App\Services\Events\Occurrences($event))->use24HourTime() ? 'H:i' : 'g:i A') }}
 @endif
 @if ($offer->meeting_point)
 {{ __('messages.carpool_meeting_point') }}: {{ $offer->meeting_point }}

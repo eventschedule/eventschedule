@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\CarpoolOffer;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\Occurrences;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -77,5 +79,22 @@ class GuestPageStatesTest extends TestCase
         $this->get(route('role.show_unsubscribe', ['lang' => 'de']))->assertOk()->assertSee(__('messages.schedule_unsubscribe_body', [], 'de'));
         $this->post(route('role.unsubscribe', ['lang' => 'de']), ['email' => 'maya@guests.dev'])
             ->assertRedirect(route('role.show_unsubscribe', ['lang' => 'de']));
+    }
+
+    /** The ride board said 17:30 beside an event at 7:00 PM, and the feedback page the reverse. */
+    public function test_a_ride_and_its_event_are_told_by_one_clock(): void
+    {
+        foreach ([[false, '5:30 PM'], [true, '17:30']] as [$use24, $time]) {
+            $role = $this->schedule();
+            $role->forceFill(['use_24_hour_time' => $use24])->save();
+            $event = $this->createEvent($role, ['name' => 'Porch Songs', 'creator_role_id' => $role->id]);
+            $driver = $this->createOwner();
+            $driver->forceFill(['carpool_agreed_at' => now(), 'use_24_hour_time' => null])->save();
+            $offer = new CarpoolOffer;
+            $offer->forceFill(['event_id' => $event->id, 'user_id' => $driver->id, 'role_id' => $role->id, 'event_date' => now()->addWeek()->format('Y-m-d'), 'direction' => 'to_event', 'city' => 'Brunswick', 'departure_time' => '17:30', 'total_spots' => 3, 'status' => 'active'])->save();
+
+            $this->actingAs($driver)->get(route('carpool.index', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)]))
+                ->assertOk()->assertSee('<bdi dir="ltr">'.$time.'</bdi>', false);
+        }
     }
 }

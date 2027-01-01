@@ -23,7 +23,7 @@
     .gk-p-carpool { max-width: 52rem; display: flex; flex-direction: column; gap: 1.5rem; }
     .gk-p-carpool .gk-title { font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem); }
     .gk-p-cp-head { display: flex; flex-direction: column; gap: .75rem; margin-bottom: .5rem; }
-    .gk-p-back { display: inline-flex; align-items: center; gap: .375rem; align-self: flex-start; font-size: .9375rem; font-weight: 500; color: var(--gk-ink-3); text-decoration: none; }
+    .gk-p-back { display: inline-flex; align-items: center; gap: .375rem; align-self: flex-start; min-height: 2.75rem; font-size: .9375rem; font-weight: 500; color: var(--gk-ink-3); text-decoration: none; }
     .gk-p-back:hover { color: var(--gk-ink); text-decoration: underline; text-underline-offset: 3px; }
     .gk-p-carpool.rtl .gk-p-back svg { transform: scaleX(-1); }
     .gk-p-cp-app { display: flex; flex-direction: column; gap: 1rem; }
@@ -305,7 +305,7 @@
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <bdi dir="ltr">{{ \Carbon\Carbon::parse($offer->departure_time)->format('H:i') }}</bdi>
+                        <bdi dir="ltr">{{ \Carbon\Carbon::parse($offer->departure_time)->format((new \App\Services\Events\Occurrences($event))->use24HourTime() ? 'H:i' : 'g:i A') }}</bdi>
                     </span>
                     @endif
                     @if ($offer->meeting_point)
