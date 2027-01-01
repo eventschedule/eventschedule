@@ -80,6 +80,8 @@ class NoMailInstallTest extends TestCase
         $asked = $this->withSession(['status' => __('messages.no_mail_reset_logged')])->get(route('password.request'))->assertOk()
             ->assertSee(__('messages.no_mail_reset_logged'));
         $this->assertDoesNotMatchRegularExpression('/<details class="setup-more"\s+open/', $closed->getContent());
+        // Whole, on as many lines as it needs: its end is the address the reader puts their own in place of.
+        $this->assertMatchesRegularExpression('/<code id="reset-command"[^>]*>php artisan app:set-password [^<]+<\/code>/', $closed->getContent());
         $this->assertMatchesRegularExpression('/<details class="setup-more"\s+open/', $asked->getContent());
 
         config(['mail.default' => 'array', 'app.is_testing' => false]);

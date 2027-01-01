@@ -8,7 +8,6 @@
 @include('auth.partials.setup-more-styles')
 <style {!! nonce_attr() !!}>
     .reset-own { padding-top: .5rem; font-size: .9375rem; line-height: 1.5rem; color: var(--as-quiet); }
-    .reset-own #reset-command { margin-top: 0; height: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .875rem; }
 </style>
 
 <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ __('messages.no_mail_title') }}</p>
@@ -19,7 +18,7 @@
     <summary>{{ __('messages.no_mail_reset_mine') }}</summary>
     <div class="reset-own">
         <p>{{ __($commands::inContainer() ? 'messages.no_mail_reset_admin_docker' : 'messages.no_mail_reset_admin') }}</p>
-        <x-copy-link id="reset-command" class="mt-3" quiet :value="$commands::setPassword()" :label="__('messages.no_mail_reset_mine')" :copy="__('messages.copy')" />
+        <x-copy-command id="reset-command" class="mt-3" :value="$commands::setPassword()" :label="__('messages.no_mail_reset_mine')" />
 
         @if ($linkIsLogged)
         <p class="mt-6">{{ __('messages.no_mail_reset_log') }}</p>
