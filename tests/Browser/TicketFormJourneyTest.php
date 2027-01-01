@@ -85,6 +85,8 @@ class TicketFormJourneyTest extends DuskTestCase
     public function test_checkout_applies_a_promo_code_that_was_only_typed(): void
     {
         $this->browse(function (Browser $browser) {
+            // The browser is shared, and the test above leaves it as narrow as a phone.
+            $browser->resize(1440, 1000);
             $this->setupTestAccount($browser);
             $this->createTestVenue($browser);
             $this->createTestTalent($browser);
