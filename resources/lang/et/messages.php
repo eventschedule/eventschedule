@@ -3606,7 +3606,7 @@ return [
     'no_gift_cards_yet' => 'Veel pole kinkekaarte',
     'no_gift_cards_yet_help' => 'Kinkekaardid, mida sinu kliendid ostavad, ilmuvad siia.',
     'no_redemptions_yet' => 'Veel lunastamata',
-    'gift_card_outstanding_balance' => 'tasumata',
+    'gift_card_outstanding_balance' => 'kasutamata',
     'gift_card_mark_paid_confirm' => 'Kas märkida see kinkekaart makstuks? Saajale saadetakse kood e-postiga.',
     'gift_card_cancel_confirm' => 'Kas tühistada see kinkekaart? Seda ei saa enam lunastada.',
     'gift_card_refund_confirm' => 'Kas hüvitada see kinkekaart? Seda ei saa enam lunastada. Varasemad lunastused jäävad alles ja hüvitatud tellimused ei taasta sellele kaardile jääki. Liiguta raha käsitsi oma makseteenuse pakkuja juures.',

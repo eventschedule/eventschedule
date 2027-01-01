@@ -3619,7 +3619,7 @@ return [
     'no_gift_cards_yet' => 'Încă niciun card cadou',
     'no_gift_cards_yet_help' => 'Cardurile cadou pe care le cumpără clienții tăi vor apărea aici.',
     'no_redemptions_yet' => 'Încă nefolosit',
-    'gift_card_outstanding_balance' => 'restant',
+    'gift_card_outstanding_balance' => 'nefolosit',
     'gift_card_mark_paid_confirm' => 'Marchezi acest card cadou ca plătit? Destinatarul va primi codul prin e-mail.',
     'gift_card_cancel_confirm' => 'Anulezi acest card cadou? Nu va mai putea fi folosit.',
     'gift_card_refund_confirm' => 'Rambursezi acest card cadou? Nu va mai putea fi folosit. Utilizările anterioare rămân, iar comenzile rambursate nu vor reface soldul pe acest card. Mută banii manual la furnizorul tău de plăți.',

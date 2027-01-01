@@ -144,7 +144,7 @@
                 @foreach ($recipients as $recipient)
                 <tr>
                     <td class="c-main c-strong">@if ($recipient->name)<x-user-text><bdi>{{ $recipient->name }}</bdi></x-user-text>@else<span class="c-quiet italic font-normal">{{ __('messages.no_name') }}</span>@endif</td>
-                    <td class="c-wrap">{{ $recipient->email }}</td>
+                    <td class="c-wrap"><bdi dir="ltr">{{ $recipient->email }}</bdi></td>
                     <td><span class="event-status {{ $recipientTones[$recipient->status] ?? '' }}">{{ $recipientWords[$recipient->status] ?? $recipient->status }}</span></td>
                     <td class="c-date" data-label="{{ __('messages.opened') }}">@if ($recipient->opened_at){{ \Carbon\Carbon::parse($recipient->opened_at)->timezone($readerZone)->translatedFormat($timeFormat) }}@if ($recipient->open_count > 1) <span class="c-quiet">({{ $recipient->open_count }}x)</span>@endif @endif</td>
                     <td class="c-date" data-label="{{ __('messages.clicked') }}">@if ($recipient->clicked_at){{ \Carbon\Carbon::parse($recipient->clicked_at)->timezone($readerZone)->translatedFormat($timeFormat) }}@if ($recipient->click_count > 1) <span class="c-quiet">({{ $recipient->click_count }}x)</span>@endif @endif</td>

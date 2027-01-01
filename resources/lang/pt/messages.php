@@ -3609,7 +3609,7 @@ return [
     'no_gift_cards_yet' => 'Ainda não há cartões-presente',
     'no_gift_cards_yet_help' => 'Os cartões-presente que seus clientes compram aparecerão aqui.',
     'no_redemptions_yet' => 'Ainda não resgatado',
-    'gift_card_outstanding_balance' => 'pendente',
+    'gift_card_outstanding_balance' => 'ainda não usado',
     'gift_card_mark_paid_confirm' => 'Marcar este cartão-presente como pago? O destinatário receberá o código por e-mail.',
     'gift_card_cancel_confirm' => 'Cancelar este cartão-presente? Ele não poderá mais ser resgatado.',
     'gift_card_refund_confirm' => 'Reembolsar este cartão-presente? Ele não poderá mais ser resgatado. Os resgates anteriores permanecem, e os pedidos reembolsados não restaurarão o saldo neste cartão. Mova o dinheiro manualmente no seu provedor de pagamento.',

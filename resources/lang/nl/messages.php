@@ -3609,7 +3609,7 @@ return [
     'no_gift_cards_yet' => 'Nog geen cadeaubonnen',
     'no_gift_cards_yet_help' => 'Cadeaubonnen die je klanten kopen verschijnen hier.',
     'no_redemptions_yet' => 'Nog niet ingewisseld',
-    'gift_card_outstanding_balance' => 'openstaand',
+    'gift_card_outstanding_balance' => 'nog niet gebruikt',
     'gift_card_mark_paid_confirm' => 'Deze cadeaubon als betaald markeren? De ontvanger krijgt de code per e-mail toegestuurd.',
     'gift_card_cancel_confirm' => 'Deze cadeaubon annuleren? Hij kan niet meer worden ingewisseld.',
     'gift_card_refund_confirm' => 'Deze cadeaubon terugbetalen? Hij kan niet meer worden ingewisseld. Eerdere inwisselingen blijven bestaan en terugbetaalde bestellingen zetten geen saldo terug op deze kaart. Verplaats het geld handmatig bij je betalingsprovider.',

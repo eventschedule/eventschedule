@@ -3609,7 +3609,7 @@ return [
     'no_gift_cards_yet' => 'Aún no hay tarjetas de regalo',
     'no_gift_cards_yet_help' => 'Las tarjetas de regalo que compren tus clientes aparecerán aquí.',
     'no_redemptions_yet' => 'Aún no canjeada',
-    'gift_card_outstanding_balance' => 'pendiente',
+    'gift_card_outstanding_balance' => 'sin canjear',
     'gift_card_mark_paid_confirm' => '¿Marcar esta tarjeta de regalo como pagada? El destinatario recibirá el código por correo electrónico.',
     'gift_card_cancel_confirm' => '¿Cancelar esta tarjeta de regalo? Ya no se podrá canjear.',
     'gift_card_refund_confirm' => '¿Reembolsar esta tarjeta de regalo? Ya no se podrá canjear. Los canjes anteriores se mantienen y los pedidos reembolsados no restaurarán el saldo de esta tarjeta. Transfiere el dinero manualmente en tu proveedor de pagos.',

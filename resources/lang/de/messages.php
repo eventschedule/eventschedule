@@ -3609,7 +3609,7 @@ return [
     'no_gift_cards_yet' => 'Noch keine Geschenkkarten',
     'no_gift_cards_yet_help' => 'Von Ihren Kunden gekaufte Geschenkkarten werden hier angezeigt.',
     'no_redemptions_yet' => 'Noch nicht eingelöst',
-    'gift_card_outstanding_balance' => 'ausstehend',
+    'gift_card_outstanding_balance' => 'noch nicht eingelöst',
     'gift_card_mark_paid_confirm' => 'Diese Geschenkkarte als bezahlt markieren? Der Empfänger erhält den Code per E-Mail.',
     'gift_card_cancel_confirm' => 'Diese Geschenkkarte stornieren? Sie kann dann nicht mehr eingelöst werden.',
     'gift_card_refund_confirm' => 'Diese Geschenkkarte erstatten? Sie kann dann nicht mehr eingelöst werden. Bereits erfolgte Einlösungen bleiben bestehen, und erstattete Bestellungen stellen kein Guthaben auf dieser Karte wieder her. Überweisen Sie das Geld manuell bei Ihrem Zahlungsanbieter.',

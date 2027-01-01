@@ -3959,7 +3959,7 @@ return [
     'no_gift_cards_yet' => 'Henüz hediye kartı yok',
     'no_gift_cards_yet_help' => 'Müşterilerinizin satın aldığı hediye kartları burada görünür.',
     'no_redemptions_yet' => 'Henüz kullanılmadı',
-    'gift_card_outstanding_balance' => 'ödenmemiş',
+    'gift_card_outstanding_balance' => 'henüz kullanılmadı',
     'gift_card_mark_paid_confirm' => 'Bu hediye kartı ödendi olarak işaretlensin mi? Kod alıcıya e-postayla gönderilecek.',
     'gift_card_cancel_confirm' => 'Bu hediye kartı iptal edilsin mi? Artık kullanılamaz.',
     'gift_card_refund_confirm' => 'Bu hediye kartı iade edilsin mi? Artık kullanılamaz. Geçmiş kullanımlar kalır ve iade edilen siparişler bu karta bakiye geri yüklemez. Parayı ödeme sağlayıcınızda elle aktarın.',

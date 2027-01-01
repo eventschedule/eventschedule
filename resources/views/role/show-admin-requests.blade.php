@@ -193,7 +193,9 @@
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="line-clamp-3" dir="auto" v-pre>{{ $answer['value'] }}</span>
+                                    {{-- bdi, not dir="auto": a bare number has no direction of its own, and
+                                         "120" hung on the far edge of a Hebrew card. --}}
+                                    <span class="line-clamp-3" v-pre><bdi>{{ $answer['value'] }}</bdi></span>
                                 @endif
                             </dd>
                         </div>

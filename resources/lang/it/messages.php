@@ -3608,7 +3608,7 @@ return [
     'no_gift_cards_yet' => 'Ancora nessuna carta regalo',
     'no_gift_cards_yet_help' => 'Le carte regalo acquistate dai tuoi clienti appariranno qui.',
     'no_redemptions_yet' => 'Non ancora utilizzata',
-    'gift_card_outstanding_balance' => 'in sospeso',
+    'gift_card_outstanding_balance' => 'non ancora usato',
     'gift_card_mark_paid_confirm' => 'Contrassegnare questa carta regalo come pagata? Il destinatario riceverà il codice via e-mail.',
     'gift_card_cancel_confirm' => 'Annullare questa carta regalo? Non potrà più essere utilizzata.',
     'gift_card_refund_confirm' => 'Rimborsare questa carta regalo? Non potrà più essere utilizzata. Gli utilizzi precedenti restano validi e gli ordini rimborsati non ripristineranno il saldo di questa carta. Trasferisci il denaro manualmente presso il tuo fornitore di pagamento.',

@@ -146,6 +146,23 @@ class OrganizerDailyPagesTest extends TestCase
         $this->assertSame('ארצות הברית', $rows[0]['country_name']);
     }
 
+    public function test_an_address_and_a_number_keep_their_place_on_a_hebrew_page(): void
+    {
+        $this->owner->update(['language_code' => 'he']);
+        $fan = $this->createOwner();
+        $fan->update(['name' => 'Maya', 'email' => '7maya@guests.test']);
+        $this->followRole($fan, $this->role);
+
+        $home = $this->actingAs($this->owner->fresh())->get(route('home'))->assertOk()->getContent();
+        $this->assertStringContainsString('<bdi>7maya@guests.test</bdi>', $home);
+
+        // The Hebrew week is lettered: by first letters, four of its days were two letters.
+        $this->createAppointmentType($this->role);
+        $types = $this->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'appointments']))->assertOk()->getContent();
+        preg_match_all('/class="appt-day [^"]*">([^<]+)</', $types, $letters);
+        $this->assertEqualsCanonicalizing(['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'], $letters[1]);
+    }
+
     public function test_a_request_is_called_a_request_and_not_by_the_forms_own_button(): void
     {
         $event = $this->eventOn('Sent In', now('UTC')->addDays(5), ['contact_name' => 'Maya']);

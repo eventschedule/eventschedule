@@ -40,6 +40,8 @@
         @foreach ($rows as $row)
             @php
                 $kind = $kinds[$row['type']];
+                // Each part on its own: on a Hebrew page an address that begins with a digit turned
+                // around ("maya@guests.dev.0"). Escaped here, so the line is printed as it is.
                 $second = collect([
                     $row['type'] === 'sale' ? null : $kind['label'],
                     $row['who'] ?? null,
@@ -47,12 +49,12 @@
                     $row['type'] === 'newsletter' ? __('messages.dash_sent_to', ['count' => number_format($row['sent'])]) : null,
                     $row['schedule'] ?? null,
                     $row['at']->diffForHumans(['short' => true]),
-                ])->filter()->implode(' · ');
+                ])->filter()->map(fn ($part) => '<bdi>'.e($part).'</bdi>')->implode(' · ');
             @endphp
             <li class="flex items-center gap-3 py-3">
                 <div class="min-w-0 flex-1">
                     <p class="break-words text-[15px] font-semibold tracking-[-0.01em] text-gray-900 dark:text-white" v-pre>{{ $row['title'] }}</p>
-                    <p class="break-words text-[13px] leading-snug text-gray-600 dark:text-gray-400" v-pre>{{ $second }}</p>
+                    <p class="break-words text-[13px] leading-snug text-gray-600 dark:text-gray-400" v-pre>{!! $second !!}</p>
                 </div>
                 @if (! empty($row['amount']))
                     <p class="shrink-0 text-[15px] font-semibold tabular-nums text-gray-900 dark:text-white" dir="ltr">{{ \App\Utils\MoneyUtils::format($row['amount'], $row['currency_code']) }}</p>

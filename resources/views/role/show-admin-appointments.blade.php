@@ -33,6 +33,11 @@
         $timeOptions[] = ['value' => $value, 'label' => $timeLabel($value)];
     }
 
+    // One letter a day. A Hebrew or Arabic week is lettered (א ב ג ד), not initialled: by the first
+    // letter of its name, four days of the Hebrew week were the same ש and ר over again.
+    $dayLetter = fn (int $day, string $label) => in_array(app()->getLocale(), ['he', 'ar'], true)
+        ? mb_substr(\Carbon\Carbon::create(2027, 1, 3 + $day)->locale(app()->getLocale())->minDayName, 0, 1)
+        : mb_substr($label, 0, 1);
     $days = [
         '1' => __('messages.monday'), '2' => __('messages.tuesday'),
         '3' => __('messages.wednesday'), '4' => __('messages.thursday'),
@@ -400,7 +405,7 @@
                                     <div class="mt-2 flex items-center gap-1" aria-hidden="true">
                                         @foreach ($days as $dayNum => $dayLabel)
                                             <span title="{{ $dayLabel }}"
-                                                  class="appt-day {{ $week['open'][$dayNum] ? 'is-open' : '' }}">{{ mb_substr($dayLabel, 0, 1) }}</span>
+                                                  class="appt-day {{ $week['open'][$dayNum] ? 'is-open' : '' }}">{{ $dayLetter($dayNum, $dayLabel) }}</span>
                                         @endforeach
                                     </div>
                                     <span class="sr-only">{{ $hasHours ? $openDayNames : __('messages.appointments_no_hours_warning') }}</span>
