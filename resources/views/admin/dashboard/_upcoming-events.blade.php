@@ -27,7 +27,7 @@
         <div class="px-4 sm:px-5">
             <p class="flex items-baseline gap-2">
                 <span class="dashboard-stat-value text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($total) }}</span>
-                <span class="text-sm text-gray-700 dark:text-gray-300">@lang('messages.admin_dash_events_to_come')</span>
+                <span class="text-sm text-gray-700 dark:text-gray-300">{{ trans_choice('messages.admin_dash_events_to_come', $total) }}</span>
             </p>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 <span class="whitespace-nowrap">@lang('messages.admin_dash_one_off') {{ number_format($events['one_off']) }}</span>

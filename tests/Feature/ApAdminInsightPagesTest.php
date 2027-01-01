@@ -347,6 +347,10 @@ class ApAdminInsightPagesTest extends TestCase
             }
         }
 
+        // The change is drawn from five sign-ups on.
+        foreach (range(1, 5) as $i) {
+            $this->createOwner();
+        }
         $html = $this->page('/admin/users');
         $this->assertSame(1, preg_match('/<span dir="ltr">[+-][0-9.,]+%<\/span>/', $html), 'the change in users carries its sign on the left');
     }

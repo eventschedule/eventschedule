@@ -246,7 +246,7 @@
                         @elseif ($entries->count() < $totalCount)
                             {{ __('messages.showing_entries', ['shown' => number_format($entries->count()), 'total' => number_format($totalCount)]) }}
                         @else
-                            {{ __('messages.n_entries', ['count' => number_format($totalCount)]) }}
+                            {{ trans_choice('messages.n_entries', $totalCount, ['count' => number_format($totalCount)]) }}
                         @endif
                     </p>
                     @endif

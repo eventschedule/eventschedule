@@ -102,10 +102,8 @@ class AdminAnalyticsController extends Controller
         $newsletterPercent = $totalSchedules > 0 ? round(($newsletterEnabled / $totalSchedules) * 100, 1) : 0;
         $boostPercent = $totalSchedules > 0 ? round(($boostEnabled / $totalSchedules) * 100, 1) : 0;
 
-        // Top schedules by event count (excluding demo roles)
-        $topSchedulesByEvents = Role::withCount('events')
-            ->where('subdomain', '!=', DemoService::DEMO_ROLE_SUBDOMAIN)
-            ->where('subdomain', 'not like', 'demo-%')
+        // Top schedules by event count, of the schedules the total beside it counts
+        $topSchedulesByEvents = (clone $baseRoleQuery)->withCount('events')
             ->orderBy('events_count', 'desc')
             ->limit(10)
             ->get();

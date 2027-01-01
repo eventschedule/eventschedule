@@ -353,6 +353,8 @@
                                                     {{ trans_choice('messages.federation_would_share_count', $myCount, ['count' => number_format($myCount)]) }}
                                                     @if (isset($federationMyHeldBack[$mySchedule->id]))
                                                         &middot; {{ __('messages.federation_needs_verification') }}
+                                                    @elseif ($myCount === 0)
+                                                        &middot; {{ __('messages.federation_none_yet_why') }}
                                                     @endif
                                                 </span>
                                             </span>

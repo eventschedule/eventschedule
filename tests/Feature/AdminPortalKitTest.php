@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Dashboard\SetupGuide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
@@ -601,6 +602,14 @@ class AdminPortalKitTest extends TestCase
         };
 
         $this->assertSame(2, $solid([]));
+
+        // The setup guide's panel, once the schedule is live, asks for a step of its own.
+        SetupGuide::start($owner, $role);
+        $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s')]);
+        $this->assertSame(0, $solid([]));
+        $html = $this->withSession([])->actingAs($owner)->get(route('home'))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/href="'.preg_quote(route('event.create', ['subdomain' => $role->subdomain]), '/').'[^"]*"[^>]*class="([^"]*ap-head-btn[^"]*)"/', $html, $head));
+        $this->assertStringContainsString('ap-secondary-btn', $head[1]);
         $this->assertSame(0, $solid(['first_event_created' => ['name' => 'Open Stage', 'is_draft' => false, 'url' => 'https://example.test/x', 'edit_url' => '#', 'has_location' => true, 'has_tickets' => true]]));
     }
 
@@ -609,8 +618,17 @@ class AdminPortalKitTest extends TestCase
         $this->assertSame(['Organizers', 'Organizer', 'Organizers'], array_map(fn ($n) => trans_choice('messages.organizers_word', $n), [0, 1, 2]));
         $this->assertSame(['Организатор', 'Организатора', 'Организаторов'], array_map(fn ($n) => trans_choice('messages.organizers_word', $n, [], 'ru'), [1, 3, 5]));
 
+        $this->assertSame(['0 entries', '1 entry', '2 entries'], array_map(fn ($n) => trans_choice('messages.n_entries', $n, ['count' => $n]), [0, 1, 2]));
+        $this->assertSame(['events still to come', 'event still to come', 'events still to come'], array_map(fn ($n) => trans_choice('messages.admin_dash_events_to_come', $n), [0, 1, 2]));
+        $this->assertSame(['событий впереди', 'событие впереди', 'события впереди'], array_map(fn ($n) => trans_choice('messages.admin_dash_events_to_come', $n, [], 'ru'), [5, 1, 3]));
+
+        // Below five sign-ups a percentage is one person: no leak is named and no trend drawn.
         $this->adminActing();
-        $this->get('/admin/users')->assertOk()->assertDontSee('1 sign-ups')->assertDontSee('1 signups');
+        $this->get('/admin/users')->assertOk()->assertDontSee('1 sign-ups')->assertDontSee('1 signups')
+            ->assertDontSee(__('messages.funnel_biggest_leak'))->assertDontSee(__('messages.vs_previous_period'));
+        // Nothing can be advertised on this install, so Boost is no feature to adopt here.
+        config(['app.hosted' => false, 'services.meta.app_id' => null]);
+        $this->assertStringNotContainsString(__('messages.boost'), strip_tags(strstr($this->get('/admin/analytics')->assertOk()->getContent(), 'id="main-content"')));
     }
 
     public function test_the_small_things_stay_in_step(): void

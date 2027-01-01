@@ -33,6 +33,8 @@
         $caption = 'mt-0.5 text-xs text-gray-500 dark:text-gray-400 text-center';
         // A signed figure or a percentage is marked left-to-right, as on the dashboard: in a
         // right-to-left language the sign otherwise lands after the number.
+        // Below five sign-ups a percentage is one person: no trend and no leak is named.
+        $fewSignups = $funnel['cohort_size'] < 5;
         $ltr = fn ($text) => new \Illuminate\Support\HtmlString('<span dir="ltr">'.e($text).'</span>');
         $signed = fn ($value, $unit = '') => $ltr(($value >= 0 ? '+' : '').$value.$unit);
         $tone = fn ($value) => $value >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400';
@@ -67,9 +69,11 @@
                     <span class="{{ $figure }}">{{ number_format($totalUsers) }}</span>
                     <span class="{{ $caption }}">{{ $signed(number_format($usersInPeriod)) }} @lang('messages.in_period')</span>
                 </div>
+                @unless ($fewSignups)
                 <x-slot:footer>
                     <span class="font-medium {{ $tone($usersChangePercent) }}">{{ $signed($usersChangePercent, '%') }}</span> @lang('messages.vs_previous_period')
                 </x-slot:footer>
+                @endunless
             </x-admin-stat-tile>
 
             {{-- The record ActiveDays keeps, as on the dashboard. "Estimate" while the window still
@@ -108,7 +112,7 @@
 
         {{-- North-star, biggest leak, overall. The overall one starts from marketing visitors,
              so it exists on the nexus only. --}}
-        <div class="grid grid-cols-1 {{ $isNexus ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-4">
+        <div class="grid grid-cols-1 {{ [1 => '', 2 => 'sm:grid-cols-2', 3 => 'sm:grid-cols-3'][1 + (int) $isNexus + (int) ! $fewSignups] }} gap-4">
             {{-- North-star: Signup to first event, with period-over-period change --}}
             <x-admin-stat-tile :label="__('messages.funnel_north_star')" :icon="$icons['events']"
                 tint="bg-green-50 dark:bg-green-500/10" ink="text-green-500" glow="rgba(16, 185, 129, 0.15)">
@@ -124,6 +128,7 @@
             </x-admin-stat-tile>
 
             {{-- Biggest onboarding leak. Amber, as the same step is in the funnel below. --}}
+            @unless ($fewSignups)
             <x-admin-stat-tile :label="__('messages.funnel_biggest_leak')" :icon="$icons['funnel']"
                 tint="bg-amber-50 dark:bg-amber-500/10" ink="text-amber-500" glow="rgba(245, 158, 11, 0.15)">
                 @if($funnel['biggest_drop'])
@@ -139,6 +144,8 @@
                     </div>
                 @endif
             </x-admin-stat-tile>
+
+            @endunless
 
             {{-- Overall visitor to first event --}}
             @if ($isNexus)
@@ -173,7 +180,7 @@
 
                         {{-- Drop connector (users lost from the previous stage) --}}
                         @if($stage['drop_count'] !== null && $stage['drop_count'] > 0)
-                            @php $isBiggest = $biggestDropToKey === $stage['key']; @endphp
+                            @php $isBiggest = ! $fewSignups && $biggestDropToKey === $stage['key']; @endphp
                             <div class="funnel-drop {{ $isBiggest ? 'is-biggest' : '' }}">
                                 &darr; {{ number_format($stage['drop_count']) }} @lang('messages.funnel_lost')
                                 @if($stage['step_conv'] !== null)<span dir="ltr">({{ round(max(0, 100 - $stage['step_conv']), 1) }}%)</span>@endif

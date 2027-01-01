@@ -94,6 +94,10 @@ class FederationSettingsCardTest extends TestCase
 
         $this->assertMatchesRegularExpression($this->checkboxFor($mine), $content);
         $this->assertStringContainsString(e(trans_choice('messages.federation_would_share_count', 1, ['count' => 1])), $content);
+        $this->assertStringNotContainsString(e(__('messages.federation_none_yet_why')), $content);
+        // None: what an event needs is said beside it.
+        $mine->events()->get()->each(fn ($event) => $event->forceFill(['starts_at' => now()->subYear()->format('Y-m-d H:i:s')])->saveQuietly());
+        $this->assertStringContainsString(e(__('messages.federation_none_yet_why')), $this->get(route('admin.settings'))->assertOk()->getContent());
         foreach ([$mineDecided, $mineUnlisted, $customers, $coManaged] as $notOffered) {
             $this->assertDoesNotMatchRegularExpression($this->checkboxFor($notOffered), $content);
         }
@@ -187,7 +191,7 @@ class FederationSettingsCardTest extends TestCase
         Http::fake();
         $this->adminActing();
         Setting::set('federation_enabled', '1');
-        Setting::set('federation_instance_id', (string) \Illuminate\Support\Str::uuid());
+        Setting::set('federation_instance_id', (string) Str::uuid());
 
         $this->save([])
             ->assertRedirect(route('admin.settings').'#federation')
@@ -277,7 +281,7 @@ class FederationSettingsCardTest extends TestCase
     {
         Http::fake([self::REGISTER => Http::response(['status' => 'approved', 'registered' => true])]);
         $this->adminActing();
-        Setting::set('federation_instance_id', (string) \Illuminate\Support\Str::uuid());
+        Setting::set('federation_instance_id', (string) Str::uuid());
         Setting::set('federation_status', 'approved');
 
         $this->save(['federation_enabled' => '1', 'federation_contact_email' => 'ops@operator.test'])
@@ -341,7 +345,7 @@ class FederationSettingsCardTest extends TestCase
         Http::fake(['https://eventschedule.com/api/federation/*' => Http::response(['removed' => 1, 'missing' => [], 'status' => 'approved'])]);
         $admin = $this->adminActing();
         Setting::set('federation_enabled', '1');
-        Setting::set('federation_instance_id', (string) \Illuminate\Support\Str::uuid());
+        Setting::set('federation_instance_id', (string) Str::uuid());
 
         $role = $this->createRole($admin, 'venue', ['name' => 'Harbour Hall', 'federation_enabled' => true]);
         $event = $this->createEvent($role, ['name' => 'Already Out', 'flyer_image_url' => 'f.jpg', 'creator_role_id' => $role->id]);
@@ -398,7 +402,7 @@ class FederationSettingsCardTest extends TestCase
 
         $this->assertMatchesRegularExpression($field, $this->get(route('admin.settings'))->getContent());
 
-        Setting::set('federation_instance_id', (string) \Illuminate\Support\Str::uuid());
+        Setting::set('federation_instance_id', (string) Str::uuid());
         $this->assertDoesNotMatchRegularExpression($field, $this->get(route('admin.settings'))->getContent());
     }
 
@@ -409,7 +413,7 @@ class FederationSettingsCardTest extends TestCase
         $this->get(route('admin.settings'))->assertDontSee(__('messages.federation_never_synced'));
 
         Setting::set('federation_enabled', '1');
-        Setting::set('federation_instance_id', (string) \Illuminate\Support\Str::uuid());
+        Setting::set('federation_instance_id', (string) Str::uuid());
         Setting::set('federation_status', 'pending');
 
         $this->get(route('admin.settings'))
@@ -596,7 +600,7 @@ class FederationSettingsCardTest extends TestCase
             },
         ]);
 
-        app(\App\Services\Federation\FederationService::class)->register();
+        app(FederationService::class)->register();
         $this->assertNull(Setting::get('federation_listings_url'));
 
         $this->artisan('federation:push')->assertSuccessful();

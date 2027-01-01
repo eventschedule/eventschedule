@@ -31,7 +31,8 @@
             [__('messages.custom_domain'), $customDomainPercent, $customDomainEnabled],
             [__('messages.custom_css'), $customCssPercent, $customCssEnabled],
             [__('messages.newsletter'), $newsletterPercent, $newsletterEnabled],
-            [__('messages.boost'), $boostPercent, $boostEnabled],
+            // Where nothing can be advertised it is not a feature to adopt (admin/partials/_navigation).
+            ...(config('app.hosted') || config('services.meta.app_id') || $boostEnabled ? [[__('messages.boost'), $boostPercent, $boostEnabled]] : []),
         ];
     @endphp
 
