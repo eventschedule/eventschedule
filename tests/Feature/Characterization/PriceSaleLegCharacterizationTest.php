@@ -224,7 +224,7 @@ class PriceSaleLegCharacterizationTest extends TestCase
         // The 40 card: 29.97 to the primary, the 10.03 left to the second, none to the third.
         $this->assertSame([
             $this->row([
-                'email' => 'primary@guests.org', 'name' => 'Primary Person', 'phone' => '+5550100',
+                'email' => 'primary@guests.org', 'name' => 'Primary Person', 'phone' => '555 0100',
                 'payment_amount' => 0.0, 'discount_amount' => 2.78, 'volume_discount_amount' => 2.25,
                 'gift_card_amount' => 29.97, 'has_gift_card' => true, 'has_promo' => true, 'group' => 0,
                 'event_date' => $this->dateOf($event), 'custom' => [3 => 'Acme'],
@@ -234,7 +234,7 @@ class PriceSaleLegCharacterizationTest extends TestCase
                 ],
             ]),
             $this->row([
-                'email' => 'second@guests.org', 'name' => 'Second Guest', 'phone' => '+5550101',
+                'email' => 'second@guests.org', 'name' => 'Second Guest', 'phone' => '555 0101',
                 'payment_amount' => 14.94, 'discount_amount' => 2.78, 'volume_discount_amount' => 2.25,
                 'gift_card_amount' => 10.03, 'has_gift_card' => true, 'has_promo' => true, 'group' => 0,
                 'event_date' => $this->dateOf($event), 'custom' => [3 => 'Acme'],

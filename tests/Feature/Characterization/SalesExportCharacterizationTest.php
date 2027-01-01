@@ -159,7 +159,7 @@ class SalesExportCharacterizationTest extends TestCase
         $this->assertSame([
             ['Pass Holder', 'pass@gmail.com', '', 'Club', $holder->event_date, 'Ten visits x1,  x3', '', '4', '90.00', 'USD', '', '', '', '', '', '', '', 'cash', 'unpaid',
                 '2026-06-14 21:00', '', '', 'No', '', 'total', '2', '2026-12-31', '', '', '', ''],
-            ["'=Lead Buyer", 'lead@gmail.com', "'+15550100", 'Gala', $lead->event_date, 'Adult x2', 'Parking x1, Programme x2', '2', '45.50', 'EUR', 'SAVE10', '4.50',
+            ["'=Lead Buyer", 'lead@gmail.com', "'+1 555 0100", 'Gala', $lead->event_date, 'Adult x2', 'Parking x1, Programme x2', '2', '45.50', 'EUR', 'SAVE10', '4.50',
                 'ABCD-1234-EFGH', '10.00', '5.00', "'+Radio", 'ch_1', 'stripe', 'paid', '2026-06-13 23:30', $id($lead), $id($lead), 'Yes',
                 Carbon::createFromTimestamp(1780000000)->timezone('America/New_York')->format('Y-m-d H:i'), '', '', '', "'".$seatCell, 'Vegan; No nuts', "'=Acme", 'L'],
             ['Guest', 'guest@gmail.com', '', 'Gala', $guest->event_date, 'Adult x1', '', '1', '0.00', 'EUR', '', '', '', '', '', '', '', 'stripe', 'paid',
