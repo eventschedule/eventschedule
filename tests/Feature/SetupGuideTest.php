@@ -1264,11 +1264,10 @@ class SetupGuideTest extends TestCase
     }
 
     /**
-     * The guide ticks its tickets step for an event that takes sign-ups; the suggestion does not
-     * count sign-ups on a schedule that can sell. Held only while the step was OPEN, "add a
-     * ticket type" came back as the guide's own line under the tick.
+     * The guide ticks its tickets step for an event that takes sign-ups, and the suggestion agrees:
+     * "add a ticket type" under that tick, or once the guide is over, would undo a working event.
      */
-    public function test_a_showing_guide_holds_its_tickets_row_whatever_its_step_says(): void
+    public function test_an_event_that_takes_sign_ups_answers_the_guide_and_the_suggestion(): void
     {
         config(['app.hosted' => true]);
         [$user, $role] = $this->startGuide();
@@ -1277,11 +1276,9 @@ class SetupGuideTest extends TestCase
         $this->assertTrue($this->state($user)['steps']['tickets']['done'], 'registration ticks the step');
         $this->assertSame([], $this->nextStepTypes($user));
 
-        // The row itself exists: with the guide over, an ordinary schedule that can sell is
-        // still asked for a ticket type.
         DB::table('users')->where('id', $user->id)->update(['setup_guide' => null]);
 
-        $this->assertSame(['next_step_tickets'], $this->nextStepTypes($user->fresh()));
+        $this->assertNotContains('next_step_tickets', $this->nextStepTypes($user->fresh()));
     }
 
     /** One card, one voice: "Add your next date" is the guide's "Add more events" said twice. */

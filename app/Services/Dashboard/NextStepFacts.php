@@ -20,6 +20,9 @@ final class NextStepFacts
     /** Schedules with something upcoming they can sell. */
     public Collection $publicUpcoming;
 
+    /** Those of them with something upcoming that does not take registrations. */
+    public Collection $openUpcoming;
+
     /** Schedules with something upcoming a visitor of their page sees. */
     public Collection $listedUpcoming;
 
@@ -138,6 +141,7 @@ final class NextStepFacts
         // visiting its page can see (branch 4). Only a curator can have the second without the
         // first, and it was told its page had no upcoming dates while it listed dozens.
         $this->publicUpcoming = $publicUpcomingBy($this->owned(...));
+        $this->openUpcoming = $publicUpcomingBy(fn ($query) => $this->owned($query)->where('events.rsvp_enabled', false));
         $this->listedUpcoming = $publicUpcomingBy($this->listed(...));
 
         $this->anyEvent = $this->listed(DB::table('event_role')

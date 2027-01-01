@@ -115,9 +115,11 @@ final class NextSteps
     {
         // 1) Something upcoming and no way to buy: the step that matters most. On a schedule
         // that cannot sell a priced ticket the ask is registration, and one that already
-        // takes registrations has answered it (see $withRegistration); a schedule that can
-        // sell is still asked for a ticket type, as its email is.
-        if (isset($this->facts->publicUpcoming[$role->id]) && ! isset($this->facts->withTicketType[$role->id])
+        // takes registrations has answered it (see $withRegistration). Free entry on everything
+        // that is coming up is an answer on any plan: following the advice would undo a working
+        // event. It is asked all the same while people are waiting to buy.
+        $open = isset($this->facts->openUpcoming[$role->id]) || ! empty($this->facts->interestCounts[$role->id]);
+        if (isset($this->facts->publicUpcoming[$role->id]) && $open && ! isset($this->facts->withTicketType[$role->id])
             && ! (isset($this->facts->withRegistration[$role->id]) && ! (new SchedulePlan($role))->canSellPaidTickets())) {
             // A dismissal suppresses the row and the schedule keeps its slot: the continue
             // below still runs. Falling through would replace a dismissed suggestion with

@@ -227,8 +227,11 @@ class NextStepsCharacterizationTest extends TestCase
         $this->event($foreign = $this->schedule('tickets of an event turned down', 'next_step_tickets'));
         $this->createTicket($this->foreign($foreign, false));
 
-        // On a plan that sells, sign-ups are not tickets; where it cannot sell, they answer it.
-        $this->event($this->schedule('sign-ups on a paid plan', 'next_step_tickets'), ['rsvp_enabled' => true]);
+        // Sign-ups on everything coming up answer it on a plan that sells, and on any event at all
+        // where it cannot sell. One date with no way in is asked about.
+        $this->faq($this->event($this->schedule('sign-ups on a paid plan', null), ['rsvp_enabled' => true]));
+        $this->event($some = $this->schedule('sign-ups on one of two', 'next_step_tickets'), ['rsvp_enabled' => true]);
+        $this->event($some, days: 12);
         $this->faq($this->event($free = $this->freeSchedule('sign-ups on the free plan', null)));
         $this->event($free, ['rsvp_enabled' => true], -40);
         $this->event($freeForeign = $this->freeSchedule('sign-ups of an event turned down', 'next_step_tickets'));
@@ -263,7 +266,7 @@ class NextStepsCharacterizationTest extends TestCase
             'dismiss_schedule' => UrlUtils::encodeId($noAccounts->id), 'waiting' => 0, 'social_behind' => true, 'initial' => 'N', 'photo' => '',
         ], $this->row($rows, 'no accounts behind it'));
         $this->assertSame(__('messages.next_step_add_registration'), $this->row($rows, 'the free plan')['title']);
-        $this->assertSame(__('messages.next_step_add_ticket_type'), $this->row($rows, 'sign-ups on a paid plan')['title']);
+        $this->assertSame(__('messages.next_step_add_ticket_type'), $this->row($rows, 'sign-ups on one of two')['title']);
     }
 
     public function test_who_is_asked_to_connect_payments(): void

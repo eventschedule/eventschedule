@@ -1076,7 +1076,8 @@ class DashboardNextStepsTest extends TestCase
     /**
      * The free plan's reminder email already stands down for a schedule that takes sign-ups
      * (SendActivationNudges::dueForNoTicketTypeFree()). The panel did not, and told it to "add
-     * free registration". A schedule that can sell is still asked for a ticket type.
+     * free registration". Nor is one that can sell, once everything it has coming up takes them:
+     * a selfhosted site can always sell, and an invited member was told to undo free registration.
      */
     public function test_a_free_schedule_taking_registrations_is_not_asked_for_them(): void
     {
@@ -1090,10 +1091,13 @@ class DashboardNextStepsTest extends TestCase
 
         $paid = $this->createRole($user);
         $this->createEvent($paid, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s'), 'rsvp_enabled' => true]);
+        $this->assertNotContains('next_step_tickets', $this->types($user));
 
-        $steps = $this->nextSteps($user);
+        // A second date with no way in is asked about again.
+        $this->createEvent($paid, ['starts_at' => now()->addDays(20)->format('Y-m-d H:i:s')]);
+        $steps = collect($this->nextSteps($user))->where('type', 'next_step_tickets')->values();
 
-        $this->assertSame(['next_step_tickets'], array_column($steps, 'type'));
+        $this->assertCount(1, $steps);
         $this->assertSame(UrlUtils::encodeId($paid->id), $steps[0]['dismiss_schedule']);
     }
 
