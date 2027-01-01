@@ -420,6 +420,7 @@ return [
     'continue_as_guest' => 'Doorgaan als Gast',
     'event_created_guest' => 'Evenement succesvol aangemaakt! Je kunt het nu bekijken in de agenda.',
     'booking_request' => 'Boekingsverzoek',
+    'event_request_kind' => 'Evenementverzoek',
     'booking_request_submitted' => 'Uw boekingsverzoek is ingediend.',
     'logged_in_as' => 'Ingelogd als',
     'sold' => 'Verkocht',

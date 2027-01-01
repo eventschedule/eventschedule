@@ -259,6 +259,7 @@ return [
     'continue_as_guest' => 'Jätka külalisena',
     'event_created_guest' => 'Sündmus edukalt loodud! Nüüd saate seda ajakavast vaadata.',
     'booking_request' => 'Broneerimispäring',
+    'event_request_kind' => 'Sündmuse päring',
     'booking_request_submitted' => 'Teie broneerimispäring on esitatud.',
     'logged_in_as' => 'Sisse logitud kui',
     'create_event' => 'Loo sündmus',

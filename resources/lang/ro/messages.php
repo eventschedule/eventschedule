@@ -259,6 +259,7 @@ return [
     'continue_as_guest' => 'Continuă ca Vizitator',
     'event_created_guest' => 'Eveniment creat cu succes! Acum îl puteți vedea în program.',
     'booking_request' => 'Cerere de Rezervare',
+    'event_request_kind' => 'Cerere de eveniment',
     'booking_request_submitted' => 'Cererea dumneavoastră de rezervare a fost trimisă.',
     'logged_in_as' => 'Conectat ca',
     'create_event' => 'Creează Eveniment',

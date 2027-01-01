@@ -259,6 +259,7 @@ return [
     'continue_as_guest' => 'Продолжить как гость',
     'event_created_guest' => 'Событие успешно создано! Теперь вы можете просмотреть его в расписании.',
     'booking_request' => 'Запрос на бронирование',
+    'event_request_kind' => 'Заявка на событие',
     'booking_request_submitted' => 'Ваш запрос на бронирование отправлен.',
     'logged_in_as' => 'Вы вошли как',
     'create_event' => 'Создать событие',

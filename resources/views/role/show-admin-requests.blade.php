@@ -102,7 +102,7 @@
                     @endif
                 @else
                     @if ($submitter)
-                    <p class="request-kind">{{ __($role->isTalent() ? 'messages.booking_request' : 'messages.submit_event') }}</p>
+                    <p class="request-kind">{{ __($role->isTalent() ? 'messages.booking_request' : 'messages.event_request_kind') }}</p>
                     @endif
                     {{-- What is being asked for, and by whom: a card used to name one or the other.
                          A venue saw the act's name twice over and never the event's; an act saw the

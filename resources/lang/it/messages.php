@@ -420,6 +420,7 @@ return [
     'continue_as_guest' => 'Continua come Ospite',
     'event_created_guest' => 'Evento creato con successo! Ora puoi vederlo nel programma.',
     'booking_request' => 'Richiesta di Prenotazione',
+    'event_request_kind' => 'Richiesta di evento',
     'booking_request_submitted' => 'La tua richiesta di prenotazione è stata inviata.',
     'logged_in_as' => 'Connesso come',
     'sold' => 'Venduto',

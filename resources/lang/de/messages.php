@@ -795,6 +795,7 @@ return [
     'continue_as_guest' => 'Als Gast fortfahren',
     'event_created_guest' => 'Veranstaltung erfolgreich erstellt! Sie können sie jetzt im Zeitplan ansehen.',
     'booking_request' => 'Buchungsanfrage',
+    'event_request_kind' => 'Event-Anfrage',
     'booking_request_submitted' => 'Ihre Buchungsanfrage wurde eingereicht.',
     'logged_in_as' => 'Angemeldet als',
     'sold' => 'Verkauft',

@@ -420,6 +420,7 @@ return [
     'continue_as_guest' => 'Continuar como Convidado',
     'event_created_guest' => 'Evento criado com sucesso! Agora você pode vê-lo na agenda.',
     'booking_request' => 'Pedido de Reserva',
+    'event_request_kind' => 'Pedido de evento',
     'booking_request_submitted' => 'O seu pedido de reserva foi enviado.',
     'logged_in_as' => 'Conectado como',
     'sold' => 'Vendido',

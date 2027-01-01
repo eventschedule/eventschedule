@@ -913,6 +913,7 @@ return [
     'continue_as_guest' => 'Continuer en tant qu\'invité',
     'event_created_guest' => 'Événement créé avec succès ! Vous pouvez maintenant le voir dans le programme.',
     'booking_request' => 'Demande de réservation',
+    'event_request_kind' => 'Demande d\'événement',
     'booking_request_submitted' => 'Votre demande de réservation a été soumise.',
     'logged_in_as' => 'Connecté en tant que',
     'sold' => 'Vendu',

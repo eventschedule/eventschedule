@@ -145,4 +145,14 @@ class OrganizerDailyPagesTest extends TestCase
         $rows = app(AnalyticsService::class)->getLocationBreakdown($this->owner, 10, now()->subDay(), now()->addDay());
         $this->assertSame('ארצות הברית', $rows[0]['country_name']);
     }
+
+    public function test_a_request_is_called_a_request_and_not_by_the_forms_own_button(): void
+    {
+        $event = $this->eventOn('Sent In', now('UTC')->addDays(5), ['contact_name' => 'Maya']);
+        DB::table('event_role')->where('event_id', $event->id)->update(['is_accepted' => null]);
+
+        $this->actingAs($this->owner)
+            ->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'requests']))->assertOk()
+            ->assertSee('<p class="request-kind">Event request</p>', false);
+    }
 }

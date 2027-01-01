@@ -258,6 +258,7 @@ return [
     'continue_as_guest' => 'Continue as guest',
     'event_created_guest' => 'Event created successfully! You can now view it on the schedule.',
     'booking_request' => 'Booking request',
+    'event_request_kind' => 'Event request',
     'booking_request_submitted' => 'Your booking request has been submitted.',
     'logged_in_as' => 'Logged in as',
     'create_event' => 'Create event',

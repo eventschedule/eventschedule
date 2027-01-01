@@ -414,6 +414,7 @@ return [
     'continue_as_guest' => 'המשך כאורח',
     'event_created_guest' => 'האירוע נוצר בהצלחה! עכשיו תוכל לראות אותו בלוח הזמנים.',
     'booking_request' => 'בקשת הזמנה',
+    'event_request_kind' => 'בקשה להוספת אירוע',
     'booking_request_submitted' => 'בקשת ההזמנה שלך נשלחה.',
     'logged_in_as' => 'מחובר כ',
     'sold' => 'נמכר',
