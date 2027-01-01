@@ -410,6 +410,7 @@
     {{-- The facts row: a phone fits three cells across before a lone one wraps. --}}
     @media (max-width: 39.99rem) { .gk-factrow { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); column-gap: 1rem; } }
     .gk-stage .gk-more-dates { padding-bottom: 1.25rem; }
+    @media (max-width: 39.99rem) { .gk-stage .gk-more-dates { margin-top: -.5rem; padding-bottom: .5rem; } }
 
     {{-- The event page's "Events": a row with no picture keeps the picture's place, as a quiet
          tile, so every row's words start at the same edge. --}}

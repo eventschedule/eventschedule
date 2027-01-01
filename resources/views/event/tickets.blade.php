@@ -1728,7 +1728,7 @@
                         <option v-for="option in (field.options || '').split(',')" :key="option.trim()" :value="option.trim()">@{{ option.trim() }}</option>
                     </select>
                     <!-- Multi-select -->
-                    <div v-else-if="field.type === 'multiselect'" class="mt-1 space-y-1">
+                    <div v-else-if="field.type === 'multiselect'" class="gk-ticks">
                         <input type="hidden" :name="`ticket_custom_values[${ticket.id}][${fieldKey}]`" :value="(ticket.multiselect_values && ticket.multiselect_values[fieldKey] || []).join(', ')">
                         <label v-for="option in (field.options || '').split(',')" :key="option.trim()" class="flex items-center gap-2 text-sm gk-tx-ink">
                             <input type="checkbox" :value="option.trim()"
@@ -1972,7 +1972,7 @@
                             <option v-for="option in (field.options || '').split(',')" :key="option.trim()" :value="option.trim()">@{{ option.trim() }}</option>
                         </select>
                         <!-- Multi-select -->
-                        <div v-else-if="field.type === 'multiselect'" class="mt-1 space-y-1">
+                        <div v-else-if="field.type === 'multiselect'" class="gk-ticks">
                             <label v-for="option in (field.options || '').split(',')" :key="option.trim()" class="flex items-center gap-2 text-sm gk-tx-ink">
                                 <input type="checkbox" :value="option.trim()"
                                     v-model="guest.ticketMultiselectValues[fieldKey]"
@@ -2085,7 +2085,7 @@
                     <option v-for="option in (field.options || '').split(',')" :key="option.trim()" :value="option.trim()">@{{ option.trim() }}</option>
                 </select>
                 <!-- Multi-select -->
-                <div v-else-if="field.type === 'multiselect'" class="mt-1 space-y-1">
+                <div v-else-if="field.type === 'multiselect'" class="gk-ticks">
                     <input type="hidden" :name="`event_custom_values[${fieldKey}]`" :value="(eventMultiselectValues[fieldKey] || []).join(', ')">
                     <label v-for="option in (field.options || '').split(',')" :key="option.trim()" class="flex items-center gap-2 gk-tx-ink">
                         <input type="checkbox" :value="option.trim()"

@@ -113,6 +113,17 @@
          4rem and the row's gap 1rem). --}}
     .gk-more-dates { margin-top: -.75rem; padding-inline-start: 5rem; }
 
+    {{-- The answers of a question with several: one row each. --}}
+    .gk-ticks { margin-top: .25rem; }
+    .gk-ticks > label { min-height: 1.75rem; }
+
+    {{-- On a phone both are pressed with a thumb: 44px, where a date was 17px and an answer 24. --}}
+    @media (max-width: 39.99rem) {
+        .gk-more-dates { row-gap: 0; }
+        .gk-more-dates a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+        .gk-ticks > label { min-height: 2.75rem; }
+    }
+
     {{-- A custom field's answer (guest-stage-styles draws its cell): it keeps its line breaks, and
          a word with no break in it (an address, a code) wraps rather than widening the card. --}}
     .gk-fact-text { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }

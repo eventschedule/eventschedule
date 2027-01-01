@@ -403,7 +403,7 @@
                     <option v-for="option in (field.options || '').split(',')" :key="option.trim()" :value="option.trim()">@{{ option.trim() }}</option>
                 </select>
                 <!-- Multi-select -->
-                <div v-else-if="field.type === 'multiselect'" class="mt-1 space-y-1">
+                <div v-else-if="field.type === 'multiselect'" class="gk-ticks">
                     <input type="hidden" :name="`event_custom_values[${fieldKey}]`" :value="(eventMultiselectValues[fieldKey] || []).join(', ')">
                     <label v-for="option in (field.options || '').split(',')" :key="option.trim()" class="flex items-center gap-2 gk-rsvp-ink">
                         <input type="checkbox" :value="option.trim()"
