@@ -6,6 +6,7 @@ use App\Http\Requests\ScheduleTransferRequest;
 use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\User;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleTransferService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -85,8 +86,12 @@ class RoleTransferController extends Controller
 
         app(ScheduleTransferService::class)->initiate($role, $request->user(), $email, $keepPreviousOwner);
 
-        return redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']))
-            ->with('message', __('messages.schedule_transfer_sent', ['email' => $email]));
+        $teamTab = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']));
+
+        // Where no mail leaves, the tab itself gives the owner the offer's link to pass on.
+        return InstallMail::sends()
+            ? $teamTab->with('message', __('messages.schedule_transfer_sent', ['email' => $email]))
+            : $teamTab;
     }
 
     public function cancelTransfer(Request $request, $subdomain)
@@ -121,6 +126,10 @@ class RoleTransferController extends Controller
 
         if (! $transfer) {
             return redirect()->back()->with('error', __('messages.not_found'));
+        }
+
+        if (! InstallMail::sends()) {
+            return redirect()->back()->with('error', __('messages.no_mail_nothing_sent'));
         }
 
         app(ScheduleTransferService::class)->sendInvite($transfer);

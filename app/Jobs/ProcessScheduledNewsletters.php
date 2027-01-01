@@ -49,7 +49,7 @@ class ProcessScheduledNewsletters
                         'newsletter_id' => $newsletter->id,
                         'role_id' => $newsletter->role_id,
                     ]);
-                } elseif (is_array($result) && in_array($result[0], ['review', 'mail_paused', 'imported_unpaid'], true)) {
+                } elseif (is_array($result) && in_array($result[0], ['review', 'mail_paused', 'imported_unpaid', 'no_mail'], true)) {
                     // AudienceMailGuard: held for review ('review' is a status this runner never
                     // reads, so it waits for an operator), paused, or only imported addresses left.
                     Log::warning('Scheduled newsletter not sent: '.$result[0], [

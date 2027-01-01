@@ -1,0 +1,344 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Actions\Newsletters\NewsletterRefused;
+use App\Jobs\ProcessScheduledNewsletters;
+use App\Models\AuditLog;
+use App\Models\EventInterest;
+use App\Models\Newsletter;
+use App\Models\Role;
+use App\Models\RoleSubscriber;
+use App\Models\User;
+use App\Notifications\AddedMemberNotification;
+use App\Services\Accounts\StubAccountUtils;
+use App\Services\Admin\AuditService;
+use App\Services\Mail\InstallMail;
+use App\Utils\UrlUtils;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\TestCase;
+
+/**
+ * A selfhost install ships with MAIL_MAILER=log: every message is written to a file and nobody gets it.
+ * Nothing it shows may say that a mail went (InstallMail::sends()), and what the mail would have
+ * carried has another way: a password from the server (app:set-password), a link for the person who
+ * invites a team member to pass on, a newsletter that stays a draft.
+ */
+class NoMailInstallTest extends TestCase
+{
+    use CreatesScheduleData;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.hosted' => false, 'mail.default' => 'log']);
+    }
+
+    /** @return array<string, array{0: bool, 1: ?string, 2: bool, 3: bool}> */
+    public static function installs(): array
+    {
+        return [
+            'hosted always' => [true, 'log', true, false],
+            'selfhost, as it ships' => [false, 'log', false, true],
+            'selfhost, mail thrown away' => [false, 'array', false, false],
+            'selfhost, no mailer named' => [false, null, false, false],
+            'selfhost with SMTP' => [false, 'smtp', true, false],
+            'selfhost with sendmail' => [false, 'sendmail', true, false],
+        ];
+    }
+
+    #[DataProvider('installs')]
+    public function test_one_answer_to_whether_this_install_sends_mail(bool $hosted, ?string $mailer, bool $sends, bool $logs): void
+    {
+        config(['app.hosted' => $hosted, 'app.is_testing' => false, 'mail.default' => $mailer]);
+
+        $this->assertSame([$sends, $logs], [InstallMail::sends(), InstallMail::keepsALog()]);
+    }
+
+    // ---- a forgotten password ------------------------------------------------------------------
+
+    public function test_the_forgot_password_page_says_no_mail_comes_and_what_to_do(): void
+    {
+        $this->get(route('password.request'))->assertOk()
+            ->assertSee(__('messages.no_mail_title'))
+            ->assertSee(__('messages.no_mail_reset_ask'))
+            ->assertSee('php artisan app:set-password')
+            ->assertSee('storage/logs/laravel.log')
+            ->assertDontSee(__('messages.email_password_reset_link'));
+
+        config(['mail.default' => 'array', 'app.is_testing' => false]);
+        $this->get(route('password.request'))->assertOk()
+            ->assertSee('php artisan app:set-password')
+            ->assertDontSee('storage/logs/laravel.log')
+            ->assertDontSee('action="'.route('password.email').'"', false);
+
+        config(['mail.default' => 'smtp']);
+        $this->get(route('password.request'))->assertOk()
+            ->assertSee(__('messages.email_password_reset_link'))
+            ->assertDontSee(__('messages.no_mail_title'));
+    }
+
+    public function test_asking_for_a_link_answers_the_same_for_every_address_and_promises_no_mail(): void
+    {
+        Notification::fake();
+        $known = $this->createOwner();
+
+        foreach ([$known->email, 'nobody@example.test'] as $email) {
+            $this->from(route('password.request'))->post(route('password.email'), ['email' => $email])
+                ->assertRedirect(route('password.request'))
+                ->assertSessionHas('status', __('messages.no_mail_reset_logged'));
+        }
+    }
+
+    public function test_an_account_without_a_password_is_not_told_that_a_link_was_sent(): void
+    {
+        Notification::fake();
+        $stub = $this->stub('waiting@example.test');
+
+        $this->assertSame(StubAccountUtils::NO_MAIL, StubAccountUtils::send($stub));
+        $this->post(route('login'), ['email' => $stub->email, 'password' => 'whatever-it-is'])
+            ->assertSessionHasErrors(['email' => __('messages.no_mail_no_password_yet')]);
+        Notification::assertNothingSent();
+    }
+
+    // ---- a team member -------------------------------------------------------------------------
+
+    public function test_a_new_member_comes_with_a_link_to_pass_on_that_sets_their_password(): void
+    {
+        Notification::fake();
+        [$owner, $role] = $this->schedule();
+
+        $passOn = $this->invite($owner, $role, 'Dana', 'dana@example.test');
+
+        $this->assertStringContainsString('Dana', $passOn['message']);
+        $this->assertNull($passOn['command']);
+        Notification::assertNothingSent();
+        $member = User::whereEmail('dana@example.test')->firstOrFail();
+        $this->assertSame(1, AuditLog::where('action', AuditService::SCHEDULE_INVITE_LINK)->where('user_id', $owner->id)->count());
+
+        // The Team tab shows it, once.
+        $page = $this->withSession(['team_invite' => $passOn])->get($this->teamTab($role))->assertOk();
+        $page->assertSee($passOn['link'])->assertSee(__('messages.no_mail_get_invite_link'));
+
+        $this->post(route('logout'));
+        $token = basename(parse_url($passOn['link'], PHP_URL_PATH));
+        $this->get($passOn['link'])->assertOk();
+        $this->post(route('password.store'), ['token' => $token, 'email' => $member->email, 'password' => 'a-good-password'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('a-good-password', $member->fresh()->password));
+        $this->assertFalse(Password::tokenExists($member->fresh(), $token), 'The link works once.');
+    }
+
+    /** Whoever holds the link signs in as that account, so nobody else's is ever handed out. */
+    public function test_no_link_is_made_for_an_account_somebody_has(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $existing = $this->createOwner();
+
+        $passOn = $this->invite($owner, $role, 'Somebody', $existing->email);
+
+        $this->assertNull($passOn['link']);
+        $this->assertNull($passOn['command']);
+        $this->assertSame(__('messages.no_mail_member_has_account', ['name' => $existing->name]), $passOn['message']);
+        $this->assertDatabaseEmpty('password_reset_tokens');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function otherPeoplesWaitingAccounts(): array
+    {
+        return ['made elsewhere' => ['elsewhere'], 'a ticket waits' => ['ticket'], 'a schedule waits' => ['schedule'], 'on another team' => ['team']];
+    }
+
+    #[DataProvider('otherPeoplesWaitingAccounts')]
+    public function test_no_link_is_made_for_a_waiting_account_that_is_more_than_this_invite(string $why): void
+    {
+        [$owner, $role] = $this->schedule();
+        [, $other] = $this->schedule();
+        if ($why === 'elsewhere') {
+            $this->stub('dana@example.test');
+        } elseif ($why === 'ticket') {
+            $event = $this->createEvent($other, ['creator_role_id' => $other->id]);
+            $this->createSale($event, $other, ['email' => 'dana@example.test'], $this->createTicket($event));
+        } elseif ($why === 'schedule') {
+            Role::whereKey($other->id)->update(['email' => 'dana@example.test', 'user_id' => null]);
+        } else {
+            $this->invite($owner, $role, 'Dana', 'dana@example.test');
+            User::whereEmail('dana@example.test')->firstOrFail()->roles()->attach($other->id, ['level' => 'viewer']);
+        }
+
+        $passOn = $why === 'team'
+            ? $this->askAgain($owner, $role, User::whereEmail('dana@example.test')->firstOrFail())
+            : $this->invite($owner, $role, 'Dana', 'dana@example.test');
+
+        $this->assertNull($passOn['link']);
+        $this->assertStringContainsString('app:set-password dana@example.test', $passOn['command']);
+    }
+
+    public function test_the_invite_link_is_made_again_from_the_row(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $first = $this->invite($owner, $role, 'Dana', 'dana@example.test');
+        $member = User::whereEmail('dana@example.test')->firstOrFail();
+
+        $again = $this->askAgain($owner, $role, $member);
+        $this->assertNotNull($again['link']);
+        $this->assertNotSame($first['link'], $again['link']);
+    }
+
+    public function test_an_install_that_sends_mails_the_invite_and_shows_no_link(): void
+    {
+        config(['mail.default' => 'smtp']);
+        Notification::fake();
+        [$owner, $role] = $this->schedule();
+
+        $this->actingAs($owner)->post(route('role.store_member', ['subdomain' => $role->subdomain]), ['name' => 'Dana', 'email' => 'dana@example.test', 'level' => 'admin'])
+            ->assertSessionHas('message', __('messages.member_added'))->assertSessionMissing('team_invite');
+
+        Notification::assertSentTo(User::whereEmail('dana@example.test')->firstOrFail(), AddedMemberNotification::class);
+        $this->get($this->teamTab($role))->assertOk()->assertSee(__('messages.resend_invite'));
+    }
+
+    public function test_a_transfer_gives_its_owner_the_link_to_pass_on(): void
+    {
+        [$owner, $role] = $this->schedule();
+
+        $this->actingAs($owner)->post(route('role.transfer.store', ['subdomain' => $role->subdomain]), ['email' => 'next@example.test'])
+            ->assertSessionMissing('message');
+
+        $this->get($this->teamTab($role))->assertOk()
+            ->assertSee(__('messages.no_mail_transfer', ['email' => 'next@example.test']))
+            ->assertSee('/schedule-transfer/'.$role->openTransfer()->token)
+            ->assertDontSee(__('messages.resend_invite'));
+    }
+
+    // ---- newsletters ---------------------------------------------------------------------------
+
+    public function test_a_newsletter_is_neither_sent_scheduled_nor_tested(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $newsletter = $this->newsletter($role, $owner);
+        $at = fn (string $route) => route($route, ['hash' => UrlUtils::encodeId($newsletter->id), 'role_id' => UrlUtils::encodeId($role->id)]);
+
+        $this->actingAs($owner)->post($at('newsletter.send'))->assertSessionHas('error', __('messages.no_mail_newsletter'));
+        $this->post($at('newsletter.schedule'), ['scheduled_at' => now()->addDay()->format('Y-m-d H:i')])->assertSessionHas('error', __('messages.no_mail_newsletter'));
+        $this->assertStringContainsString(json_encode(__('messages.no_mail_newsletter')), json_encode($this->postJson($at('newsletter.test_send'), ['email' => $owner->email])->json()) ?: '');
+
+        $this->assertSame('draft', $newsletter->fresh()->status);
+        $this->assertDatabaseEmpty('newsletter_recipients');
+        // Said before Send, where it is written.
+        $this->getJson(route('newsletter.audience', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()
+            ->assertJsonPath('refusal.message', __('messages.no_mail_newsletter'));
+        $this->get($at('newsletter.edit'))->assertOk()->assertSee(__('messages.no_mail_newsletter'));
+        $this->get(route('newsletter.index', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()->assertSee(__('messages.no_mail_newsletter'));
+    }
+
+    public function test_one_that_was_scheduled_goes_back_to_a_draft(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $newsletter = $this->newsletter($role, $owner, ['status' => 'scheduled', 'scheduled_at' => now()->subMinute()]);
+
+        (new ProcessScheduledNewsletters)();
+
+        $this->assertSame(['draft', null], [$newsletter->fresh()->status, $newsletter->fresh()->scheduled_at]);
+        $this->assertDatabaseEmpty('newsletter_recipients');
+        $this->assertSame('no_mail', NewsletterRefused::NO_MAIL);
+    }
+
+    // ---- a visitor -----------------------------------------------------------------------------
+
+    public function test_the_sign_up_box_is_not_offered_and_takes_nobody(): void
+    {
+        [$owner, $role] = $this->schedule();
+
+        config(['mail.default' => 'smtp']);
+        $this->get($role->getGuestUrl())->assertOk()->assertSee('id="gp-subscribe"', false);
+        config(['mail.default' => 'log']);
+        $this->get($role->getGuestUrl())->assertOk()->assertDontSee('id="gp-subscribe"', false);
+        $this->get($role->getGuestUrl().'?subscribe=1')->assertOk()->assertDontSee('id="gp-subscribe"', false);
+        $this->get(route('role.view_guest', ['subdomain' => $role->subdomain, 'embed' => 'true', 'form' => 'subscribe']))->assertOk()
+            ->assertSee(__('messages.no_mail_subscribe'))->assertDontSee('name="email"', false);
+
+        $this->postJson(route('role.audience.join', ['subdomain' => $role->subdomain]), ['name' => 'A Fan', 'email' => 'fan@fans.test'])
+            ->assertOk()->assertJson(['success' => false, 'message' => __('messages.no_mail_subscribe')]);
+        $this->assertSame(0, RoleSubscriber::count());
+
+        $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'followers']))
+            ->assertOk()->assertSee(__('messages.no_mail_audience'));
+    }
+
+    public function test_tell_me_when_tickets_go_on_sale_is_not_offered(): void
+    {
+        [, $role] = $this->schedule(['show_event_interest' => true]);
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $join = fn () => $this->postJson(route('event.interest.join', ['subdomain' => $role->subdomain]), [
+            'email' => 'fan@fans.test',
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => $event->getStartDateTime(null, true, $event->scheduleTimezone())->format('Y-m-d'),
+        ]);
+
+        $this->assertNotTrue($join()->json('success'));
+        $this->assertSame(0, EventInterest::count());
+
+        config(['mail.default' => 'smtp']);
+        $this->assertTrue($join()->json('success'));
+    }
+
+    // --------------------------------------------------------------------------------------------
+
+    /** @return array{0: User, 1: Role} */
+    private function schedule(array $attrs = []): array
+    {
+        $owner = $this->createOwner()->fresh();
+
+        return [$owner, $this->createRole($owner, 'venue', $attrs)];
+    }
+
+    private function stub(string $email): User
+    {
+        $stub = new User(['name' => 'Waiting', 'email' => $email]);
+        $stub->password = null;
+        $stub->email_verified_at = now();
+        $stub->save();
+
+        return $stub;
+    }
+
+    private function newsletter(Role $role, User $owner, array $attrs = []): Newsletter
+    {
+        $fan = User::factory()->create(['is_subscribed' => true, 'email_verified_at' => now()]);
+        $role->users()->attach($fan->id, ['level' => 'follower']);
+
+        return Newsletter::create($attrs + [
+            'role_id' => $role->id, 'user_id' => $owner->id, 'subject' => 'News', 'status' => 'draft',
+            'template' => 'modern', 'blocks' => [], 'type' => 'schedule',
+        ]);
+    }
+
+    /** @return array{message: string, link: ?string, command: ?string} */
+    private function invite(User $owner, Role $role, string $name, string $email): array
+    {
+        return $this->actingAs($owner)
+            ->post(route('role.store_member', ['subdomain' => $role->subdomain]), ['name' => $name, 'email' => $email, 'level' => 'admin'])
+            ->assertRedirect()->assertSessionMissing('message')->assertSessionHas('team_invite')
+            ->getSession()->get('team_invite');
+    }
+
+    /** @return array{message: string, link: ?string, command: ?string} */
+    private function askAgain(User $owner, Role $role, User $member): array
+    {
+        return $this->actingAs($owner)
+            ->post(route('role.resend_invite', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($member->id)]))
+            ->assertSessionHas('team_invite')->getSession()->get('team_invite');
+    }
+
+    private function teamTab(Role $role): string
+    {
+        return route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']);
+    }
+}

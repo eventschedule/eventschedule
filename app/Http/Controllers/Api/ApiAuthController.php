@@ -211,11 +211,13 @@ class ApiAuthController extends Controller
         // As on the sign-up page: off hosted nothing has shown that the caller reads this
         // address, so a waiting account is mailed its set-password link and not handed over.
         if (! config('app.hosted')) {
-            StubAccountUtils::send($existingUser);
+            $sent = StubAccountUtils::send($existingUser) !== StubAccountUtils::NO_MAIL;
 
             return response()->json([
                 'error' => 'Validation failed',
-                'errors' => ['email' => ['This address already has an account waiting. A link to set its password has been emailed to it.']],
+                'errors' => ['email' => [$sent
+                    ? 'This address already has an account waiting. A link to set its password has been emailed to it.'
+                    : 'This address already has an account waiting. This site does not send email, so its administrator has to set the password.']],
             ], 422);
         }
 

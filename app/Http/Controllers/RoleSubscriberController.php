@@ -19,6 +19,7 @@ use App\Services\Analytics\GuestFunnel;
 use App\Services\Audience\ManageLink;
 use App\Services\Audience\SubscriberAccount;
 use App\Services\Audience\SubscriberConfirmation;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleAccess;
 use App\Support\GuestVisits;
 use App\Utils\HoneypotUtils;
@@ -89,7 +90,7 @@ class RoleSubscriberController extends Controller
 
     public function store(Request $request, $subdomain)
     {
-        if ($refused = $this->refuseBot($request, $subdomain)) {
+        if ($refused = $this->refuse($request, $subdomain)) {
             return $refused;
         }
 
@@ -191,7 +192,7 @@ class RoleSubscriberController extends Controller
      * status on the JSON path: the caller throws a generic "Request failed" on !response.ok and only
      * renders data.message on a 200.
      */
-    private function refuseBot(Request $request, string $subdomain)
+    private function refuse(Request $request, string $subdomain)
     {
         if (HoneypotUtils::isTripped($request)) {
             $this->countSignupCheck(UsageTrackingService::SIGNUP_HONEYPOT, $subdomain);
@@ -214,7 +215,8 @@ class RoleSubscriberController extends Controller
             return $this->respond($request, $subdomain, __('messages.turnstile_verification_failed'), false);
         }
 
-        return null;
+        // Nothing could reach the address to confirm it, so it is not taken and nothing is promised.
+        return InstallMail::sends() ? null : $this->respond($request, $subdomain, __('messages.no_mail_subscribe'), false);
     }
 
     /**
@@ -561,9 +563,7 @@ class RoleSubscriberController extends Controller
         $status = StubAccountUtils::send($stub);
 
         return redirect()->route('subscriber.show_manage', ['token' => $token])
-            ->with('status', $status === StubAccountUtils::SENT
-                ? __('messages.subscription_manage_sent')
-                : __('messages.login_password_link_already_sent'));
+            ->with('status', StubAccountUtils::says($status, __('messages.subscription_manage_sent')));
     }
 
     /**

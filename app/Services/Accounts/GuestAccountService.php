@@ -506,10 +506,7 @@ class GuestAccountService
 
     private static function stubRefusal(User $stub): string
     {
-        return match (StubAccountUtils::send($stub)) {
-            StubAccountUtils::THROTTLED => __('messages.login_password_link_already_sent'),
-            default => __('messages.login_no_password_yet'),
-        };
+        return StubAccountUtils::says(StubAccountUtils::send($stub), __('messages.login_no_password_yet'));
     }
 
     private static function addressKey(string $email): string

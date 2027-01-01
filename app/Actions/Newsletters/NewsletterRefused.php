@@ -12,6 +12,9 @@ final readonly class NewsletterRefused
     /** Cancel: the newsletter is not scheduled. */
     public const NOT_SCHEDULED = 'not_scheduled';
 
+    /** This install sends no mail (InstallMail::sends()). */
+    public const NO_MAIL = 'no_mail';
+
     /** Sending is paused on the owner's account or the sender's (AudienceMailGuard, rule C). */
     public const MAIL_PAUSED = 'mail_paused';
 

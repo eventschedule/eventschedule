@@ -87,7 +87,7 @@ return [
     'App\\Http\\Controllers\\MicrosoftCalendarWebhookController::handle' => 93,
     'App\\Http\\Controllers\\NewsletterController::index' => 105,
     'App\\Http\\Controllers\\NewsletterController::update' => 66,
-    'App\\Http\\Controllers\\NewsletterSendController::audience' => 123,
+    'App\\Http\\Controllers\\NewsletterSendController::audience' => 95,
     'App\\Http\\Controllers\\NewsletterSendController::send' => 71,
     'App\\Http\\Controllers\\ParticipantBookingController::addItem' => 90,
     'App\\Http\\Controllers\\ParticipantBookingController::show' => 78,
@@ -132,7 +132,7 @@ return [
     'App\\Http\\Controllers\\VendorMapPublicController::show' => 110,
     'App\\Http\\Controllers\\VendorSpotController::home' => 61,
     'App\\Http\\Controllers\\VendorSpotController::submit' => 77,
-    'App\\Http\\Controllers\\WaitlistController::join' => 119,
+    'App\\Http\\Controllers\\WaitlistController::join' => 117,
     'App\\Http\\Controllers\\WebhookSettingsController::test' => 93,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 123,
 ];

@@ -13,7 +13,9 @@ use App\Actions\Newsletters\TestSendNewsletter;
 use App\Actions\Newsletters\TestSendNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
+use App\Models\Role;
 use App\Services\Audience\AudienceMailGuard;
+use App\Services\Mail\InstallMail;
 use App\Services\Newsletters\NewsletterSendGates;
 use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
@@ -225,40 +227,12 @@ class NewsletterSendController extends Controller
         $count = $service->resolveRecipients($role, $segments->pluck('id')->all())->count();
         $limit = (new ScheduleLimits($role))->newsletterLimit();
         $used = $limit !== null ? (new ScheduleLimits($role))->newslettersSentThisMonth() : 0;
-        $verificationLimit = (int) config('usage.audience_mail_unverified_max_recipients', 50);
 
         $segmentIds = $segments->pluck('id')->all();
         $leftOut = $service->unsolicitedLeftOut($role, $segmentIds);
 
         // What stops it altogether, then what stops only an immediate send.
-        $refusal = null;
-        // Read-only: a GET never records a pause (AudienceMailGuard::mailPausedForDisplay()).
-        if (AudienceMailGuard::mailPausedForDisplay($role, auth()->user())) {
-            $refusal = ['message' => __('messages.mail_paused_send'), 'links' => [
-                ['label' => __('messages.mail_access_request'), 'url' => route('newsletter.index', ['role_id' => UrlUtils::encodeId($role->id)])],
-            ]];
-        } elseif ($service->onlyUnsolicited($role, $segmentIds)) {
-            $refusal = ['message' => __('messages.newsletter_imported_unpaid'), 'links' => array_values(array_filter([
-                config('cashier.key') ? ['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])] : null,
-                ['label' => __('messages.newsletter_use_own_email'), 'url' => route('role.edit', ['subdomain' => $role->subdomain]).'#integration-tab-email'],
-            ]))];
-        } elseif (! (new ScheduleLimits($role))->canSendNewsletter()) {
-            $refusal = [
-                'message' => __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]),
-                'links' => config('cashier.key') && (new SchedulePlan($role))->actualPlanTier() !== 'enterprise'
-                    ? [['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])]]
-                    : [],
-            ];
-        } elseif ($count === 0) {
-            $refusal = ['message' => __('messages.newsletter_no_recipients'), 'links' => [
-                ['label' => __('messages.import_emails'), 'url' => route('newsletter.import', ['role_id' => UrlUtils::encodeId($role->id)])],
-            ]];
-        } elseif ($this->requiresNewsletterVerification($role, $count)) {
-            $refusal = ['message' => __('messages.newsletter_requires_verification', ['limit' => $verificationLimit]), 'links' => [
-                ['label' => __('messages.newsletter_verify_phone'), 'url' => route('profile.edit').'?highlight=phone#section-profile'],
-                ['label' => __('messages.newsletter_use_own_email'), 'url' => route('role.edit', ['subdomain' => $role->subdomain]).'#integration-tab-email'],
-            ]];
-        }
+        $refusal = $this->whatStopsIt($role, $service, $segmentIds, $count, $limit, $used);
 
         $nowRefusal = null;
         if (! $refusal && $limit !== null && $used + $count > $limit) {
@@ -349,5 +323,57 @@ class NewsletterSendController extends Controller
         }
 
         return back()->with('status', __('messages.mail_access_requested'));
+    }
+
+    /**
+     * What keeps a newsletter to these segments from being sent at all, with the way out of it, or null.
+     *
+     * @return ?array{message: string, links: list<array{label: string, url: string}>}
+     */
+    private function whatStopsIt(Role $role, NewsletterService $service, array $segmentIds, int $count, ?int $limit, int $used): ?array
+    {
+        // Read-only: a GET never records a pause (AudienceMailGuard::mailPausedForDisplay()).
+        if (! InstallMail::sends()) {
+            return ['message' => __('messages.no_mail_newsletter'), 'links' => [
+                ['label' => __('messages.set_up_email'), 'url' => InstallMail::setupUrl()],
+            ]];
+        }
+
+        if (AudienceMailGuard::mailPausedForDisplay($role, auth()->user())) {
+            return ['message' => __('messages.mail_paused_send'), 'links' => [
+                ['label' => __('messages.mail_access_request'), 'url' => route('newsletter.index', ['role_id' => UrlUtils::encodeId($role->id)])],
+            ]];
+        }
+
+        if ($service->onlyUnsolicited($role, $segmentIds)) {
+            return ['message' => __('messages.newsletter_imported_unpaid'), 'links' => array_values(array_filter([
+                config('cashier.key') ? ['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])] : null,
+                ['label' => __('messages.newsletter_use_own_email'), 'url' => route('role.edit', ['subdomain' => $role->subdomain]).'#integration-tab-email'],
+            ]))];
+        }
+
+        if (! (new ScheduleLimits($role))->canSendNewsletter()) {
+            return [
+                'message' => __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]),
+                'links' => config('cashier.key') && (new SchedulePlan($role))->actualPlanTier() !== 'enterprise'
+                    ? [['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])]]
+                    : [],
+            ];
+        }
+
+        if ($count === 0) {
+            return ['message' => __('messages.newsletter_no_recipients'), 'links' => [
+                ['label' => __('messages.import_emails'), 'url' => route('newsletter.import', ['role_id' => UrlUtils::encodeId($role->id)])],
+            ]];
+        }
+
+        if ($this->requiresNewsletterVerification($role, $count)) {
+            return ['message' => __('messages.newsletter_requires_verification', ['limit' => (int) config('usage.audience_mail_unverified_max_recipients', 50)]), 'links' => [
+                ['label' => __('messages.newsletter_verify_phone'), 'url' => route('profile.edit').'?highlight=phone#section-profile'],
+                ['label' => __('messages.newsletter_use_own_email'), 'url' => route('role.edit', ['subdomain' => $role->subdomain]).'#integration-tab-email'],
+            ]];
+        }
+
+        return null;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Rules\ValidTurnstile;
+use App\Services\Mail\InstallMail;
 use App\Utils\HoneypotUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class PasswordResetLinkController extends Controller
     /**
      * Handle an incoming password reset link request.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
@@ -42,13 +43,21 @@ class PasswordResetLinkController extends Controller
             'cf-turnstile-response' => [new ValidTurnstile],
         ]);
 
+        // Nothing is mailed from here, so nothing may say it was. The answer is the same for every
+        // address; where mail is written to the log, the link of an account is written there.
+        $sent = InstallMail::sends() ? __('passwords.sent') : __('messages.no_mail_reset_logged');
+
+        if (! InstallMail::sends() && ! InstallMail::keepsALog()) {
+            return back();
+        }
+
         // Per-email rate limit: at most 3 reset emails per 10 minutes for a
         // given address. Complements the existing per-IP throttle and blunts
         // targeted flooding of a single victim's inbox. Silently swallow the
         // attempt when hit so we don't leak which addresses are targeted.
         $emailKey = 'password-reset-email:'.strtolower((string) $request->email);
         if (RateLimiter::tooManyAttempts($emailKey, 3)) {
-            return back()->with('status', __('passwords.sent'));
+            return back()->with('status', $sent);
         }
         RateLimiter::hit($emailKey, 600);
 
@@ -61,6 +70,6 @@ class PasswordResetLinkController extends Controller
         );
 
         // Always return the same generic message to prevent email enumeration
-        return back()->with('status', __('passwords.sent'));
+        return back()->with('status', $sent);
     }
 }

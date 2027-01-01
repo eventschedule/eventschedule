@@ -23,10 +23,14 @@
     </style>
 
     <div id="gp-subscribe-embed" class="gk-stage gk-p-subembed">
+        @if (\App\Services\Mail\InstallMail::sends())
         @include('partials.subscribe-panel', [
             'subscribeEmbed' => true,
             'panelClass' => 'gk-card gk-band',
         ])
+        @else
+        <p class="gk-card gk-band">{{ __('messages.no_mail_subscribe') }}</p>
+        @endif
     </div>
 
     {{-- Tells the embedding page how tall the form is, so the snippet from the Embed dialog can size

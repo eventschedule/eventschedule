@@ -118,10 +118,7 @@ final class RegisterUser
         // address is mailed its set-password link, as the login page does for it.
         if (! config('app.hosted')) {
             throw ValidationException::withMessages([
-                'email' => [match (StubAccountUtils::send($existingUser)) {
-                    StubAccountUtils::THROTTLED => __('messages.login_password_link_already_sent'),
-                    default => __('messages.login_no_password_yet'),
-                }],
+                'email' => [StubAccountUtils::says(StubAccountUtils::send($existingUser), __('messages.login_no_password_yet'))],
             ]);
         }
 

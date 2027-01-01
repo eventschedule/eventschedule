@@ -322,7 +322,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $this->assertTrue(app(NewsletterService::class)->send($newsletter));
         $this->assertContains('lead1@mailbox.org', $this->recipientsOf($newsletter));
 
-        config(['app.hosted' => false]);
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
         $plain = $this->schedule($this->owner());
         $selfhost = $this->newsletter($plain, ['segment_ids' => [$this->importedSegment($plain, ['lead2@mailbox.org'])->id]]);
         $this->assertTrue(app(NewsletterService::class)->send($selfhost));
@@ -804,7 +804,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $this->assertTrue(app(NewsletterService::class)->send($this->newsletter($role->fresh())));
 
         // Selfhost.
-        config(['app.hosted' => false]);
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
         $plain = $this->schedule($owner);
         $this->assertTrue(app(NewsletterService::class)->send($this->newsletter($plain)));
     }

@@ -6,6 +6,7 @@ use App\Jobs\NotifyWaitlist;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Services\Mail\EmailService;
+use App\Services\Mail\InstallMail;
 use App\Services\Outbound\WebhookService;
 use App\Services\Ticketing\PassBookingService;
 use App\Utils\UrlUtils;
@@ -137,6 +138,10 @@ class TicketPassController extends Controller
             'event_id' => 'required|string',
             'email' => 'required|email',
         ]);
+
+        if (! InstallMail::sends()) {
+            return back()->with('error', __('messages.no_mail_pass_link'));
+        }
 
         $generic = back()->with('message', __('messages.pass_link_sent_if_found'));
 

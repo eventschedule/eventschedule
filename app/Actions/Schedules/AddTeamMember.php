@@ -3,13 +3,14 @@
 namespace App\Actions\Schedules;
 
 use App\Jobs\SendQueuedSms;
-use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
 use App\Services\Admin\AuditService;
+use App\Services\Mail\InstallMail;
 use App\Services\Messaging\SmsService;
+use App\Services\Schedules\TeamInvites;
 use App\Utils\PhoneUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
@@ -50,7 +51,7 @@ final class AddTeamMember
 
         // Update stub's email to match admin input so the invite goes to the right address
         // (after membership check to avoid side effects on early return)
-        $ours = $user && $this->isOurOwnUnopenedInvite($user, $role);
+        $ours = $user && TeamInvites::isOurOwnUnopened($user, $role);
         $emailUpdateFailed = false;
         if ($user && $userFoundByPhone && ! empty($data['phone']) && $user->isStub() && $user->email !== strtolower($data['email'])) {
             if ($ours) {
@@ -142,28 +143,13 @@ final class AddTeamMember
             $safeName = str_replace(["\r", "\n"], ' ', Str::limit($role->name, 60));
             $message = __('messages.sms_member_invite', ['name' => $safeName, 'url' => $signupUrl]);
             SendQueuedSms::dispatch($user->phone, $message);
-        } else {
+        } elseif (InstallMail::sends()) {
             Notification::send($user, new AddedMemberNotification($role, $user, $inviter));
         }
 
         AuditService::log(AuditService::SCHEDULE_MEMBER_ADD, $inviter->id, 'Role', $role->id, null, ['user_id' => $user->id, 'account_made' => $isNewStub], $user->name);
 
         return new AddedTeamMember($user, $sendSms, $emailUpdateFailed, $phoneAssignFailed, $userFoundByPhone);
-    }
-
-    /**
-     * Whether this is a waiting account that an invite of this schedule made, that nobody has opened
-     * and that is on no other schedule. The add's own audit row says who made it: no row (an older
-     * invite, or one past the log's 90 days) means it is not ours to change.
-     */
-    private function isOurOwnUnopenedInvite(User $user, Role $role): bool
-    {
-        return $user->isStub()
-            && $user->roles()->where('roles.id', '!=', $role->id)->doesntExist()
-            && AuditLog::where('action', AuditService::SCHEDULE_MEMBER_ADD)
-                ->where('model_type', 'Role')->where('model_id', $role->id)
-                ->latest('id')->get(['new_values'])
-                ->contains(fn (AuditLog $add) => ($add->new_values['account_made'] ?? false) && (int) $add->new_values['user_id'] === (int) $user->id);
     }
 
     /**

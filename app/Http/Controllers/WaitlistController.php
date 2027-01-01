@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
 use App\Support\GuestLanguage;
@@ -127,13 +128,11 @@ class WaitlistController extends Controller
             throw $e;
         }
 
-        $message = $event->rsvp_enabled
-            ? __('messages.waitlist_rsvp_joined')
-            : __('messages.waitlist_joined');
+        $joined = $event->rsvp_enabled ? 'waitlist_rsvp_joined' : 'waitlist_joined';
 
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => __('messages.'.(InstallMail::sends() ? $joined : 'no_mail_waitlist_joined')),
         ]);
     }
 

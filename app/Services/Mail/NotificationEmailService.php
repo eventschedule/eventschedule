@@ -79,11 +79,7 @@ class NotificationEmailService
      */
     public static function canSend(): bool
     {
-        if (config('app.hosted')) {
-            return true;
-        }
-
-        return ! in_array(config('mail.default'), ['log', 'array'], true);
+        return InstallMail::sends();
     }
 
     /**

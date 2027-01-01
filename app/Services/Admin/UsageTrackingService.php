@@ -105,7 +105,7 @@ class UsageTrackingService
     // Event operations
     const EVENT_CREATE = 'event_create';
 
-    // A schedule's newsletter sign-up and its challenge (RoleSubscriberController::refuseBot()):
+    // A schedule's newsletter sign-up and its challenge (RoleSubscriberController::refuse()):
     // passed, sent no answer, answer refused, or the honeypot filled. Counted because a refusal
     // leaves no row: these four say whether the captcha turns real people away or only bots.
     const SIGNUP_CAPTCHA_PASSED = 'signup_captcha_passed';

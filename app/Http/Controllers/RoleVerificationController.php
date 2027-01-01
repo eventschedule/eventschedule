@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RoleEmailVerificationRequest;
 use App\Models\Role;
 use App\Services\Accounts\PhoneCodeService;
+use App\Services\Mail\InstallMail;
 use App\Services\Messaging\SmsService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -45,6 +46,12 @@ class RoleVerificationController extends Controller
 
         if ($role->hasVerifiedEmail()) {
             return redirect()->route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']);
+        }
+
+        if (! InstallMail::sends()) {
+            return redirect()
+                ->route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule'])
+                ->with('error', __('messages.no_mail_nothing_sent'));
         }
 
         $role->sendEmailVerificationNotification();

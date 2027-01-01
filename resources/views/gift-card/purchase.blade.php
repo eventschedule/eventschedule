@@ -113,9 +113,11 @@
                 <div class="gk-note gk-gf-gap">
                     <div class="gk-note-body gk-gf-notes">
                     <p id="delivery-note-recipient">
-                        {{ $role->gift_card_payment_method === 'cash'
-                            ? __('messages.gift_card_delivery_note_cash')
-                            : __('messages.gift_card_delivery_note') }}
+                        {{ match (true) {
+                            ! \App\Services\Mail\InstallMail::sends() => __('messages.no_mail_gift_card'),
+                            $role->gift_card_payment_method === 'cash' => __('messages.gift_card_delivery_note_cash'),
+                            default => __('messages.gift_card_delivery_note'),
+                        } }}
                     </p>
                     @if ($role->gift_card_valid_days)
                     <p>{{ __('messages.gift_card_validity_note', ['days' => $role->gift_card_valid_days]) }}</p>

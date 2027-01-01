@@ -5,6 +5,7 @@ namespace App\Services\Ticketing;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventStock;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -134,6 +135,8 @@ final class EventSelling
             && ! $this->event->isPasswordProtected()
             && $creator
             && $creator->show_event_interest
+            // Everything the card promises is an email.
+            && InstallMail::sends()
             && ! is_demo_role($creator);
     }
 

@@ -79,7 +79,10 @@
     //
     // The embedded form outranks it too: pasting the snippet onto a website is the owner asking
     // for the form, exactly as sharing ?subscribe=1 is.
+    //
+    // Where no mail leaves this install, the link to confirm would reach nobody: no form at all.
     $subscribePanelOn = $subscribePanelRole
+        && \App\Services\Mail\InstallMail::sends()
         && ($subscribeEmbed
             || $subscribePanelRole->show_subscribe_panel !== false
             || request()->boolean('subscribe')

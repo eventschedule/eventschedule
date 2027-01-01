@@ -7,6 +7,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audience\AudienceMailGuard;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleLimits;
 
 /**
@@ -47,6 +48,11 @@ final class NewsletterSendGates
      */
     public function refusal(array $order, Newsletter $newsletter, ?Role $role, User $user): ?NewsletterRefused
     {
+        // Ahead of every order: where no mail leaves, nobody would get it and it would read as sent.
+        if (! InstallMail::sends()) {
+            return new NewsletterRefused(NewsletterRefused::NO_MAIL);
+        }
+
         foreach ($order as $check) {
             $refused = match ($check) {
                 self::STATUS => in_array($newsletter->status, ['draft', 'scheduled'])

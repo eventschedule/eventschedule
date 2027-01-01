@@ -10,6 +10,7 @@ trait WordsNewsletterRefusals
     protected function newsletterRefusal(NewsletterRefused $refused): string
     {
         return match ($refused->code) {
+            NewsletterRefused::NO_MAIL => __('messages.no_mail_newsletter'),
             NewsletterRefused::MAIL_PAUSED => __('messages.mail_paused_send'),
             NewsletterRefused::ONLY_UNSOLICITED => __('messages.newsletter_imported_unpaid'),
             NewsletterRefused::NEEDS_VERIFICATION => __('messages.newsletter_requires_verification', ['limit' => (int) config('usage.audience_mail_unverified_max_recipients', 50)]),

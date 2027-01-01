@@ -13,9 +13,13 @@ use App\Models\User;
 use App\Notifications\AddedMemberNotification;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentHostService;
+use App\Services\Install\ServerCommands;
+use App\Services\Mail\InstallMail;
 use App\Services\Messaging\SmsService;
 use App\Services\Schedules\ScheduleTransferService;
+use App\Services\Schedules\TeamInvites;
 use App\Utils\UrlUtils;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
@@ -79,6 +83,10 @@ class RoleTeamController extends Controller
         $userFoundByPhone = $added->userFoundByPhone;
 
         $redirect = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']));
+
+        if (! InstallMail::sends()) {
+            return $this->passOn($redirect, $role, $user, $request->user());
+        }
 
         if ($phoneAssignFailed) {
             return $redirect->with('warning', __('messages.member_added_phone_failed'));
@@ -218,6 +226,10 @@ class RoleTeamController extends Controller
             return redirect()->back()->with('error', __('messages.member_already_signed_up'));
         }
 
+        if (! InstallMail::sends()) {
+            return $this->passOn(redirect()->back(), $role, $user, $request->user());
+        }
+
         // Send SMS if user has phone and SMS is configured, otherwise send email
         if ($request->input('via') === 'sms' && $user->phone && SmsService::isConfigured() && config('app.hosted')
             && SmsService::mayNotify($user->phone)) {
@@ -234,5 +246,24 @@ class RoleTeamController extends Controller
         }
 
         return redirect()->back()->with('message', __('messages.invite_resent'));
+    }
+
+    /**
+     * Where no mail leaves, the Team tab says what to tell the new member, and gives the link that
+     * sets their password where the person who invites them may hold one (TeamInvites).
+     */
+    private function passOn(RedirectResponse $to, Role $role, User $member, User $inviter): RedirectResponse
+    {
+        $link = TeamInvites::linkToPassOn($member, $role, $inviter);
+
+        return $to->with('team_invite', [
+            'message' => __('messages.'.match (true) {
+                $link !== null => 'no_mail_member_link',
+                $member->isStub() => 'no_mail_member_needs_password',
+                default => 'no_mail_member_has_account',
+            }, ['name' => $member->name ?: $member->email]),
+            'link' => $link,
+            'command' => $link === null && $member->isStub() ? ServerCommands::setPassword($member->email) : null,
+        ]);
     }
 }

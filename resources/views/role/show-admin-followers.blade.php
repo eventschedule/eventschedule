@@ -9,6 +9,15 @@
     $initialOf = fn ($name, $email) => mb_strtoupper(mb_substr(trim((string) ($name ?: $email)), 0, 1));
 @endphp
 
+@if (! \App\Services\Mail\InstallMail::sends())
+<x-page-notice tone="warn" class="mb-4" :title="__('messages.no_mail_title')">
+    <p>{{ __('messages.no_mail_audience') }}</p>
+    <x-slot name="action">
+        <a href="{{ \App\Services\Mail\InstallMail::setupUrl() }}" target="_blank" rel="noopener" class="event-link">{{ __('messages.set_up_email') }}</a>
+    </x-slot>
+</x-page-notice>
+@endif
+
 @if($followers->isEmpty() && ! $hasSubscribers && ! $hasHeldSubscribers)
 
 {{-- Nobody yet: what to share to get the first one. A link the organizer can copy, deep-linked

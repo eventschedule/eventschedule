@@ -3569,7 +3569,7 @@
                                 <x-toggle name="show_subscribe_panel"
                                     label="{{ __('messages.show_subscribe_panel') }}"
                                     checked="{{ old('show_subscribe_panel', $role->show_subscribe_panel) }}"
-                                    help="{{ __('messages.show_subscribe_panel_help') }}" />
+                                    help="{{ __('messages.show_subscribe_panel_help').(\App\Services\Mail\InstallMail::sends() ? '' : ' '.__('messages.no_mail_audience')) }}" />
                                 <x-input-error class="mt-2" :messages="$errors->get('show_subscribe_panel')" />
                             </div>
 

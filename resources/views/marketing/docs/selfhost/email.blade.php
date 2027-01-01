@@ -47,7 +47,7 @@
 
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">The default is not a real mail transport</div>
-            <p>Out of the box <code class="doc-inline-code">MAIL_MAILER=log</code>, and Event Schedule treats <code class="doc-inline-code">log</code> and <code class="doc-inline-code">array</code> as "no mail transport": nothing is delivered. The sign-up panel and the <strong class="text-gray-900 dark:text-white">Tell me when tickets go on sale</strong> form keep collecting addresses on an install left like this, and nobody who uses them hears back. Configure a real driver before you take a single booking.</p>
+            <p>Out of the box <code class="doc-inline-code">MAIL_MAILER=log</code>, and Event Schedule treats <code class="doc-inline-code">log</code> and <code class="doc-inline-code">array</code> as "no mail transport": nothing is delivered. Configure a real driver before you take a single booking.</p>
         </div>
 
         <h3 id="no-transport" class="doc-subheading">What happens with no mail transport</h3>
@@ -60,9 +60,17 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Written to the log instead of sent</h4>
-                <p class="text-gray-600 dark:text-gray-400 text-sm">Mail that is not gated this way ends up in <code class="doc-inline-code">storage/logs/laravel.log</code>: password resets, verification emails, team invitations, waitlist openings, newsletters, sign-up confirmations, scheduled event graphic emails and the interest list's cancellation and change notices, among others.</p>
+                <p class="text-gray-600 dark:text-gray-400 text-sm">Mail that is not gated this way ends up in <code class="doc-inline-code">storage/logs/laravel.log</code>: password reset links, waitlist openings, verification emails, scheduled event graphic emails and the interest list's cancellation and change notices, among others.</p>
             </div>
         </div>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Pages that would otherwise say "check your email" know this and say so:</p>
+        <ul class="doc-list">
+            <li><strong class="text-gray-900 dark:text-white">Sign-up boxes are not shown.</strong> Visitors see neither the email sign-up on a schedule's pages nor the <strong class="text-gray-900 dark:text-white">Tell me when tickets go on sale</strong> card, and the embedded form says that sign-ups are not open.</li>
+            <li><strong class="text-gray-900 dark:text-white">Newsletters cannot be sent or scheduled.</strong> They stay drafts, and the page says why. One that was scheduled before mail was switched off goes back to being a draft.</li>
+            <li><strong class="text-gray-900 dark:text-white">A new team member is added without an email.</strong> Where the invitation made their account, the <strong class="text-gray-900 dark:text-white">Team</strong> tab gives you a link to pass on, which lets them choose a password once, within 60 minutes. Somebody who already has an account signs in with it.</li>
+            <li><strong class="text-gray-900 dark:text-white">A forgotten password is set on the server.</strong> See <a href="{{ route('marketing.docs.selfhost.installation') }}#locked-out" class="doc-link">Locked out</a>.</li>
+        </ul>
 
         <h3 id="hosted-differences" class="doc-subheading">What differs from the hosted service</h3>
         <ul class="doc-list">

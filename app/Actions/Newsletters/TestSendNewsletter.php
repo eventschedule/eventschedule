@@ -5,6 +5,7 @@ namespace App\Actions\Newsletters;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Services\Audience\AudienceMailGuard;
+use App\Services\Mail\InstallMail;
 use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Support\Facades\RateLimiter;
@@ -24,6 +25,10 @@ final class TestSendNewsletter
         $role = $input->role;
         $user = $input->user;
         $newsletter = $input->findsNewsletterFirst ? $this->find($input) : null;
+
+        if (! InstallMail::sends()) {
+            return new NewsletterRefused(NewsletterRefused::NO_MAIL);
+        }
 
         if ($input->asksAudienceGates) {
             if (AudienceMailGuard::mailPaused($role, $user)) {

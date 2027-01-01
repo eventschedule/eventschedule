@@ -7,6 +7,7 @@ use App\Models\AudienceSetting;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Services\Audience\SubscriberConfirmation;
+use App\Services\Mail\InstallMail;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
@@ -33,6 +34,11 @@ class RoleSubscriberReviewController extends Controller
     public function approve(Request $request, $subdomain, $hash)
     {
         $role = $this->editableRole($subdomain);
+
+        // Approving mails the link to confirm. Without it the sign-up would leave this list for nowhere.
+        if (! InstallMail::sends()) {
+            return back()->with('error', __('messages.no_mail_nothing_sent'));
+        }
 
         $subscriber = RoleSubscriber::where('role_id', $role->id)
             ->where('id', UrlUtils::decodeId($hash))

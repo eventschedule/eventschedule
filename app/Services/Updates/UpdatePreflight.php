@@ -2,6 +2,8 @@
 
 namespace App\Services\Updates;
 
+use App\Services\Install\ServerCommands;
+
 /**
  * What stands in the way of an update and is known before anything is downloaded, each with what to
  * do about it: an install that is not updated from here at all (a git checkout, a Docker image), a
@@ -159,7 +161,7 @@ class UpdatePreflight
 
     protected function inContainer(): bool
     {
-        return @file_exists('/.dockerenv') || @file_exists('/run/.containerenv');
+        return ServerCommands::inContainer();
     }
 
     /** Whether this folder was mounted into the container: its files outlive it, so they can be updated. */

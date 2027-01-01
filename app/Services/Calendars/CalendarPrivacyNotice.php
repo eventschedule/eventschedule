@@ -5,6 +5,7 @@ namespace App\Services\Calendars;
 use App\Mail\CalendarPrivacyMail;
 use App\Models\CalendarExposureReview;
 use App\Models\Role;
+use App\Services\Mail\InstallMail;
 
 /** The mail that tells an owner a sync made their schedule into a private calendar, as it would read now. */
 class CalendarPrivacyNotice
@@ -40,6 +41,6 @@ class CalendarPrivacyNotice
     /** Mail goes nowhere on an install that has no mailer set up. */
     public static function canBeSent(): bool
     {
-        return ! in_array(config('mail.default'), [null, '', 'log', 'array'], true) || config('app.is_testing');
+        return InstallMail::sends();
     }
 }

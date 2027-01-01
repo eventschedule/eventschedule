@@ -21,6 +21,7 @@ use App\Services\Audience\AudienceMailGuard;
 use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Events\Occurrences;
 use App\Services\Links\YouTubeLinks;
+use App\Services\Mail\InstallMail;
 use App\Services\Mail\RoleMailerService;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
@@ -82,6 +83,13 @@ class NewsletterService
         }
 
         $newsletter->refresh();
+
+        // Scheduled while this install sent mail, due after it stopped: a draft again, never "sent".
+        if (! InstallMail::sends()) {
+            $this->releaseToDraft($newsletter);
+
+            return ['no_mail', 0];
+        }
 
         // Email sending paused on the owner's account or the author's (AudienceMailGuard, rule
         // C): nothing goes, whatever the audience. Checked live, so a watched word added today

@@ -85,6 +85,7 @@
                                         'schedule.delete' => __('messages.audit_schedule_deleted'),
                                         'schedule.member_add' => __('messages.audit_member_added'),
                                         'schedule.member_remove' => __('messages.audit_member_removed'),
+                                        'schedule.invite_link' => __('messages.audit_invite_link_made'),
                                         'schedule.feed_add' => __('messages.audit_feed_added'),
                                         'schedule.feed_update' => __('messages.audit_feed_updated'),
                                         'schedule.feed_remove' => __('messages.audit_feed_removed'),

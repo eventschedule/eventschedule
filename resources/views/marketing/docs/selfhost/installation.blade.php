@@ -655,6 +655,18 @@ MAPS_API_KEY=your-browser-key</code></pre>
             <p>If the wizard still does not appear, open <code class="doc-inline-code">.env</code>, clear the <code class="doc-inline-code">APP_URL</code> value so it is blank, and reload. The wizard will run again and rewrite <code class="doc-inline-code">APP_URL</code> once setup succeeds.</p>
         </div>
 
+        <h3 id="locked-out" class="doc-subheading">Locked out</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Forgot the password, and the site does not send email? Set a new one from the server. In the app's folder, run:</p>
+        <div class="doc-code-block mb-4">
+            <div class="doc-code-header">
+                <span>bash</span>
+                <button class="doc-copy-btn">Copy</button>
+            </div>
+            <pre><code>php artisan app:set-password you@example.com</code></pre>
+        </div>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">It asks for the new password without showing it, twice. Press Enter instead of typing one and it makes a password and prints it once. Every device signed in to that account is signed out, and the change is written to the audit log. With the Docker image, run <code class="doc-inline-code">docker compose exec app php artisan app:set-password you@example.com</code> where your <code class="doc-inline-code">docker-compose.yml</code> is.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Not sure which address you signed up with? <code class="doc-inline-code">php artisan app:make-admin</code> with no email lists the admins. While <code class="doc-inline-code">MAIL_MAILER</code> is <code class="doc-inline-code">log</code>, the <span class="font-semibold text-gray-900 dark:text-white">Forgot password</span> page also works: it writes the reset link to <code class="doc-inline-code">storage/logs/laravel.log</code> instead of sending it. To have these links arrive by email, see <a href="{{ route('marketing.docs.selfhost.email') }}" class="doc-link">Email Setup</a>.</p>
+
         <h3 id="troubleshooting-page-expired" class="doc-subheading">The setup page says it has expired (419)</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">The site is on plain HTTP. <code class="doc-inline-code">.env.example</code> ships <code class="doc-inline-code">SESSION_SECURE_COOKIE=true</code>, so the browser never stores the session cookie over HTTP and every form fails its security check. The first step of the setup wizard still works, which makes it look as if only <strong class="text-gray-900 dark:text-white">Create my site</strong> is broken. Browsers treat <code class="doc-inline-code">http://localhost</code> as secure, so you see this on a LAN address or a hostname, not on localhost. Install a certificate, or for a test install only set <code class="doc-inline-code">SESSION_SECURE_COOKIE=false</code> (see <a href="#environment" class="doc-link">HTTPS and Session Cookies</a>).</p>
 

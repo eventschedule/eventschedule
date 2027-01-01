@@ -128,6 +128,7 @@ class LoginRequest extends FormRequest
             StubAccountUtils::SENT => __('messages.login_no_password_yet'),
             // Never claims a fresh send - see StubAccountUtils::send() for the two throttles.
             StubAccountUtils::THROTTLED => __('messages.login_password_link_already_sent'),
+            StubAccountUtils::NO_MAIL => __('messages.no_mail_no_password_yet'),
             default => trans('auth.failed'),
         };
     }

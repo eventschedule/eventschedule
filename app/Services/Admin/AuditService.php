@@ -53,6 +53,9 @@ class AuditService
 
     const SCHEDULE_MEMBER_ADD = 'schedule.member_add';
 
+    // The link that gives an invited member a password, handed to whoever invited them (TeamInvites).
+    const SCHEDULE_INVITE_LINK = 'schedule.invite_link';
+
     const SCHEDULE_MEMBER_REMOVE = 'schedule.member_remove';
 
     // A feed is an address somebody chose for the schedule to keep reading. Who added, changed

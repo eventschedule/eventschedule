@@ -3,6 +3,7 @@
 namespace App\Services\Accounts;
 
 use App\Models\User;
+use App\Services\Mail\InstallMail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -36,6 +37,9 @@ class StubAccountUtils
 
     /** One went recently. Never say a fresh mail was sent - see send(). */
     public const THROTTLED = 'throttled';
+
+    /** This install sends no mail, so no link is on its way (InstallMail::sends()). */
+    public const NO_MAIL = 'no_mail';
 
     /** Nothing to send to. */
     public const NONE = 'none';
@@ -75,6 +79,10 @@ class StubAccountUtils
      */
     public static function send(User $user): string
     {
+        if (! InstallMail::sends()) {
+            return self::NO_MAIL;
+        }
+
         $key = self::EMAIL_BUCKET.strtolower($user->email);
 
         if (RateLimiter::tooManyAttempts($key, self::PER_EMAIL_LIMIT)) {
@@ -98,5 +106,15 @@ class StubAccountUtils
         }
 
         return $status === Password::RESET_THROTTLED ? self::THROTTLED : self::NONE;
+    }
+
+    /** What send() did, in words; $sent is what this page says of a link on its way. Never claims a fresh send. */
+    public static function says(string $status, string $sent): string
+    {
+        return match ($status) {
+            self::NO_MAIL => __('messages.no_mail_no_password_yet'),
+            self::THROTTLED => __('messages.login_password_link_already_sent'),
+            default => $sent,
+        };
     }
 }

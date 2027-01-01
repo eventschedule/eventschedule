@@ -37,24 +37,43 @@
     </div>
 </div>
 
+@if ($passOn = session('team_invite'))
+{{-- No mail leaves this install: what to tell the member just added, and the link or the command
+     that gives them a password. Shown once; Get invite link on their row makes another. --}}
+<x-page-notice tone="info" class="mb-4" role="status">
+    <p v-pre>{{ $passOn['message'] }}</p>
+    @if ($passOn['link'])
+    <x-copy-link id="team-invite-link" class="mt-3" quiet :value="$passOn['link']" :label="__('messages.copy_link')" />
+    @elseif ($passOn['command'])
+    <x-copy-link id="team-invite-command" class="mt-3" quiet :value="$passOn['command']" :copy="__('messages.copy')" />
+    @endif
+</x-page-notice>
+@endif
+
 @if ($isOwner && $openTransfer)
 {{-- Pending handover. Replaces the Transfer button until it is answered or withdrawn. --}}
 <div class="mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex gap-3">
+        <div class="flex min-w-0 flex-1 gap-3">
             <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
-            <div class="text-sm text-amber-800 dark:text-amber-200">
+            <div class="min-w-0 flex-1 text-sm text-amber-800 dark:text-amber-200">
                 <p class="font-semibold">{{ __('messages.schedule_transfer_pending', ['email' => $openTransfer->to_email]) }}</p>
                 <p class="mt-1">{{ __('messages.schedule_transfer_pending_expires', ['date' => $openTransfer->expires_at?->translatedFormat('M j, Y')]) }}</p>
+                @if (! \App\Services\Mail\InstallMail::sends())
+                <p class="mt-1">{{ __('messages.no_mail_transfer', ['email' => $openTransfer->to_email]) }}</p>
+                <x-copy-link id="transfer-offer-link" class="mt-3" quiet :value="app_url(route('role.transfer.show', ['token' => $openTransfer->token], false))" />
+                @endif
             </div>
         </div>
         <div class="flex items-center gap-4 flex-shrink-0">
+            @if (\App\Services\Mail\InstallMail::sends())
             <form method="POST" action="{{ route('role.transfer.resend', ['subdomain' => $role->subdomain]) }}" class="inline">
                 @csrf
                 <button type="submit" class="event-link">{{ __('messages.resend_invite') }}</button>
             </form>
+            @endif
             <form method="POST" action="{{ route('role.transfer.cancel', ['subdomain' => $role->subdomain]) }}" class="inline"
                 data-confirm="{{ __('messages.are_you_sure') }}">
                 @csrf
@@ -140,7 +159,7 @@
                     @if (! $hasActuallySignedUp && ! $isViewer)
                         <form method="POST" action="{{ route('role.resend_invite', ['subdomain' => $role->subdomain, 'hash' => App\Utils\UrlUtils::encodeId($member->id)]) }}">
                             @csrf
-                            <button type="submit" class="event-link">{{ __('messages.resend_invite') }}</button>
+                            <button type="submit" class="event-link">{{ __(\App\Services\Mail\InstallMail::sends() ? 'messages.resend_invite' : 'messages.no_mail_get_invite_link') }}</button>
                         </form>
                         @if ($member->phone && \App\Services\Messaging\SmsService::isConfigured() && config('app.hosted') && \App\Services\Messaging\SmsService::mayNotify($member->phone))
                         <form method="POST" action="{{ route('role.resend_invite', ['subdomain' => $role->subdomain, 'hash' => App\Utils\UrlUtils::encodeId($member->id)]) }}">
