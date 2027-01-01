@@ -1030,7 +1030,7 @@ const props = defineProps({
 const t = props.translations;
 
 // The house brand button (components/brand-button), for the buttons a Vue template draws.
-const brandClasses = 'inline-flex items-center justify-center px-4 py-3 text-base bg-gradient-to-b from-[var(--brand-button-bg-light)] to-[var(--brand-button-bg)] border border-transparent rounded-lg font-semibold text-white shadow-sm transition-all duration-200 hover:from-[var(--brand-button-bg)] hover:to-[var(--brand-button-bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:cursor-not-allowed disabled:opacity-50';
+const brandClasses = 'inline-flex items-center justify-center px-4 py-3 text-base bg-gradient-to-b from-[var(--brand-button-bg-light)] to-[var(--brand-button-bg)] border border-transparent rounded-xl ap-btn font-semibold text-white shadow-sm transition-all duration-200 hover:from-[var(--brand-button-bg)] hover:to-[var(--brand-button-bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:cursor-not-allowed disabled:opacity-50';
 
 function newImageItem(url, alt, caption, link) {
     return { _id: generateId(), url: url || '', alt: alt || '', caption: caption || '', link: link || '' };
@@ -2183,6 +2183,9 @@ const previewFrameStyle = computed(() => {
     const pane = previewPaneWidth.value || PREVIEW_LAYOUT.desktop;
     const layout = previewWidth.value === 'desktop' ? Math.max(PREVIEW_LAYOUT.desktop, pane) : PREVIEW_LAYOUT.mobile;
     const scale = Math.min(1, pane / layout);
+    // The frame is wider than its pane until it is scaled, and hangs over the end of it: the left
+    // in a right-to-left page. Scaled about its start, or half the mail is outside the pane.
+    const rtl = document.documentElement.dir === 'rtl';
 
     return {
         width: layout + 'px',
@@ -2190,8 +2193,8 @@ const previewFrameStyle = computed(() => {
         height: `calc((${paneHeight.value}) / ${scale})`,
         minHeight: (400 / scale) + 'px',
         transform: `scale(${scale})`,
-        transformOrigin: 'top left',
-        marginLeft: Math.max(0, (pane - layout * scale) / 2) + 'px',
+        transformOrigin: rtl ? 'top right' : 'top left',
+        [rtl ? 'marginRight' : 'marginLeft']: Math.max(0, (pane - layout * scale) / 2) + 'px',
     };
 });
 
