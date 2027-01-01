@@ -1918,7 +1918,7 @@ return [
     'from_today' => 'Ab heute',
     'views_in_period' => 'Ansichten im Zeitraum',
     'views_previous_period' => 'Vorheriger Zeitraum',
-    'views_counted_since' => 'Seit :date zählt ein Seitenaufruf nur, wenn die Seite fünf Sekunden lang in einem Browser geöffnet bleibt oder jemand mit ihr interagiert. Davor wurden viele Bots mitgezählt, deshalb sind neuere Werte niedriger.',
+    'views_counted_since' => 'Am :date haben wir geändert, wie Seitenaufrufe gezählt werden. Ein Aufruf zählt jetzt, wenn jemand die Seite fünf Sekunden lang auf dem Bildschirm hat oder tippt, klickt, etwas eingibt oder scrollt. Davor wurden auch viele automatisierte Zugriffe mitgezählt, deshalb sind neuere Zahlen niedriger. Der Rückgang an diesem Tag bedeutet für sich genommen nicht, dass weniger Menschen die Seite besuchen.',
     'vs_previous_7_days' => 'vs vorherige 7 Tage',
     'vs_previous_14_days' => 'vs vorherige 14 Tage',
     'vs_previous_30_days' => 'vs vorherige 30 Tage',

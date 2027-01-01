@@ -2278,7 +2278,7 @@ return [
     'from_today' => 'Bugünden itibaren',
     'views_in_period' => 'Dönemdeki görüntülenmeler',
     'views_previous_period' => 'Önceki dönem',
-    'views_counted_since' => ':date tarihinden itibaren bir sayfa görüntüleme, yalnızca sayfa bir tarayıcıda beş saniye açık kalırsa veya biri sayfayla etkileşime girerse sayılır. Daha önce birçok bot da sayılıyordu, bu nedenle yeni toplamlar daha düşüktür.',
+    'views_counted_since' => 'Sayfa görüntülemelerinin sayılma şeklini :date tarihinde değiştirdik. Artık bir görüntüleme, biri sayfayı beş saniye boyunca ekranda tuttuğunda ya da dokunduğunda, tıkladığında, yazdığında veya kaydırdığında sayılıyor. Bundan önce birçok otomatik ziyaret de sayılıyordu, bu nedenle yeni sayılar daha düşük. O tarihteki düşüş, tek başına daha az kişinin ziyaret ettiği anlamına gelmez.',
     'vs_previous_7_days' => 'önceki 7 güne göre',
     'vs_previous_14_days' => 'önceki 14 güne göre',
     'vs_previous_30_days' => 'önceki 30 güne göre',

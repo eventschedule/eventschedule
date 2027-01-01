@@ -2278,7 +2278,7 @@ return [
     'from_today' => 'From today',
     'views_in_period' => 'Views in period',
     'views_previous_period' => 'Previous period',
-    'views_counted_since' => 'Since :date, a page view counts only when the page stays open in a browser for five seconds or someone interacts with it. Many bots were counted before that, so newer totals are lower.',
+    'views_counted_since' => 'We changed how page views are counted on :date. A view now counts when someone keeps the page on screen for five seconds, or taps, clicks, types or scrolls. Before that, many automated visits were counted too, so newer numbers are lower. The drop on that date does not by itself mean fewer people are visiting.',
     'vs_previous_7_days' => 'vs previous 7 days',
     'vs_previous_14_days' => 'vs previous 14 days',
     'vs_previous_30_days' => 'vs previous 30 days',

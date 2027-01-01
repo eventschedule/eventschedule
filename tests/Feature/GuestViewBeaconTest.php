@@ -178,6 +178,26 @@ class GuestViewBeaconTest extends TestCase
         $this->actingAs($owner)->get(route('analytics', ['range' => 'last_30_days']))->assertOk()->assertDontSee('data-views-counted-since', false);
     }
 
+    /** A lower number read as fewer visitors is what the notice is there to prevent, in every language. */
+    public function test_the_notice_says_what_changed_and_what_the_drop_does_not_mean(): void
+    {
+        $this->travelTo('2026-12-28 12:00:00');
+        AnalyticsDaily::create(['role_id' => $this->role->id, 'date' => '2026-12-20', 'desktop_views' => 500]);
+        $this->reportGuestView($this->eventPage());
+
+        $this->actingAs($this->role->user)->get(route('analytics', ['range' => 'last_30_days']))->assertOk()->assertSee(
+            'We changed how page views are counted on Dec 28, 2026. A view now counts when someone keeps the page on screen for five seconds, or taps, clicks, types or scrolls. Before that, many automated visits were counted too, so newer numbers are lower. The drop on that date does not by itself mean fewer people are visiting.'
+        );
+
+        foreach (array_keys(config('app.supported_languages')) as $language) {
+            $notice = trans('messages.views_counted_since', [], $language);
+
+            $this->assertSame(1, substr_count($notice, ':date'), $language);
+            $this->assertSame(4, preg_match_all('/\.(?=\s|$)/u', $notice), "{$language}: all four sentences");
+            $this->assertSame($language === 'en', str_contains($notice, 'We changed'), $language);
+        }
+    }
+
     public function test_an_install_with_nothing_counted_before_has_nothing_to_explain(): void
     {
         $this->reportGuestView($this->eventPage());

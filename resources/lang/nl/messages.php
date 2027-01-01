@@ -1920,7 +1920,7 @@ return [
     'from_today' => 'Vanaf vandaag',
     'views_in_period' => 'Weergaven in periode',
     'views_previous_period' => 'Vorige periode',
-    'views_counted_since' => 'Sinds :date telt een paginaweergave alleen als de pagina vijf seconden open blijft in een browser of als iemand er iets op doet. Daarvoor werden veel bots meegeteld, dus nieuwere totalen zijn lager.',
+    'views_counted_since' => 'Op :date hebben we de manier veranderd waarop paginaweergaven worden geteld. Een weergave telt nu als iemand de pagina vijf seconden in beeld houdt, of tikt, klikt, typt of scrolt. Daarvoor werden ook veel geautomatiseerde bezoeken meegeteld, dus nieuwere cijfers zijn lager. De daling op die datum betekent op zichzelf niet dat er minder bezoekers zijn.',
     'vs_previous_7_days' => 'vs vorige 7 dagen',
     'vs_previous_14_days' => 'vs vorige 14 dagen',
     'vs_previous_30_days' => 'vs vorige 30 dagen',

@@ -1920,7 +1920,7 @@ return [
     'from_today' => 'A partir de hoje',
     'views_in_period' => 'Visualizações no período',
     'views_previous_period' => 'Período anterior',
-    'views_counted_since' => 'Desde :date, uma visualização de página só conta quando a página fica aberta em um navegador por cinco segundos ou alguém interage com ela. Antes disso, muitos bots eram contados, por isso os totais mais recentes são menores.',
+    'views_counted_since' => 'Em :date, mudamos a forma como as visualizações de página são contadas. Agora uma visualização conta quando alguém mantém a página na tela por cinco segundos, ou toca, clica, digita ou rola a página. Antes disso, muitas visitas automatizadas também eram contadas, por isso os números mais recentes são menores. A queda nessa data não significa, por si só, que menos pessoas estejam visitando a página.',
     'vs_previous_7_days' => 'vs 7 dias anteriores',
     'vs_previous_14_days' => 'vs 14 dias anteriores',
     'vs_previous_30_days' => 'vs 30 dias anteriores',

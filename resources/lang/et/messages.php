@@ -1934,7 +1934,7 @@ return [
     'from_today' => 'Alates tänasest',
     'views_in_period' => 'Vaatamised perioodis',
     'views_previous_period' => 'Eelmine periood',
-    'views_counted_since' => 'Alates :date loetakse lehe vaatamine ainult siis, kui leht on brauseris avatud viis sekundit või keegi kasutab seda. Varem loeti ka palju roboteid, seetõttu on uuemad arvud väiksemad.',
+    'views_counted_since' => 'Muutsime :date lehevaatamiste loendamise viisi. Nüüd läheb vaatamine arvesse, kui keegi hoiab lehte viis sekundit ekraanil või puudutab, klõpsab, tipib või kerib. Varem loeti ka palju automaatseid külastusi, seetõttu on uuemad arvud väiksemad. Langus sellel kuupäeval ei tähenda iseenesest, et külastajaid on vähem.',
     'vs_previous_7_days' => 'vs eelmine 7 päeva',
     'vs_previous_14_days' => 'vs eelmine 14 päeva',
     'vs_previous_30_days' => 'vs eelmine 30 päeva',

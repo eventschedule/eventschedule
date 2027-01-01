@@ -10,7 +10,7 @@
 // European form below.
 // An operator's own pt wording (/admin/translations) comes along for the keys not listed here.
 return array_replace(require __DIR__.'/../pt/messages.php', function_exists('operator_lang_overrides') ? operator_lang_overrides('pt', 'messages') : [], [
-    'views_counted_since' => 'Desde :date, uma visualização de página só conta quando a página fica aberta num navegador durante cinco segundos ou alguém interage com ela. Antes disso, muitos bots eram contados, por isso os totais mais recentes são mais baixos.',
+    'views_counted_since' => 'Em :date, alterámos a forma como as visualizações de página são contadas. Agora uma visualização conta quando alguém mantém a página no ecrã durante cinco segundos, ou toca, clica, escreve ou desliza a página. Antes disso, muitas visitas automatizadas também eram contadas, por isso os números mais recentes são mais baixos. A descida nessa data não significa, por si só, que haja menos pessoas a visitar a página.',
     'home_schedule_description' => 'Mostre um calendário no próprio endereço do site, para que as pessoas o encontrem em :url em vez de num caminho.',
     'home_schedule_prompt_body' => 'Neste momento, :url abre a página de início de sessão. Pode mostrar o seu calendário, e todas as ligações para o calendário passam a usar esse endereço. As ligações já partilhadas continuam a funcionar.',
     'home_schedule_login_note' => 'Com isto ativado, o endereço do site deixa de abrir a página de início de sessão: para iniciar sessão, use :url.',
