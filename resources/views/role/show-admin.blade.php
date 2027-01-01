@@ -251,8 +251,9 @@
                 @if ($role->isPro() && $role->eventTemplates->isNotEmpty())
                 <button type="button" class="js-template-picker-open ap-text-action">{{ __('messages.use_a_template') }}</button>
                 @endif
-                {{-- Outlined while the card for the first event is there: its own button is the solid one. --}}
-                <x-dynamic-component :component="is_array(session('first_event_created')) ? 'secondary-link' : 'brand-link'" href="{{ route('event.create', ['subdomain' => $role->subdomain]) }}" class="ap-head-btn w-auto gap-1.5">
+                {{-- Outlined while the card for the first event or the setup guide asks for something:
+                     its own button is the solid one. --}}
+                <x-dynamic-component :component="is_array(session('first_event_created')) || \App\Support\CurrentSetupGuide::of(request())->asksHere() ? 'secondary-link' : 'brand-link'" href="{{ route('event.create', ['subdomain' => $role->subdomain]) }}" class="ap-head-btn w-auto gap-1.5">
                     <svg class="-ms-0.5 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     {{ __('messages.add_event') }}
                 </x-dynamic-component>

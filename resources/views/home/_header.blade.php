@@ -119,19 +119,23 @@
             </div>
         @endif
 
-        {{-- Add event. One schedule: straight to its form. Several: choose which. --}}
+        {{-- Add event. One schedule: straight to its form. Several: choose which. Outlined while
+             the setup guide below asks for something: its button is the page's solid one. --}}
+        @php
+            $guideAsks = \App\Support\CurrentSetupGuide::of(request())->asksHere();
+        @endphp
         @if (count($targets) === 1)
-            <x-brand-link :href="$targets[0]['add']" class="ap-head-btn gap-1.5 ms-auto sm:ms-0">
+            <x-dynamic-component :component="$guideAsks ? 'secondary-link' : 'brand-link'" :href="$targets[0]['add']" class="ap-head-btn gap-1.5 ms-auto sm:ms-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                 {{ __('messages.add_event') }}
-            </x-brand-link>
+            </x-dynamic-component>
         @elseif (count($targets) > 1)
             <div class="relative inline-block text-start ms-auto sm:ms-0">
-                <x-brand-button class="ap-head-btn popup-toggle gap-1.5" data-popup-target="dashboard-add-event-menu" aria-expanded="false">
+                <x-dynamic-component :component="$guideAsks ? 'secondary-button' : 'brand-button'" class="ap-head-btn popup-toggle gap-1.5" data-popup-target="dashboard-add-event-menu" aria-expanded="false">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                     {{ __('messages.add_event') }}
-                    <span class="text-white/80">{!! $caret !!}</span>
-                </x-brand-button>
+                    <span class="opacity-80">{!! $caret !!}</span>
+                </x-dynamic-component>
                 <div id="dashboard-add-event-menu" class="{{ $menu }} end-0 max-h-80 overflow-y-auto {{ is_rtl() ? 'origin-top-left' : 'origin-top-right' }}">
                     <div class="py-1" data-popup-target="dashboard-add-event-menu">
                         @foreach ($targets as $target)

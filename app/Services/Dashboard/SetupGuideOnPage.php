@@ -136,6 +136,15 @@ final class SetupGuideOnPage
     }
 
     /**
+     * Whether the guide stands on this page with a step open, whose button is then the page's one
+     * solid button.
+     */
+    public function asksHere(): bool
+    {
+        return in_array($this->surface(), ['section', 'panel'], true) && ($this->state()['current'] ?? null) !== null;
+    }
+
+    /**
      * The sidebar's line, asked on every admin page (SetupGuide::line()). A page that asked what
      * the guide says already is told the same thing again.
      */

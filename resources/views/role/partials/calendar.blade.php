@@ -584,7 +584,7 @@
                 @endphp
                 {{-- Mobile Add Event Button --}}
                 @if ($route == 'admin' && $role->email_verified_at && $tab == 'schedule' && !(auth()->check() && auth()->user()->isViewer($role->subdomain)))
-                    <x-dynamic-component :component="is_array(session('first_event_created')) ? 'secondary-link' : 'brand-link'" href="{{ route('event.create', ['subdomain' => $role->subdomain]) }}" class="flex-1">
+                    <x-dynamic-component :component="is_array(session('first_event_created')) || \App\Support\CurrentSetupGuide::of(request())->asksHere() ? 'secondary-link' : 'brand-link'" href="{{ route('event.create', ['subdomain' => $role->subdomain]) }}" class="flex-1">
                         <svg class="-ms-0.5 me-1.5 h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
                         </svg>
