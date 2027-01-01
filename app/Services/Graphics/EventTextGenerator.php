@@ -373,7 +373,14 @@ class EventTextGenerator
             }
         }
 
+        // The day it is written, under the names the caption has for an event's day.
         $replacements = [
+            '{day}' => $now->format('j'),
+            '{day_pad}' => $now->format('d'),
+            '{date_dmy}' => $now->format('j/n'),
+            '{date_mdy}' => $now->format('n/j'),
+            '{date_full_dmy}' => $now->format('d/m/Y'),
+            '{date_full_mdy}' => $now->format('m/d/Y'),
             '{schedule_name}' => ($forceEnglish ? $role->englishName() : $role->name) ?? '',
             '{year}' => $now->format('Y'),
             '{month}' => $now->format('n'),

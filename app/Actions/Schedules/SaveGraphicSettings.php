@@ -5,6 +5,9 @@ namespace App\Actions\Schedules;
 use App\Models\Role;
 use App\Queries\Events\GraphicEvents;
 use App\Services\Graphics\GraphicLink;
+use App\Services\Graphics\HeaderDesign;
+use App\Services\Graphics\HeaderPictures;
+use App\Services\Storage\StoredFiles;
 
 /**
  * Save the Events graphic page's settings over the stored ones. The door has checked who asks and
@@ -36,8 +39,17 @@ final class SaveGraphicSettings
             return $refused;
         }
 
+        $gone = [];
+        if (array_key_exists('header_design', $sent)) {
+            // Which pictures the schedule has is the server's (HeaderPictures), and read before the
+            // new design takes the old one's place.
+            $newSettings['header_design'] = HeaderDesign::clean($role, $sent['header_design']);
+            [$newSettings['header_pictures'], $gone] = HeaderPictures::sweep($role, $newSettings['header_design']);
+        }
+
         $role->graphic_settings = $newSettings;
         $role->save();
+        array_map(StoredFiles::delete(...), $gone);
 
         // Only now that the save is in: a refused save above must leave the picture where it is.
         $oldKey = $currentSettings['link_key'] ?? null;

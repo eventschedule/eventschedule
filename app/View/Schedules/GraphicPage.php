@@ -8,6 +8,7 @@ use App\Services\Events\Occurrences;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Graphics\GraphicLink;
 use App\Services\Graphics\GraphicSettings;
+use App\Services\Graphics\HeaderDesign;
 use App\Services\Storage\StoredFiles;
 use Carbon\Carbon;
 
@@ -116,6 +117,7 @@ final class GraphicPage
             'overlay_text' => (string) ($saved['overlay_text'] ?? ''),
             'number_events' => (bool) ($saved['number_events'] ?? false),
             'profile_image' => (bool) ($saved['profile_image'] ?? false),
+            'header_design' => $role->exists ? HeaderDesign::clean($role, $saved['header_design'] ?? null) : null,
             'header_text' => (string) ($saved['header_text'] ?? ''),
             'footer_text' => (string) ($saved['footer_text'] ?? ''),
             // The wording the page shows is the wording it previews and saves, as it always has.

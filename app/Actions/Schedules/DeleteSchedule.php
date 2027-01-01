@@ -16,6 +16,7 @@ use App\Notifications\DeletedRoleNotification;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
+use App\Services\Graphics\HeaderPictures;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\DigitalOceanService;
 use App\Services\Storage\StoredFiles;
@@ -93,7 +94,7 @@ final class DeleteSchedule
         return null;
     }
 
-    /** The profile, header and background pictures. */
+    /** The profile, header and background pictures, and those of its Events graphic's header. */
     private function deleteImages(Role $role): void
     {
         StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
@@ -101,6 +102,8 @@ final class DeleteSchedule
         StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
 
         StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
+
+        HeaderPictures::deleteAll($role);
     }
 
     /** The sponsors' logo files. */

@@ -594,6 +594,7 @@
             }
         </style>
         @include('graphic.partials.posters-styles')
+        @includeWhen($canEdit, 'graphic.partials.header-styles')
     </x-slot>
 
     @php
@@ -643,7 +644,7 @@
             'days' => $days,
             'hours' => $hours,
             'urls' => [
-                'data' => route('event.generate_graphic_data', $subdomain),
+                'data' => route('event.preview_graphic', $subdomain),
                 'events' => route('event.graphic_events', $subdomain),
                 'save' => route('event.save_graphic_settings', $subdomain),
                 'ai' => route('event.graphic_ai_text', $subdomain),
@@ -670,6 +671,7 @@
                 'link' => __('messages.graphic_row_link'),
             ],
             'posterWords' => \App\View\Schedules\GraphicEditor::posterWords(),
+            'headerEditor' => $canEdit ? \App\View\Schedules\GraphicEditor::header($role) : null,
             'words' => [
                 'shape_auto' => __('messages.graphic_shape_auto_help'),
                 'shape_fitted' => __('messages.graphic_shape_fitted'),
@@ -692,6 +694,7 @@
                 'not_used' => __('messages.graphic_sum_not_used'),
                 'none' => __('messages.graphic_none'),
                 'banner' => __('messages.graphic_sum_banner'),
+                'built' => __('messages.graphic_sum_built'),
                 'headline' => __('messages.graphic_sum_headline'),
                 'profile' => __('messages.graphic_sum_profile'),
                 'signoff' => __('messages.graphic_sum_signoff'),
@@ -923,8 +926,20 @@
                     </button>
                     <div id="graphic-pane-header" class="event-subrow-body" v-show="open === 'header'">
                         <div class="gfx-field">
-                            <span class="gfx-label">{{ __('messages.graphic_banner') }}</span>
-                            <div class="gfx-banner">
+                            <span class="gfx-label" id="gfx-banner-label">{{ __('messages.graphic_banner') }}</span>
+                            @if ($canEdit)
+                            <div class="gfx-opts" role="radiogroup" aria-labelledby="gfx-banner-label">
+                                <label class="gfx-opt"><input type="radio" class="sr-only" name="header_built" :checked="! built" @change="buildHeader(false)"><span>{{ __('messages.graphic_header_picture') }}</span></label>
+                                <label class="gfx-opt"><input type="radio" class="sr-only" name="header_built" :checked="built" @change="buildHeader(true)"><span>{{ __('messages.graphic_header_built') }}</span></label>
+                            </div>
+                            <template v-if="built">
+                                <graphic-header v-model="s.header_design" :lineup="lineup" :ask="ask" v-bind="headerEditor.tag"></graphic-header>
+                                <p class="gfx-hint">{{ __('messages.graphic_header_built_help') }}</p>
+                            </template>
+                            @else
+                            <p class="gfx-hint" v-if="built">{{ __('messages.graphic_sum_built') }}</p>
+                            @endif
+                            <div class="gfx-banner" v-show="! built">
                                 <img v-if="header.url" :src="header.url" alt="">
                                 @if ($canEdit)
                                 {{-- An editor's, and left out of a viewer's page altogether (not only hidden by
@@ -943,8 +958,8 @@
                                 </div>
                                 @endif
                             </div>
-                            <p class="gfx-error" v-if="header.error" role="alert" v-text="header.error"></p>
-                            <p class="gfx-hint">{{ __('messages.graphic_header_image_help') }} <span v-if="saved.enabled && enterprise">{{ __('messages.graphic_header_image_email') }}</span></p>
+                            <p class="gfx-error" v-if="header.error && ! built" role="alert" v-text="header.error"></p>
+                            <p class="gfx-hint" v-show="! built">{{ __('messages.graphic_header_image_help') }} <span v-if="saved.enabled && enterprise">{{ __('messages.graphic_header_image_email') }}</span></p>
                         </div>
                         @if ($role->profile_image_url)
                         <div class="gfx-field">

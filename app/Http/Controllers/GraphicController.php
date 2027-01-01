@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Schedules\ChangeGraphicHeader;
 use App\Actions\Schedules\SaveGraphicSettings;
 use App\Actions\Schedules\SaveGraphicSettingsRefused;
+use App\Http\Requests\GraphicLineup;
 use App\Models\Role;
 use App\Queries\Events\GraphicEvents;
 use App\Queries\Events\UpcomingEvents;
@@ -15,6 +16,7 @@ use App\Services\Graphics\EventTextGenerator;
 use App\Services\Graphics\GraphicEmailService;
 use App\Services\Graphics\GraphicLink;
 use App\Services\Graphics\GraphicSettings;
+use App\Services\Graphics\HeaderDesign;
 use App\Services\Graphics\SavedGraphic;
 use App\Services\GuestPages\ListWording;
 use App\Services\Schedules\ScheduleLimits;
@@ -151,6 +153,8 @@ class GraphicController extends Controller
             'link_enabled' => 'boolean',
             'events_off' => 'array|max:'.GraphicSettings::MOST_LEFT_OUT,
             'events_off.*' => 'string|max:64',
+            // Read key by key in HeaderDesign::clean().
+            'header_design' => 'nullable|array',
         ];
     }
 
@@ -245,7 +249,7 @@ class GraphicController extends Controller
 
         // Request-driven for the live preview - do NOT fall back to saved settings, or switching
         // back to Unlimited would keep showing a previously-saved cap.
-        $lineup = $this->previewLineup($request, $role);
+        $lineup = GraphicLineup::of($request, $role);
 
         // Allow fetching text and image independently to avoid timeouts
         $type = $request->get('type'); // 'text', 'image', or null (both)
@@ -339,18 +343,6 @@ class GraphicController extends Controller
         return response()->json(['events' => GraphicChoices::for($role)]);
     }
 
-    /** The events the preview lists: what the page's controls say now, and nothing that is stored. */
-    private function previewLineup(Request $request, Role $role): GraphicEvents
-    {
-        return new GraphicEvents(
-            $role,
-            GraphicSettings::resolveGraphicEventLimit($request->get('event_count')),
-            GraphicSettings::resolveMaxPerSchedule($request->get('max_per_schedule')),
-            $request->boolean('exclude_recurring', false),
-            GraphicSettings::resolveLeftOut($request->get('events_off')),
-        );
-    }
-
     /** How the preview's picture is drawn: the generator's options, from the page's controls. */
     private function previewOptions(Request $request, Role $role, string $layout): array
     {
@@ -371,6 +363,7 @@ class GraphicController extends Controller
             // previously-saved format.
             'image_size' => $request->get('image_size') ?: null,
             'overlay_text' => $request->get('overlay_text', ''),
+            'header_design' => HeaderDesign::drawn($role, $request->has('header_design') ? $request->get('header_design') : ($graphicSettings['header_design'] ?? null)),
             'header_image_url' => $graphicSettings['header_image_url'] ?? null,
             'profile_image' => $request->has('profile_image')
                 ? $request->boolean('profile_image')
@@ -473,7 +466,7 @@ class GraphicController extends Controller
         // Re-query events for metadata (same filters as generateGraphicData). When numbering is on,
         // the graphic uses the flyer-only list, so the AI's metadata must match that filtered list
         // (otherwise the "Event N: ..." indices won't line up with the badges).
-        $events = $this->previewLineup($request, $role)->caption($numberEvents, $request->boolean('text_show_all', false));
+        $events = GraphicLineup::of($request, $role)->caption($numberEvents, $request->boolean('text_show_all', false));
 
         $requestId = Str::uuid()->toString();
         Cache::put("ai_text_{$requestId}", ['status' => 'processing'], 300);

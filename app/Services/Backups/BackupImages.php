@@ -6,6 +6,8 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\Services\Graphics\HeaderDesign;
+use App\Services\Graphics\HeaderPictures;
 use App\Services\Media\GalleryUtils;
 use App\Services\Storage\StoredFiles;
 use Illuminate\Support\Facades\Storage;
@@ -48,9 +50,42 @@ final class BackupImages
             }
         }
 
+        // The pictures of the Events graphic's built header, by the names its design has for them.
+        foreach (HeaderDesign::files(HeaderDesign::clean($role, ($role->graphic_settings ?? [])['header_design'] ?? null)) as $file) {
+            if (Storage::exists($storagePath = StoredFiles::path($file))) {
+                $imageFiles['images/'.$file] = $storagePath;
+                $roleData['_graphic_header'][$file] = 'images/'.$file;
+            }
+        }
+
         if ($gallery = self::collectGallery($role->galleryImages()->get(), $imageFiles)) {
             $roleData['_gallery'] = $gallery;
         }
+    }
+
+    /** A built header with its pictures under new names; one the archive does not carry leaves it. */
+    private static function importGraphicHeader(mixed $files, Role $role, \ZipArchive $zip): void
+    {
+        $settings = $role->graphic_settings ?? [];
+        if (! is_array($settings['header_design'] ?? null)) {
+            return;
+        }
+
+        $names = [];
+        foreach (is_array($files) ? array_slice($files, 0, HeaderPictures::MOST) : [] as $was => $imageKey) {
+            $imageData = is_string($imageKey) ? $zip->getFromName($imageKey) : false;
+            if ($imageData === false || ! self::isValidImageData($imageData) || ! HeaderPictures::fits($imageData)) {
+                continue;
+            }
+            $names[$was] = HeaderPictures::newName(self::safeImageExtension($imageKey) === 'png' ? 'png' : 'jpg');
+            StoredFiles::put($names[$was], $imageData);
+        }
+
+        $settings['header_pictures'] = array_fill_keys(array_values($names), now()->getTimestamp());
+        $role->graphic_settings = $settings;
+        // clean() leaves out whatever still names a file that did not come.
+        $settings['header_design'] = HeaderDesign::clean($role, HeaderDesign::renamed($settings['header_design'], $names));
+        $role->graphic_settings = $settings;
     }
 
     /**
@@ -191,6 +226,8 @@ final class BackupImages
         if ($updated) {
             $role->sponsor_logos = json_encode($sponsorLogos);
         }
+
+        self::importGraphicHeader($roleData['_graphic_header'] ?? null, $role, $zip);
 
         $role->saveQuietly();
 

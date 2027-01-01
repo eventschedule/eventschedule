@@ -20,9 +20,14 @@ final class VisualText
      * that reads from the right is reversed with its brackets mirrored, and numbers and Latin stay
      * as written.
      *
-     * @return array<int, array{0: string, 1: string}>
+     * $marked names characters of the line as written, by their place in it (the words a header
+     * sets in a second color): a piece then ends where the marking does, and says third whether
+     * it is marked.
+     *
+     * @param  array<int, true>  $marked
+     * @return array<int, array{0: string, 1: string, 2?: bool}>
      */
-    public static function pieces(string $text): array
+    public static function pieces(string $text, array $marked = []): array
     {
         // A letter and the marks on it (vowel points) are one, or reversing puts them on the next.
         preg_match_all('/\X/u', $text, $found);
@@ -35,16 +40,17 @@ final class VisualText
         $runs = [];
         foreach ($chars as $i => $char) {
             $last = array_key_last($runs);
+            $letter = [$char, isset($marked[$i])];
             if ($last !== null && $runs[$last][0] === $classes[$i]) {
-                $runs[$last][1][] = $char;
+                $runs[$last][1][] = $letter;
             } else {
-                $runs[] = [$classes[$i], [$char]];
+                $runs[] = [$classes[$i], [$letter]];
             }
         }
 
         foreach ($runs as $i => $run) {
             if ($run[0] === 'R') {
-                $runs[$i][1] = array_map(fn ($char) => self::MIRROR[$char] ?? $char, array_reverse($run[1]));
+                $runs[$i][1] = array_map(fn ($letter) => [self::MIRROR[$letter[0]] ?? $letter[0], $letter[1]], array_reverse($run[1]));
             }
         }
         if (self::base($chars) === 'R') {
@@ -53,13 +59,13 @@ final class VisualText
 
         $pieces = [];
         foreach ($runs as $run) {
-            foreach ($run[1] as $char) {
+            foreach ($run[1] as [$char, $isMarked]) {
                 $script = self::script($char);
                 $last = array_key_last($pieces);
-                if ($last !== null && $pieces[$last][1] === $script) {
+                if ($last !== null && $pieces[$last][1] === $script && ($pieces[$last][2] ?? false) === $isMarked) {
                     $pieces[$last][0] .= $char;
                 } else {
-                    $pieces[] = [$char, $script];
+                    $pieces[] = $marked ? [$char, $script, $isMarked] : [$char, $script];
                 }
             }
         }

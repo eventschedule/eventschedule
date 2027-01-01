@@ -18,6 +18,7 @@ use App\Services\Accounts\AccountDeletionService;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
+use App\Services\Graphics\HeaderPictures;
 use App\Services\Media\GalleryUtils;
 use App\Services\Realtime\RealtimeTracker;
 use App\Services\Storage\StoredFiles;
@@ -195,6 +196,7 @@ final class DeleteAccount
             StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
             StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
             StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
+            HeaderPictures::deleteAll($role);
         }
     }
 

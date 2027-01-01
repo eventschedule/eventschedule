@@ -8,6 +8,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
+use App\Services\Graphics\HeaderDesign;
+use App\Services\Graphics\HeaderPictures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -103,6 +105,43 @@ class BackupImageFilenameTest extends TestCase
     private function sponsors(array $logos): string
     {
         return json_encode(array_map(fn ($logo, $i) => ['name' => 'Sponsor '.$i, 'logo' => $logo, 'url' => null, 'tier' => ''], $logos, array_keys($logos)));
+    }
+
+    public function test_the_header_built_for_the_events_graphic_comes_back_on_files_of_its_own(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['name' => 'Hall']);
+        $this->makePro($role);
+        [$logo, $ground] = [$this->storedImage('graphic_header'), $this->storedImage('graphic_header')];
+        $gone = HeaderPictures::newName('png');
+        $role->writeOperationalColumns(['graphic_settings' => json_encode([
+            'header_pictures' => [$logo => 1, $ground => 1, $gone => 1],
+            'header_design' => ['on' => true, 'height' => 0.2, 'color' => '#123456', 'picture' => $ground, 'items' => [
+                ['kind' => 'picture', 'file' => $logo, 'x' => 0.25, 'y' => 0.5, 'size' => 0.5],
+                ['kind' => 'picture', 'file' => $gone],
+                ['kind' => 'text', 'text' => 'Tonight'],
+            ]],
+        ])]);
+
+        $export = $this->export($owner, $role, true);
+        $restored = $this->restore($owner, $export['json'], $export['images']);
+        $settings = $restored->graphic_settings;
+        $design = HeaderDesign::saved($restored);
+
+        $this->assertSame(['picture', 'text'], array_column($design['items'], 'kind'), 'the picture whose file is gone is left out');
+        $this->assertSame([0.25, '#123456'], [$design['items'][0]['x'], $design['color']]);
+        $files = [$design['picture'], $design['items'][0]['file']];
+        $this->assertEqualsCanonicalizing($files, array_keys($settings['header_pictures']));
+        $this->assertSame([], array_intersect($files, [$logo, $ground]), 'never the files of the schedule it was copied from');
+        foreach ($files as $file) {
+            $this->assertTrue(Storage::exists($this->path($file)));
+        }
+
+        // Without its pictures, and from a file somebody wrote another schedule's names into.
+        $bare = $this->restore($owner, $this->export($owner, $role, false)['json']);
+        $this->assertArrayNotHasKey('header_pictures', $bare->graphic_settings);
+        $this->assertSame([], HeaderDesign::files(HeaderDesign::saved($bare)));
+        $this->assertSame('Tonight', HeaderDesign::saved($bare)['items'][0]['text']);
     }
 
     public function test_a_restore_without_images_keeps_no_local_filename_and_every_external_url(): void

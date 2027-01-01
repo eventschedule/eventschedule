@@ -61,6 +61,7 @@ use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\GraphicController;
+use App\Http\Controllers\GraphicHeaderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvoiceNinjaController;
 use App\Http\Controllers\MicrosoftCalendarController;
@@ -441,6 +442,11 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::delete('/{subdomain}/delete-event-image', [EventController::class, 'deleteImage'])->name('event.delete_image');
     Route::get('/{subdomain}/events-graphic', [GraphicController::class, 'generateGraphic'])->name('event.generate_graphic');
     Route::get('/{subdomain}/events-graphic/data', [GraphicController::class, 'generateGraphicData'])->name('event.generate_graphic_data');
+    // The page asks by POST: a built header does not fit an address.
+    Route::post('/{subdomain}/events-graphic/data', [GraphicController::class, 'generateGraphicData'])->name('event.preview_graphic');
+    Route::post('/{subdomain}/events-graphic/header/draw', [GraphicHeaderController::class, 'draw'])->name('event.graphic_header_draw');
+    Route::get('/{subdomain}/events-graphic/header/logos', [GraphicHeaderController::class, 'logos'])->name('event.graphic_header_logos');
+    Route::post('/{subdomain}/events-graphic/header/pictures', [GraphicHeaderController::class, 'addPicture'])->name('event.graphic_header_pictures');
     Route::get('/{subdomain}/events-graphic/events', [GraphicController::class, 'graphicEvents'])->name('event.graphic_events');
     Route::get('/{subdomain}/events-graphic/list-preview', [GraphicController::class, 'listWordingPreview'])->name('event.graphic_list_preview');
     Route::get('/{subdomain}/events-graphic/download', [GraphicController::class, 'downloadGraphic'])->name('event.download_graphic');

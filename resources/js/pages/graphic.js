@@ -10,6 +10,7 @@
 // loader among them: Vue is still the global build here) and before those two. The script was one
 // IIFE whose names were its own, so nothing here is read by name from outside.
 
+import GraphicHeader from './graphic/GraphicHeader.vue';
 import GraphicPosters from './graphic/GraphicPosters.vue';
 
 const GraphicPageConfig = window.GraphicPageConfig;
@@ -41,7 +42,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
             look: ['layout', 'image_size', 'max_per_row', 'border'],
             events: ['event_count', 'max_per_schedule', 'exclude_recurring', 'events_off'],
             flyers: ['date_position', 'date_style', 'overlay_text', 'qr_codes', 'number_events'],
-            header: ['profile_image', 'header_text', 'footer_text'],
+            header: ['header_design', 'profile_image', 'header_text', 'footer_text'],
             caption: ['text_template', 'text_show_all', 'force_english', 'url_include_https', 'url_include_id', 'ai_prompt'],
             email: ['enabled', 'frequency', 'send_days', 'send_day', 'send_hour', 'recipient_emails'],
             link: ['link_enabled'],
@@ -65,6 +66,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     postersOpened: false,
                     posterWords: boot.posterWords,
                     eventsUrl: boot.urls.events,
+                    headerEditor: boot.headerEditor,
                     // The events on the picture, as the server drew it last.
                     shown: null,
                     img: { state: 'loading', src: '', w: 0, h: 0, message: '' },
@@ -89,6 +91,13 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 };
             },
             computed: {
+                // The header is the one built here, and not the uploaded picture.
+                built: function () { return !! (this.s.header_design && this.s.header_design.on); },
+                // The events the picture is of, for the built header's words.
+                lineup: function () {
+                    var s = this.s;
+                    return { event_count: s.event_count, max_per_schedule: s.max_per_schedule, exclude_recurring: s.exclude_recurring ? '1' : '0', events_off: s.events_off.join(','), force_english: s.force_english ? '1' : '0' };
+                },
                 flyerOptions: function () { return this.s.layout !== 'list'; },
                 styledDate: function () { return this.s.layout === 'row' && this.s.date_position === 'above'; },
                 // Nothing of a picture can be taken while it is loading or being replaced.
@@ -100,7 +109,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 },
                 // Text that would be lost: the one kind of unsaved change worth stopping a person for.
                 typed: function () {
-                    return ['text_template', 'ai_prompt', 'header_text', 'footer_text', 'overlay_text', 'recipient_emails'].some(function (key) {
+                    return JSON.stringify(this.s.header_design) !== JSON.stringify(this.saved.header_design) || ['text_template', 'ai_prompt', 'header_text', 'footer_text', 'overlay_text', 'recipient_emails'].some(function (key) {
                         return (key !== 'ai_prompt' && key !== 'recipient_emails' || this.enterprise) && this.s[key] !== this.saved[key];
                     }, this);
                 },
@@ -118,7 +127,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 imageKey: function () {
                     var s = this.s;
                     return JSON.stringify([s.layout, s.image_size, this.flyerOptions ? [s.date_position, s.max_per_row, s.date_position ? s.overlay_text : '', this.styledDate ? s.date_style : ''] : 0, s.number_events, s.qr_codes, s.border,
-                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.profile_image]);
+                        s.header_text, s.footer_text, s.event_count, s.max_per_schedule, s.exclude_recurring, s.events_off, s.force_english, this.header.url, s.header_design, s.profile_image]);
                 },
                 textKey: function () {
                     var s = this.s;
@@ -185,7 +194,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     if (s.number_events) { flyers.push(flyers.length ? words.numbered : words.numbered.charAt(0).toUpperCase() + words.numbered.slice(1)); }
                     if (! flyers.length) { flyers.push(words.not_used); }
                     var header = [];
-                    if (this.header.url) { header.push(words.banner); }
+                    if (this.built) { header.push(words.built.charAt(0).toUpperCase() + words.built.slice(1)); } else if (this.header.url) { header.push(words.banner); }
                     if (s.profile_image && boot.hasProfile) { header.push(header.length ? words.profile : words.profile.charAt(0).toUpperCase() + words.profile.slice(1)); }
                     if (s.header_text) { header.push(header.length ? words.headline : words.headline.charAt(0).toUpperCase() + words.headline.slice(1)); }
                     if (s.footer_text) { header.push(header.length ? words.signoff : words.signoff.charAt(0).toUpperCase() + words.signoff.slice(1)); }
@@ -238,6 +247,12 @@ const GraphicPageConfig = window.GraphicPageConfig;
                 dirty: function (on) { if (on) { this.saveState.done = false; } },
             },
             methods: {
+                ask: ask,
+                // Either way keeps what the other held.
+                buildHeader: function (on) {
+                    var design = this.s.header_design || (on ? clone(this.headerEditor.start) : null);
+                    this.s.header_design = design && Object.assign(clone(design), { on: on });
+                },
                 query: function (type) {
                     var s = this.s;
                     var q = new URLSearchParams();
@@ -265,7 +280,8 @@ const GraphicPageConfig = window.GraphicPageConfig;
                         q.set('url_include_id', s.url_include_id ? '1' : '0');
                         q.set('text_show_all', s.text_show_all ? '1' : '0');
                     }
-                    return boot.urls.data + '?' + q.toString();
+                    if (type === 'image') { q.set('header_design', this.built ? JSON.stringify(s.header_design) : ''); }
+                    return q;
                 },
                 later: function (what, wait) {
                     var self = this;
@@ -289,7 +305,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     this.filtered = this.s.exclude_recurring;
                     this.spoken = words.say_updating;
                     if (this.img.src && this.img.state === 'ready') { this.busy = true; } else { this.img.state = 'loading'; }
-                    ask(this.query('image'), this.fresh('image')).then(function (result) {
+                    ask(boot.urls.data, Object.assign({ method: 'POST', body: this.query('image') }, this.fresh('image'))).then(function (result) {
                         if (turn !== self.turn.image) { return; }
                         self.busy = false;
                         var body = result.body;
@@ -342,7 +358,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     this.turn.ai++;
                     this.cap.note = '';
                     if (this.cap.state === 'ready') { this.cap.busy = true; }
-                    ask(this.query('text'), this.fresh('text')).then(function (result) {
+                    ask(boot.urls.data, Object.assign({ method: 'POST', body: this.query('text') }, this.fresh('text'))).then(function (result) {
                         if (turn !== self.turn.text) { return; }
                         var body = result.body;
                         self.cap.busy = false;
@@ -481,6 +497,9 @@ const GraphicPageConfig = window.GraphicPageConfig;
                         profile_image: s.profile_image, header_text: s.header_text, footer_text: s.footer_text, text_template: s.text_template, text_show_all: s.text_show_all,
                         force_english: s.force_english, url_include_https: s.url_include_https, url_include_id: s.url_include_id,
                     };
+                    // Sent only where it was changed here: a page opened before the header was built
+                    // would take it, and its pictures, away with any other save.
+                    if (JSON.stringify(s.header_design) !== JSON.stringify(this.saved.header_design)) { out.header_design = s.header_design; }
                     // Only what this plan shows is sent: a part that is locked keeps what it holds.
                     if (this.enterprise) {
                         out.ai_prompt = s.ai_prompt;
@@ -707,5 +726,6 @@ const GraphicPageConfig = window.GraphicPageConfig;
         });
         // On the page's own Vue (tools/vite-page-vue.mjs): npm's would look right and lose every change.
         app.component('graphic-posters', GraphicPosters);
+        app.component('graphic-header', GraphicHeader);
         app.mount('#graphic-app');
     })();

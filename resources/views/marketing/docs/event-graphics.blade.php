@@ -108,7 +108,7 @@
             <strong class="text-gray-900 dark:text-white">Choose the events</strong>, at the end of the Events row, lists up to 100 coming events that have a flyer, each with a small picture, its name and its date. All of them are ticked to begin with. Untick the ones you do not want and the next ones take their places, so picking 18 posters out of 30 events is a matter of unticking 12. A recurring event is one line, under its next date.
         </p>
         <ul class="doc-list mb-6">
-            <li><strong class="text-gray-900 dark:text-white">The count above the list</strong> says how many are on the image and how many it has room for. When more are ticked than fit, the earliest go on and the others are marked in the list, as are those the limit per performer or venue leaves out.</li>
+            <li><strong class="text-gray-900 dark:text-white">The count above the list</strong> says how many are on the image out of the number of events you set, such as "16 of 18". That number never grows by itself, so ticking more does not make the flyers smaller: when more are ticked than fit, the page says so, the earliest go on and the others are marked in the list, as are those the limit per performer or venue leaves out.</li>
             <li><strong class="text-gray-900 dark:text-white">The choice stays right next week.</strong> What is remembered is what you took off: a new event with a flyer is added by itself, and an event that has passed drops out of the list.</li>
             <li><strong class="text-gray-900 dark:text-white">It holds everywhere once you save:</strong> the download, the scheduled email, the public link and the caption. If you switch on <strong>Include every upcoming event</strong> in the Caption row, the caption also lists the events you took off the image.</li>
         </ul>
@@ -236,7 +236,7 @@
         <div class="doc-fields mb-6">
             <div class="doc-field">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Header Image</h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400">Upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge. It is scaled to the full width of the image, and a wide, short band works best: in Grid and List it is capped at 200 pixels tall and in Rows at a quarter of the image's width, and a taller picture is cropped around its middle. Upload a new file to replace it, or remove it to go back to no header. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400"><strong>A picture</strong> or a header you <a href="#build-header" class="doc-link">build on the page</a>. For a picture, upload a JPG, PNG, GIF or WebP to run across the top of the graphic, edge to edge. It is scaled to the full width of the image, and a wide, short band works best: in Grid and List it is capped at 200 pixels tall and in Rows at a quarter of the image's width, and a taller picture is cropped around its middle. Upload a new file to replace it, or remove it to go back to no header. Unlike the other settings it is saved the moment you choose it, without pressing Save, and the scheduled email uses it from the next send.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Profile Image</h4>
@@ -255,9 +255,23 @@
             The pieces stack in order: the header image at the very top, then the profile image, then the header text, then the events. A banner with your logo under it and a tagline below that takes all three.
         </p>
 
+        <h3 id="build-header" class="doc-subheading">Building the header</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            Choose <strong class="text-gray-900 dark:text-white">Build it here</strong> under Header image, then <strong class="text-gray-900 dark:text-white">Edit the header</strong>. The editor shows the header exactly as it is drawn on the graphic, and everything on it can be moved.
+        </p>
+        <ul class="doc-list mb-4">
+            <li><strong class="text-gray-900 dark:text-white">Logos.</strong> Your schedule's own profile picture and those of the venues on your upcoming events are offered: press one to add it. <strong class="text-gray-900 dark:text-white">Upload pictures</strong> adds your own, up to 40 on one header. A picture can be cut round and given a ring in any color.</li>
+            <li><strong class="text-gray-900 dark:text-white">Text.</strong> Up to six lines, each with its own color and size, a background behind it if you want one, and plain or poster lettering. Words between stars, <code class="doc-inline-code">*like this*</code>, take a second color. The schedule variables below work here too, so <code class="doc-inline-code">{day_pad}/{month}</code> is the right date every week.</li>
+            <li><strong class="text-gray-900 dark:text-white">Placing.</strong> Drag a picture or a text to move it, or its corner to change its size. It catches on the middle of the header and on the line of the others; hold Alt to place it freely. <strong class="text-gray-900 dark:text-white">Center across</strong> and <strong class="text-gray-900 dark:text-white">Center top to bottom</strong> do it exactly, and <strong class="text-gray-900 dark:text-white">Space the row evenly</strong> spreads the pictures standing on one line. On the keyboard the arrows move it (further with Shift), + and - change its size and Delete removes it, and the number fields take exact positions.</li>
+            <li><strong class="text-gray-900 dark:text-white">The header itself.</strong> Any color, a height, and a background picture if you want one. Where that picture is see-through the header color shows, so a texture saved as a see-through PNG can be recolored with one change.</li>
+        </ul>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">
+            <strong class="text-gray-900 dark:text-white">Done</strong> puts the header on the preview and <strong class="text-gray-900 dark:text-white">Save</strong> keeps it, for the download, the scheduled email and the public link. Positions are kept in proportion, so the header looks the same in every layout and shape. Switching back to <strong class="text-gray-900 dark:text-white">A picture</strong> keeps what you built for later.
+        </p>
+
         <h3 class="doc-subheading">Schedule Variables</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            Header and footer text support a small set of schedule-wide variables. The most used ones are buttons under each field: press one to put it in. Unlike the per-event variables used in the <a href="#text-template" class="doc-link">caption's wording</a> or on the date strip, these describe the schedule or the batch as a whole, not any single event.
+            Header and footer text, and the text on a built header, support a small set of schedule-wide variables. The most used ones are buttons under each field: press one to put it in. Unlike the per-event variables used in the <a href="#text-template" class="doc-link">caption's wording</a> or on the date strip, these describe the schedule or the batch as a whole, not any single event.
         </p>
         <div class="doc-table-wrap">
             <table class="doc-table">
@@ -274,6 +288,12 @@
                     <tr><td><code class="doc-inline-code">{month}</code></td><td>Current month number (e.g. "5")</td></tr>
                     <tr><td><code class="doc-inline-code">{month_pad}</code></td><td>Current month number, zero-padded (e.g. "05")</td></tr>
                     <tr><td><code class="doc-inline-code">{year}</code></td><td>Current year (e.g. "2026")</td></tr>
+                    <tr><td><code class="doc-inline-code">{day}</code></td><td>Current day of the month (e.g. "3")</td></tr>
+                    <tr><td><code class="doc-inline-code">{day_pad}</code></td><td>Current day of the month, zero-padded (e.g. "03")</td></tr>
+                    <tr><td><code class="doc-inline-code">{date_dmy}</code></td><td>Today's date, day first (e.g. "3/5")</td></tr>
+                    <tr><td><code class="doc-inline-code">{date_mdy}</code></td><td>Today's date, month first (e.g. "5/3")</td></tr>
+                    <tr><td><code class="doc-inline-code">{date_full_dmy}</code></td><td>Today's date with the year, day first (e.g. "03/05/2026")</td></tr>
+                    <tr><td><code class="doc-inline-code">{date_full_mdy}</code></td><td>Today's date with the year, month first (e.g. "05/03/2026")</td></tr>
                     <tr><td><code class="doc-inline-code">{day_name}</code></td><td>Current weekday (e.g. "Wednesday"), translated</td></tr>
                     <tr><td><code class="doc-inline-code">{day_short}</code></td><td>Current weekday abbreviation (e.g. "Wed"), translated</td></tr>
                     <tr><td><code class="doc-inline-code">{first_event_date}</code></td><td>Date of the earliest event in the graphic (e.g. "May 3")</td></tr>

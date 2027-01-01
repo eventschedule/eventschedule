@@ -50,6 +50,9 @@ abstract class AbstractEventDesign
     // must not stretch into the letterbox, since it is picture rather than background.
     protected int $headerImageHeight = 0;
 
+    /** A built header is drawn for its own height, so nothing of it is ever cropped. */
+    private bool $wholeHeader = false;
+
     // Profile image, centered below the header with padding above and below.
     protected const PROFILE_IMAGE_MAX_HEIGHT = 120;
 
@@ -398,6 +401,16 @@ abstract class AbstractEventDesign
      */
     protected function prepareHeaderImage(): void
     {
+        // One built on the page (HeaderDesign): the editor's own drawing, whole, at this width.
+        if ($design = $this->getOption('header_design')) {
+            $words = fn (string $text) => EventTextGenerator::parseScheduleVariables($this->role, $text, $this->events, $this->forceEnglish);
+            $this->headerImageResource = (new HeaderDrawing($design, $words))->image();
+            $this->headerImageHeight = max(1, (int) round($this->totalWidth * $design['height']));
+            $this->wholeHeader = true;
+
+            return;
+        }
+
         $headerUrl = $this->getOption('header_image_url');
         if (empty($headerUrl)) {
             return;
@@ -454,7 +467,7 @@ abstract class AbstractEventDesign
         $srcHeight = imagesy($this->headerImageResource);
 
         // Under the cap the whole picture is used; over it, the middle band that fills the cap.
-        $cropHeight = (int) ($srcHeight * $this->totalWidth / $srcWidth) <= $this->maxHeaderHeight()
+        $cropHeight = $this->wholeHeader || (int) ($srcHeight * $this->totalWidth / $srcWidth) <= $this->maxHeaderHeight()
             ? $srcHeight
             : min($srcHeight, max(1, (int) round($this->headerImageHeight * $srcWidth / $this->totalWidth)));
         $srcY = (int) (($srcHeight - $cropHeight) / 2);
