@@ -8765,6 +8765,8 @@ return [
     'error_too_many_title' => 'Liiga palju katseid lühikese aja jooksul',
     'error_too_many_text' => 'Palun oota minut ja proovi uuesti.',
     'error_go_to' => 'Ava :name',
+    'scheduler_add_line' => 'Ajastatud ülesanded ei tööta. Lisa oma serverisse üks rida ja need käivituvad iga minut.',
+    'scheduled_tasks_not_known' => 'Pole veel teada',
     'error_page_owner_file' => 'Kas haldad seda saiti? Põhjus on faili :file lõpus. Kui andmebaas on seiskunud, käivita see uuesti.',
     'error_page_owner_container' => 'Kas haldad seda saiti? Põhjuse nägemiseks käivita serveris :command. Kui andmebaas on seiskunud, käivita see uuesti.',
     'legal_using_ours' => 'Sinu külastajad suunatakse Event Schedule\'i enda lehele aadressil :host. See on kirjutatud selle teenuse, mitte sinu saidi jaoks. Kirjuta alla oma leht või lisa link.',

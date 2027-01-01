@@ -8764,6 +8764,8 @@ return [
     'error_too_many_title' => 'Zu viele Versuche in kurzer Zeit',
     'error_too_many_text' => 'Bitte warten Sie eine Minute und versuchen Sie es erneut.',
     'error_go_to' => 'Zu :name',
+    'scheduler_add_line' => 'Geplante Aufgaben laufen nicht. Fügen Sie auf Ihrem Server eine Zeile hinzu, dann laufen sie jede Minute.',
+    'scheduled_tasks_not_known' => 'Noch nicht bekannt',
     'error_page_owner_file' => 'Betreiben Sie diese Website? Der Grund steht am Ende der Datei :file. Wenn die Datenbank angehalten wurde, starten Sie sie wieder.',
     'error_page_owner_container' => 'Betreiben Sie diese Website? Führen Sie auf dem Server :command aus, um den Grund zu sehen. Wenn die Datenbank angehalten wurde, starten Sie sie wieder.',
     'legal_using_ours' => 'Ihre Besucher werden zur Seite von Event Schedule selbst auf :host geleitet. Sie wurde für diesen Dienst geschrieben, nicht für Ihre Website. Schreiben Sie unten eine eigene oder verlinken Sie eine.',

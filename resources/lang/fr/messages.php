@@ -8769,6 +8769,8 @@ return [
     'error_too_many_title' => 'Trop de tentatives en peu de temps',
     'error_too_many_text' => 'Veuillez patienter une minute, puis réessayez.',
     'error_go_to' => 'Aller à :name',
+    'scheduler_add_line' => 'Les tâches planifiées ne s\'exécutent pas. Ajoutez une ligne sur votre serveur et elles s\'exécuteront chaque minute.',
+    'scheduled_tasks_not_known' => 'Pas encore connu',
     'error_page_owner_file' => 'Vous gérez ce site ? La raison se trouve à la fin du fichier :file. Si la base de données s\'est arrêtée, relancez-la.',
     'error_page_owner_container' => 'Vous gérez ce site ? Exécutez :command sur le serveur pour voir la raison. Si la base de données s\'est arrêtée, relancez-la.',
     'legal_using_ours' => 'Vos visiteurs sont envoyés vers la page d\'Event Schedule sur :host. Elle a été écrite pour ce service, pas pour votre site. Rédigez la vôtre ci-dessous ou indiquez un lien.',

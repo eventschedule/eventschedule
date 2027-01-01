@@ -8784,6 +8784,8 @@ return [
     'error_too_many_title' => 'Prea multe încercări într-un timp scurt',
     'error_too_many_text' => 'Așteaptă un minut și încearcă din nou.',
     'error_go_to' => 'Mergi la :name',
+    'scheduler_add_line' => 'Sarcinile programate nu rulează. Adaugă o linie pe server și vor rula în fiecare minut.',
+    'scheduled_tasks_not_known' => 'Încă necunoscut',
     'error_page_owner_file' => 'Administrezi acest site? Motivul se află la sfârșitul fișierului :file. Dacă baza de date s-a oprit, pornește-o din nou.',
     'error_page_owner_container' => 'Administrezi acest site? Rulează :command pe server ca să vezi motivul. Dacă baza de date s-a oprit, pornește-o din nou.',
     'legal_using_ours' => 'Vizitatorii tăi sunt trimiși la pagina Event Schedule de pe :host. A fost scrisă pentru acel serviciu, nu pentru site-ul tău. Scrie-o pe a ta mai jos sau pune un link.',

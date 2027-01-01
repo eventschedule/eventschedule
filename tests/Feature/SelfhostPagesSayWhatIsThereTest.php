@@ -321,6 +321,24 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
         $this->assertSame(__('messages.paid'), $status());
     }
 
+    /** The dashboard's card gives the line, and can be hidden; the page its alert leads to had none. */
+    public function test_the_queue_page_gives_the_line_that_starts_the_scheduled_tasks(): void
+    {
+        $line = e(ServerCommands::cronLine());
+
+        $this->page(route('admin.queue'))
+            ->assertSee(__('messages.scheduler_add_line'))->assertSee($line, false)
+            ->assertSee(__('messages.scheduled_tasks_not_known'))->assertDontSee('All tasks healthy');
+
+        Cache::put('scheduler.last_run_at', now()->timestamp);
+        $this->page(route('admin.queue'))->assertDontSee($line, false)
+            ->assertSee('All tasks healthy')->assertDontSee(__('messages.scheduled_tasks_not_known'));
+
+        config(['app.hosted' => true]);
+        $this->travel(3)->hours();
+        $this->page(route('admin.queue'))->assertDontSee($line, false);
+    }
+
     public function test_the_last_button_of_a_registration_says_what_it_does(): void
     {
         $view = file_get_contents(resource_path('views/event/rsvp.blade.php'));

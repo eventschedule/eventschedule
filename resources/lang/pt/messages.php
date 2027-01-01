@@ -8765,6 +8765,8 @@ return [
     'error_too_many_title' => 'Muitas tentativas em pouco tempo',
     'error_too_many_text' => 'Espere um minuto e tente novamente.',
     'error_go_to' => 'Ir para :name',
+    'scheduler_add_line' => 'As tarefas agendadas não estão em execução. Adicione uma linha no seu servidor e elas serão executadas a cada minuto.',
+    'scheduled_tasks_not_known' => 'Ainda não se sabe',
     'error_page_owner_file' => 'Você administra este site? O motivo está no fim do arquivo :file. Se o banco de dados parou, inicie-o novamente.',
     'error_page_owner_container' => 'Você administra este site? Execute :command no servidor para ver o motivo. Se o banco de dados parou, inicie-o novamente.',
     'legal_using_ours' => 'Seus visitantes são enviados para a página do próprio Event Schedule em :host. Ela foi escrita para esse serviço, não para o seu site. Escreva a sua abaixo ou indique um link.',

@@ -8837,6 +8837,8 @@ return [
     'error_too_many_title' => 'Kısa sürede çok fazla deneme',
     'error_too_many_text' => 'Lütfen bir dakika bekleyip tekrar deneyin.',
     'error_go_to' => 'Git: :name',
+    'scheduler_add_line' => 'Zamanlanmış görevler çalışmıyor. Sunucunuza bir satır ekleyin, her dakika çalışırlar.',
+    'scheduled_tasks_not_known' => 'Henüz bilinmiyor',
     'error_page_owner_file' => 'Bu siteyi siz mi yönetiyorsunuz? Nedeni :file dosyasının sonunda yazıyor. Veritabanı durduysa yeniden başlatın.',
     'error_page_owner_container' => 'Bu siteyi siz mi yönetiyorsunuz? Nedenini görmek için sunucuda :command komutunu çalıştırın. Veritabanı durduysa yeniden başlatın.',
     'legal_using_ours' => 'Ziyaretçileriniz Event Schedule\'ın :host adresindeki kendi sayfasına yönlendiriliyor. O sayfa o hizmet için yazıldı, sizin siteniz için değil. Aşağıya kendinizinkini yazın veya bir bağlantı verin.',

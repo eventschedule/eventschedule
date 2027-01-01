@@ -8766,6 +8766,8 @@ return [
     'error_too_many_title' => 'Te veel pogingen in korte tijd',
     'error_too_many_text' => 'Wacht een minuut en probeer het opnieuw.',
     'error_go_to' => 'Naar :name',
+    'scheduler_add_line' => 'Geplande taken worden niet uitgevoerd. Voeg één regel toe op je server en ze draaien elke minuut.',
+    'scheduled_tasks_not_known' => 'Nog niet bekend',
     'error_page_owner_file' => 'Beheer je deze site? De reden staat aan het einde van het bestand :file. Is de database gestopt, start die dan weer.',
     'error_page_owner_container' => 'Beheer je deze site? Voer op de server :command uit om de reden te zien. Is de database gestopt, start die dan weer.',
     'legal_using_ours' => 'Je bezoekers komen op de eigen pagina van Event Schedule op :host. Die is geschreven voor die dienst, niet voor jouw site. Schrijf hieronder je eigen pagina of link naar een andere.',

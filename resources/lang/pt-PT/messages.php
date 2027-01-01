@@ -2713,6 +2713,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'error_expired_text' => 'O que foi enviado não foi guardado. Volte atrás, carregue a página de novo e envie mais uma vez.',
     'error_too_many_title' => 'Demasiadas tentativas em pouco tempo',
     'error_too_many_text' => 'Aguarde um minuto e tente novamente.',
+    'scheduler_add_line' => 'As tarefas agendadas não estão a ser executadas. Adicione uma linha no seu servidor e serão executadas a cada minuto.',
     'error_page_owner_file' => 'É o responsável por este site? O motivo está no fim do ficheiro :file. Se a base de dados parou, inicie-a novamente.',
     'error_page_owner_container' => 'É o responsável por este site? Execute :command no servidor para ver o motivo. Se a base de dados parou, inicie-a novamente.',
     'legal_using_ours' => 'Os seus visitantes são enviados para a página do próprio Event Schedule em :host. Foi escrita para esse serviço, não para o seu site. Escreva a sua abaixo ou indique um link.',

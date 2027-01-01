@@ -8837,6 +8837,8 @@ return [
     'error_too_many_title' => 'Too many tries in a short time',
     'error_too_many_text' => 'Please wait a minute and try again.',
     'error_go_to' => 'Go to :name',
+    'scheduler_add_line' => 'Scheduled tasks are not running. Add one line to your server and they run every minute.',
+    'scheduled_tasks_not_known' => 'Not known yet',
     'error_page_owner_file' => 'Do you run this site? The reason is at the end of the file :file. If the database has stopped, start it again.',
     'error_page_owner_container' => 'Do you run this site? Run :command on the server to see the reason. If the database has stopped, start it again.',
     'legal_using_ours' => 'Your visitors are sent to Event Schedule\'s own page at :host. It was written for that service, not for your site. Write your own below, or link to one.',

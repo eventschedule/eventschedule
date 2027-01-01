@@ -292,6 +292,7 @@
 
     @php
         $jobsStalled = $oldestJobAge && $oldestJobAge->diffInMinutes(now()) >= \App\Services\Admin\AdminAlertService::JOBS_STALLED_MINUTES;
+        $inContainer = \App\Services\Install\ServerCommands::inContainer();
     @endphp
 
     <div class="page-shell page-stack">
@@ -303,7 +304,7 @@
                 {{-- First: nothing else on this page can drain while the scheduler is down. --}}
                 @if ($schedulerStalled)
                 {{-- Never seen (a new install, a cron nobody set up): there is no time to give. --}}
-                <li>{{ $schedulerLastRunAt ? __('messages.scheduler_stalled_detail', ['minutes' => $schedulerStaleMinutes]) : trans_choice('messages.admin_alert_scheduler_stalled', 1) }}</li>
+                <li>{{ $schedulerLastRunAt ? __('messages.scheduler_stalled_detail', ['minutes' => $schedulerStaleMinutes]) : ($inContainer ? trans_choice('messages.admin_alert_scheduler_stalled', 1).'. '.__('messages.your_site_tasks_container') : __('messages.scheduler_add_line')) }}</li>
                 @endif
                 @if ($failedJobsCount > 0)
                 <li>{{ __('messages.n_failed_jobs', ['count' => number_format($failedJobsCount)]) }}</li>
@@ -312,6 +313,10 @@
                 <li>{{ __('messages.oldest_job_stuck', ['age' => $oldestJobAge->diffForHumans(null, true, true)]) }}</li>
                 @endif
             </ul>
+            {{-- The line the dashboard's card gives, which an admin may have hidden there. --}}
+            @if ($schedulerStalled && ! config('app.hosted'))
+            <x-copy-command id="queue-scheduler-line" class="mt-3" :value="$inContainer ? \App\Services\Install\ServerCommands::containerLog() : \App\Services\Install\ServerCommands::cronLine()" :label="__('messages.your_site_cron_line')" />
+            @endif
         </x-page-notice>
         @endif
 
@@ -366,7 +371,7 @@
                     <p class="sys-label">{{ __('messages.needs_attention') }}</p>
                     {{-- Green only while the scheduler is ticking: with it stopped nothing below is
                          known, and a green "healthy" beside a red "Never run" said the opposite. --}}
-                    <span class="event-status {{ $taskExceptions->count() > 0 ? 'is-bad' : ($schedulerStalled ? '' : 'is-on') }}">{{ trans_choice('messages.scheduled_tasks_needs_attention', $taskExceptions->count(), ['count' => $taskExceptions->count()]) }}</span>
+                    <span class="event-status {{ $taskExceptions->count() > 0 ? 'is-bad' : ($schedulerStalled ? '' : 'is-on') }}">{{ $schedulerStalled && $taskExceptions->isEmpty() ? __('messages.scheduled_tasks_not_known') : trans_choice('messages.scheduled_tasks_needs_attention', $taskExceptions->count(), ['count' => $taskExceptions->count()]) }}</span>
                 </div>
 
                 {{-- Which cache store holds the heartbeat, and whether every container can read it.

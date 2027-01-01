@@ -8763,6 +8763,8 @@ return [
     'error_too_many_title' => 'Troppi tentativi in poco tempo',
     'error_too_many_text' => 'Aspetta un minuto e riprova.',
     'error_go_to' => 'Vai a :name',
+    'scheduler_add_line' => 'Le attività pianificate non sono in esecuzione. Aggiungi una riga sul tuo server e verranno eseguite ogni minuto.',
+    'scheduled_tasks_not_known' => 'Non ancora noto',
     'error_page_owner_file' => 'Gestisci questo sito? Il motivo è alla fine del file :file. Se il database si è fermato, riavvialo.',
     'error_page_owner_container' => 'Gestisci questo sito? Esegui :command sul server per vedere il motivo. Se il database si è fermato, riavvialo.',
     'legal_using_ours' => 'I tuoi visitatori vengono inviati alla pagina di Event Schedule su :host. È stata scritta per quel servizio, non per il tuo sito. Scrivi la tua qui sotto o inserisci un link.',
