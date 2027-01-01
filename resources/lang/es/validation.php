@@ -251,7 +251,7 @@ return [
         'template_name' => 'Nombre de la plantilla',
         'ticket_preset_name' => 'Nombre de la plantilla de entradas',
         'default_category_id' => 'Categoría',
-        'recovery_code' => 'Codigo de Recuperacion',
+        'recovery_code' => 'Código de Recuperación',
         'server_url' => 'URL del Servidor',
         'participants' => 'Participantes',
         'email_settings.host' => 'Anfitrión',

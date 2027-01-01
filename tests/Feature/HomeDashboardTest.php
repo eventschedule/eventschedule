@@ -253,7 +253,7 @@ class HomeDashboardTest extends TestCase
         // A sale says how many in words that agree with the number ("2 tickets"), in every
         // language: it used to print the column heading and the number, "Tickets 2".
         // Mutation: go back to __('messages.tickets').' '.$quantity.
-        $page->assertSee('Jordan Reyes · 2 tickets')->assertDontSee(__('messages.tickets').' 2');
+        $page->assertSee('<bdi>Jordan Reyes</bdi> · <bdi>2 tickets</bdi>', false)->assertDontSee(__('messages.tickets').' 2');
         // A mix of sales and followers is activity; the card is "Recent sales" only when that is all it holds.
         $page->assertSee(__('messages.recent_activity'));
     }
