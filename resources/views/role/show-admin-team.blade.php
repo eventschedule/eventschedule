@@ -12,7 +12,7 @@
 <div class="page-head">
     {{-- Who is here and what each kind of member can do: the page was a bare table, and "Admin"
          and "Viewer" were explained nowhere on it. --}}
-    <p class="page-lead">{{ __('messages.team_lead') }}</p>
+    <p class="page-lead">{{ __(config('app.hosted') ? 'messages.team_lead' : 'messages.team_lead_selfhost') }}</p>
     <div class="page-actions">
         @if (! $isViewer)
         @if ($role->isEnterprise())

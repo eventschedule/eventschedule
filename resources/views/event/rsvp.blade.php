@@ -445,7 +445,7 @@
                 :disabled="isSubmitting"
                 class="gk-btn gk-btn-primary gk-cta-main">
                 <span v-if="isSubmitting">...</span>
-                <span v-else>{{ __('messages.submit') }}</span>
+                <span v-else>{{ __('messages.register') }}</span>
             </button>
         </div>
 

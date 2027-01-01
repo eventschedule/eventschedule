@@ -53,7 +53,7 @@
         $salesLine = trans_choice('messages.dash_sales_count', $revenue['sales'], ['count' => number_format($revenue['sales'])]);
     @endphp
     <x-dashboard-tile :href="route('sales')" :label="__('messages.revenue').' · '.$span">
-        <span class="block {{ $figure }} {{ $main ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400' }}" dir="ltr">{{ $main ? \App\Utils\MoneyUtils::format($main['amount'], $main['currency_code']) : \App\Utils\MoneyUtils::format(0, $defaultCurrency) }}</span>
+        <span class="block {{ $figure }} {{ $main ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400' }}"><bdi dir="ltr">{{ $main ? \App\Utils\MoneyUtils::format($main['amount'], $main['currency_code']) : \App\Utils\MoneyUtils::format(0, $defaultCurrency) }}</bdi></span>
         <x-slot name="line">{{ $salesLine }}@foreach ($others as $other) &middot; <span dir="ltr">{{ \App\Utils\MoneyUtils::format($other['amount'], $other['currency_code']) }}</span>@endforeach</x-slot>
     </x-dashboard-tile>
     @endif

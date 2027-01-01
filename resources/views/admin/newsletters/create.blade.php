@@ -15,6 +15,7 @@
         ])
 
         @include('newsletter.partials._notices')
+        <x-no-mail-notice class="news-notice">{{ __('messages.no_mail_newsletter') }}</x-no-mail-notice>
 
         {{-- Template picker --}}
         @if (! request('template_id') && ($savedTemplates ?? collect())->count())

@@ -17,6 +17,7 @@
         ])
 
         @include('newsletter.partials._notices')
+        <x-no-mail-notice class="news-notice">{{ __('messages.no_mail_newsletter') }}</x-no-mail-notice>
 
         @if ($newsletter->status === 'scheduled')
         <x-page-notice tone="info" class="news-notice">

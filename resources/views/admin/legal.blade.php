@@ -64,10 +64,10 @@
                 };
             @endphp
             <x-page-card :id="$type" class="scroll-mt-24" :title="__('messages.legal_'.$type.'_title')"
-                :lead="$hasContent || $hasUrl ? __('messages.legal_last_updated', ['date' => $document->updated_at->isoFormat('LL')]) : __('messages.legal_using_builtin')">
+                :lead="$hasContent || $hasUrl ? __('messages.legal_last_updated', ['date' => $document->updated_at->isoFormat('LL')]) : (config('app.hosted') ? __('messages.legal_using_builtin') : __('messages.legal_using_ours', ['host' => parse_url(policy_url($type), PHP_URL_HOST)]))">
                 <x-slot name="aside">
                     <span class="event-status {{ $inForceTone }}">{{ $inForce }}</span>
-                    @if ($hasContent || $hasUrl)
+                    @if ($hasContent || $hasUrl || ! config('app.hosted'))
                         <x-link :href="policy_url($type)" target="_blank">{{ __('messages.legal_view_page') }}</x-link>
                     @endif
                 </x-slot>
@@ -108,10 +108,12 @@
                     </div>
 
                     <div class="page-form-actions">
-                        <x-brand-button type="submit">{{ __('messages.save') }}</x-brand-button>
+                        <x-brand-button type="submit" data-quiet-until-change>{{ __('messages.save') }}</x-brand-button>
                     </div>
                 </form>
             </x-page-card>
         @endforeach
     </div>
+
+    @include('admin.partials._quiet-saves')
 </x-app-admin-layout>

@@ -7,7 +7,7 @@
     @php $teamUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'team']); @endphp
 
     <div class="page-shell page-col is-narrow">
-        <x-page-header :title="$title" :lead="__('messages.team_lead')" :back="$teamUrl" :back-label="$role->name" />
+        <x-page-header :title="$title" :lead="__(config('app.hosted') ? 'messages.team_lead' : 'messages.team_lead_selfhost')" :back="$teamUrl" :back-label="$role->name" />
 
         <form method="post" action="{{ route('role.store_member', ['subdomain' => $role->subdomain]) }}">
             @csrf

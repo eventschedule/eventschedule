@@ -232,7 +232,7 @@ const EventEditConfig = window.EventEditConfig;
             try {
                 var previewDate = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
                 var locale = document.documentElement.lang || undefined;
-                var formatted = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(previewDate);
+                var formatted = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: EventEditConfig.use24hr ? 'h23' : 'h12' }).format(previewDate);
                 el.textContent = (el.getAttribute('data-prefix') || '') + ' ' + formatted;
                 if (window.vueApp) {
                     window.vueApp.whenLabel = formatted;
@@ -2780,7 +2780,7 @@ if (EventEditConfig.saveAsTemplate) {
           var locale = document.documentElement.lang || undefined;
           try {
             if (this.isRecurring) {
-              when = L.recurring + dot + new Intl.DateTimeFormat(locale, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(startDate);
+              when = L.recurring + dot + new Intl.DateTimeFormat(locale, { weekday: 'short', hour: 'numeric', minute: '2-digit', hourCycle: EventEditConfig.use24hr ? 'h23' : 'h12' }).format(startDate);
             } else {
               when = this.whenLabel || new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(startDate);
             }

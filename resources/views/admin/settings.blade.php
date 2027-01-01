@@ -671,7 +671,7 @@
 
         {{-- Always rendered. Even a selfhost with no plans to price uses this as the
              default currency for a new event. --}}
-        <x-page-card id="currency" class="scroll-mt-24" :title="__('messages.platform_currency_title')" :lead="__('messages.platform_currency_description')">
+        <x-page-card id="currency" class="scroll-mt-24" :title="__('messages.platform_currency_title')" :lead="__(config('app.hosted') ? 'messages.platform_currency_description' : 'messages.default_currency_description')">
             <form method="POST" action="{{ route('admin.settings.update_currency') }}" class="{{ $formClass }}">
                 @csrf
 
@@ -689,7 +689,7 @@
                             </option>
                             @endforeach
                         </select>
-                        <p class="sys-help">{{ __('messages.platform_currency_help') }}</p>
+                        <p class="sys-help">{{ __(config('app.hosted') ? 'messages.platform_currency_help' : 'messages.default_currency_help') }}</p>
                         <x-input-error class="mt-2" :messages="$errors->get('platform_currency')" />
                     </div>
 

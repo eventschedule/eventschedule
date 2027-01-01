@@ -37,6 +37,11 @@
     // The pages that are the signed-in person's own, where direction and language are theirs
     // and not a schedule's: the admin's, and the dashboard (which has no schedule at all).
     $ownPage = $isAdminRoute || $route === 'home';
+    // The dashboard names the month it has nothing for: it stands under Coming up, and the bare
+    // sentence there read as "your event is gone" to whoever had just added one for next month.
+    $nothingListed = $route === 'home' && isset($month, $year)
+        ? __('messages.no_events_in_month', ['month' => Carbon\Carbon::create($year, $month, 1)->locale(app()->getLocale())->translatedFormat('F Y')])
+        : $label('no_scheduled_events');
     $alwaysShowFilters = in_array($route ?? '', ['guest', 'admin']);
     $stickyBleedClass = ($route === 'guest' && !(isset($embed) && $embed)) ? '-mx-5 px-5' : '-mx-4 px-4';
     // Whether this is a guest PAGE (or embed): its list is in the page once, the cards from a
@@ -489,7 +494,7 @@
             @if ($route === 'guest' && !request()->graphic)
             <time :datetime="monthYearDatetime" v-text="monthYearLabel"></time>
             @else
-            <time datetime="{{ sprintf('%04d-%02d', $year, $month) }}">{{ Carbon\Carbon::create($year, $month, 1)->locale($isAdminRoute && auth()->check() ? app()->getLocale() : (session()->has('translate') ? (isset($role) && $role->translation_language_code ? $role->translation_language_code : 'en') : (isset($role) && $role->language_code ? $role->language_code : 'en')))->translatedFormat('F Y') }}</time>
+            <time datetime="{{ sprintf('%04d-%02d', $year, $month) }}">{{ Carbon\Carbon::create($year, $month, 1)->locale($ownPage && auth()->check() ? app()->getLocale() : (session()->has('translate') ? (isset($role) && $role->translation_language_code ? $role->translation_language_code : 'en') : (isset($role) && $role->language_code ? $role->language_code : 'en')))->translatedFormat('F Y') }}</time>
             @endif
         </{{ $calendarHeadingTag }}>
 
@@ -1009,7 +1014,7 @@
             <div v-else-if="!isLoadingEvents && !loadFailed && {{ $tab != 'availability' ? 'true' : 'false' }}" class="pb-4 text-center">
                 <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
                     <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $label('no_scheduled_events') }}
+                        {{ $nothingListed }}
                     </div>
                 </div>
             </div>
@@ -1911,7 +1916,7 @@
             <div v-else-if="!isLoadingEvents && !loadFailed && flatUpcomingEvents.length === 0 && pastEvents.length === 0" class="pb-4 text-center">
                 <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
                     <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $label('no_scheduled_events') }}
+                        {{ $nothingListed }}
                     </div>
                 </div>
             </div>
@@ -2109,7 +2114,7 @@
             <div v-else-if="!isLoadingEvents && !loadFailed && flatUpcomingEvents.length === 0 && pastEvents.length === 0 && {{ ($tab ?? '') != 'availability' ? 'true' : 'false' }}" class="pb-4 text-center">
                 <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 py-12 px-8">
                     <div class="text-xl text-gray-500 dark:text-gray-400">
-                        {{ $label('no_scheduled_events') }}
+                        {{ $nothingListed }}
                     </div>
                 </div>
             </div>

@@ -139,6 +139,8 @@ class BoostMarkupCurrencyTest extends TestCase
      */
     public function test_the_admin_revenue_tiles_read_the_platform_currency(): void
     {
+        // Hosted: a selfhost install that never took a markup is not shown the tile.
+        config(['app.hosted' => true]);
         $this->useCurrency('ZAR');
         $this->adminActing();
 

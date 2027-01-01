@@ -12,11 +12,12 @@
         // A signed amount is marked left-to-right, as on the dashboard: in a right-to-left
         // language the sign otherwise lands after the number.
         $plus = fn ($text) => new \Illuminate\Support\HtmlString('<span dir="ltr">+'.e($text).'</span>');
+        $boostEarns = config('app.hosted') || $boostMarkupTotal > 0;
         $ago = fn ($date) => \Illuminate\Support\Carbon::parse($date)->diffForHumans();
     @endphp
 
     <div class="page-head">
-        <p class="page-lead">{{ __('messages.admin_revenue_lead') }}</p>
+        <p class="page-lead">{{ config('app.hosted') ? __('messages.admin_revenue_lead') : __('messages.admin_revenue_lead_selfhost') }}</p>
         <div class="page-actions">
             @include('admin.partials._date-range-filter', ['range' => $range])
         </div>
@@ -27,7 +28,7 @@
         {{-- Approve and Refund answer with `success`, a key the layout does not toast and the
              page never printed: pressing either looked like nothing had happened. --}}
         <x-page-flash :keys="['success' => 'success']" />
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 {{ $boostEarns ? 'xl:grid-cols-4' : 'sm:grid-cols-3' }} gap-4">
             <x-admin-stat-tile :label="__('messages.total_revenue')" :icon="$icons['paid']"
                 tint="bg-emerald-50 dark:bg-emerald-500/10" ink="text-emerald-500" glow="rgba(16, 185, 129, 0.15)">
                 <div class="flex flex-col items-center">
@@ -55,7 +56,7 @@
                 </x-slot:footer>
             </x-admin-stat-tile>
 
-            <x-admin-stat-tile :label="__('messages.pending_revenue')" :icon="$icons['trial']"
+            <x-admin-stat-tile :label="__('messages.pending_revenue')" :icon="$icons['trial']" :class="$boostEarns ? '' : 'col-span-2 sm:col-span-1'"
                 tint="bg-amber-50 dark:bg-amber-500/10" ink="text-amber-500" glow="rgba(245, 158, 11, 0.15)">
                 <div class="flex flex-col items-center">
                     <span class="{{ $figure }}">{{ plan_price($pendingRevenue) }}</span>
@@ -68,8 +69,12 @@
                 @endif
             </x-admin-stat-tile>
 
-            {{-- The label and its value stay together: BoostMarkupCurrencyTest reads the amount
+            {{-- A selfhost install keeps no share of an advert unless it was set up to, so the tile is
+                 there only once it has one.
+
+                 The label and its value stay together: BoostMarkupCurrencyTest reads the amount
                  from the HTML that follows this label. --}}
+            @if ($boostEarns)
             <x-admin-stat-tile :label="__('messages.boost_markup_revenue')" :icon="$icons['campaign']"
                 tint="bg-purple-50 dark:bg-purple-500/10" ink="text-purple-500" glow="rgba(168, 85, 247, 0.15)">
                 <div class="flex flex-col items-center">
@@ -77,6 +82,7 @@
                     <span class="{{ $caption }}">{{ $plus(\App\Utils\MoneyUtils::format($boostMarkupInPeriod, $boostMarkupCurrency)) }} @lang('messages.in_period')</span>
                 </div>
             </x-admin-stat-tile>
+            @endif
         </div>
 
         {{-- Payments whose amount is not the order's total: a person approves or refunds each. --}}

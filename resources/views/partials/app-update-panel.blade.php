@@ -11,7 +11,7 @@
 <div class="space-y-4" data-app-update-panel>
     <x-page-flash :keys="['app_update_said' => 'success', 'app_update_refused' => 'error']" />
 
-    <div class="rounded-xl border border-gray-200 dark:border-gray-700 page-stats">
+    <div class="rounded-xl border border-gray-200 dark:border-gray-700 page-stats is-auto">
         <div class="page-stat">
             {{-- bdi + dir=ltr: a version is a left-to-right token even on an RTL page. --}}
             <div class="page-stat-value"><bdi dir="ltr">{{ $version_installed }}</bdi></div>

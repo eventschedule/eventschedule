@@ -29,6 +29,12 @@
     // itself is registered on selfhost too); domains and referrals are hosted-only platform
     // machinery; the blog is the marketing site's, so nexus-only. App update is selfhost only:
     // eventschedule.com deploys from git, so there is nothing there to update.
+    //
+    // Advertising needs the platform's own Meta account. Hosted has one; a selfhost install hears of
+    // Boost once it has one too, or has campaigns to look at, and then at the end of its group.
+    $boostPage = ['boost' => ['label' => __('messages.boost'), 'href' => route('admin.boost')]];
+    $boostIsHere = config('app.hosted') || $active === 'boost' || config('services.meta.app_id')
+        || \App\Models\BoostCampaign::query()->exists();
     $adminNav = [
         // The live view and the cards under it (Realtime was a tab of its own until 2026-10). A
         // plain tab, label only: badges mean "needs attention", so a live count here would read
@@ -41,8 +47,7 @@
             'usage' => ['label' => __('messages.usage'), 'href' => route('admin.usage')],
             'growth' => config('app.hosted') ? ['label' => __('messages.growth'), 'href' => route('admin.growth')] : null,
         ])],
-        'manage' => ['label' => __('messages.manage'), 'pages' => array_filter([
-            'boost' => ['label' => __('messages.boost'), 'href' => route('admin.boost')],
+        'manage' => ['label' => __('messages.manage'), 'pages' => array_filter((config('app.hosted') ? $boostPage : []) + [
             'schedules' => ['label' => __('messages.schedules'), 'href' => route('admin.schedules')],
             // Beside Schedules: a spam schedule is where an operator meets the account to block.
             'blocked' => ['label' => __('messages.blocked'), 'href' => route('admin.blocked')],
@@ -58,7 +63,7 @@
             // (AudienceMailGuard), which only the platform's own sender has.
             'mail-review' => config('app.hosted') ? ['label' => __('messages.mail_review'), 'href' => route('admin.mail_review')] : null,
             'blog' => config('app.is_nexus') ? ['label' => __('messages.blog'), 'href' => route('blog.admin.index')] : null,
-        ])],
+        ] + ($boostIsHere ? $boostPage : []))],
         'system' => ['label' => __('messages.system'), 'pages' => array_filter([
             'audit-log' => ['label' => __('messages.audit_log'), 'href' => route('admin.audit_log')],
             'queue' => ['label' => __('messages.queue'), 'href' => route('admin.queue')],
@@ -211,6 +216,10 @@
       .admin-nav-refresh {
         margin-bottom: 1.25rem;
         padding: 0.6875rem;
+      }
+      /* The word is clipped here, so the icon is what there is to see. */
+      .admin-nav-refresh svg {
+        display: block;
       }
       .admin-nav-refresh span {
         position: absolute;

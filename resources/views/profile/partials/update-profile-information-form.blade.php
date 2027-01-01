@@ -148,7 +148,7 @@
                  on" link lands here. --}}
             <div>
                 <x-toggle name="is_subscribed" label="{{ __('messages.email_updates') }}"
-                    help="{{ __('messages.email_updates_help') }}"
+                    help="{{ __(\App\Services\Mail\InstallMail::sends() ? 'messages.email_updates_help' : 'messages.no_mail_email_updates') }}"
                     checked="{{ old('is_subscribed', $user->is_subscribed) }}" />
             </div>
 

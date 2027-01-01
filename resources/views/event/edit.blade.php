@@ -1703,7 +1703,9 @@
             if ($boostPartnerRequest) {
                 // Shown below as its state.
             } elseif (! $boostCoveredByPartner && !config('services.meta.app_id')) {
-                $boostStaticDisabled = __('messages.boost_not_configured');
+                // A selfhost install with no Meta account of its own is not offered what it cannot
+                // use, unless this event has a campaign from when it had one.
+                $boostStaticDisabled = config('app.hosted') || $event->boostCampaigns()->exists() ? __('messages.boost_not_configured') : 'hidden';
             } elseif (!$role->isPro()) {
                 $boostStaticDisabled = 'upgrade';
             } elseif (! $boostCoveredByPartner) {
@@ -1716,17 +1718,13 @@
         @if ($boostPartnerRequest)
         <a href="{{ route('boost.show', ['hash' => $boostPartnerRequest->hashedId()]) }}"
            class="inline-flex items-center justify-center rounded-lg bg-white dark:bg-gray-800 px-4 py-3 text-base font-semibold text-gray-900 dark:text-gray-100 shadow-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
-            <svg class="me-2 h-5 w-5 {{ in_array($boostPartnerRequest->status, ['declined', 'rejected'], true) ? 'text-amber-500' : ($boostPartnerRequest->status === 'active' ? 'text-green-500' : 'text-gray-400') }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-            </svg>
+            @include('event.partials.boost-icon', ['iconClass' => 'me-2 h-5 w-5 '.(in_array($boostPartnerRequest->status, ['declined', 'rejected'], true) ? 'text-amber-500' : ($boostPartnerRequest->status === 'active' ? 'text-green-500' : 'text-gray-400'))])
             {{ $boostPartnerLabel }}
         </a>
         @elseif ($activeBoost)
         <a href="{{ route('boost.show', ['hash' => $activeBoost->hashedId()]) }}"
            class="inline-flex items-center justify-center rounded-lg bg-white dark:bg-gray-800 px-4 py-3 text-base font-semibold text-gray-900 dark:text-gray-100 shadow-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
-            <svg class="me-2 h-5 w-5 text-green-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-            </svg>
+            @include('event.partials.boost-icon', ['iconClass' => 'me-2 h-5 w-5 text-green-500'])
             {{ __('messages.boosted') }} - {{ number_format($activeBoost->reach) }} {{ __('messages.reach') }}
         </a>
         @elseif ($boostStaticDisabled === 'upgrade' && config('app.hosted'))
@@ -1734,6 +1732,7 @@
            class="inline-flex items-center justify-center rounded-lg bg-white dark:bg-gray-800 px-4 py-3 text-base font-semibold text-gray-900 dark:text-gray-100 shadow-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
             {{ __('messages.boost_event') }}
         </button>
+        @elseif ($boostStaticDisabled === 'hidden')
         @elseif ($boostStaticDisabled)
         <button type="button" @click="showMessage(@js($boostStaticDisabled))"
            class="inline-flex items-center justify-center rounded-lg bg-white dark:bg-gray-800 px-4 py-3 text-base font-semibold text-gray-900 dark:text-gray-100 shadow-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
@@ -1830,43 +1829,32 @@
             <div class="py-2" role="none" id="mobile-header-event-actions-pop-up-menu-items" data-popup-target="mobile-header-event-actions-pop-up-menu">
                 @if ($boostPartnerRequest)
                 <a href="{{ route('boost.show', ['hash' => $boostPartnerRequest->hashedId()]) }}" class="group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 {{ in_array($boostPartnerRequest->status, ['declined', 'rejected'], true) ? 'text-amber-500' : ($boostPartnerRequest->status === 'active' ? 'text-green-500' : 'text-gray-400') }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 '.(in_array($boostPartnerRequest->status, ['declined', 'rejected'], true) ? 'text-amber-500' : ($boostPartnerRequest->status === 'active' ? 'text-green-500' : 'text-gray-400'))])
                     <div>{{ $boostPartnerLabel }}</div>
                 </a>
                 @elseif ($activeBoost)
                 <a href="{{ route('boost.show', ['hash' => $activeBoost->hashedId()]) }}" class="group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 text-green-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 text-green-500'])
                     <div>{{ __('messages.boosted') }} - {{ number_format($activeBoost->reach) }} {{ __('messages.reach') }}</div>
                 </a>
                 @elseif ($boostStaticDisabled === 'upgrade' && config('app.hosted'))
                 <button type="button" @click.prevent="openUpgrade('upgrade-boost')" class="w-full group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 text-gray-400'])
                     <div>{{ __('messages.boost_event') }}</div>
                 </button>
+                @elseif ($boostStaticDisabled === 'hidden')
                 @elseif ($boostStaticDisabled)
                 <button type="button" @click="showMessage(@js($boostStaticDisabled))" class="w-full group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 text-gray-400'])
                     <div>{{ __('messages.boost_event') }}</div>
                 </button>
                 @else
                 <a v-cloak v-if="boostCanEnable" href="{{ route('boost.create', ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'role_id' => \App\Utils\UrlUtils::encodeId($role->id)]) }}" class="group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 text-gray-400'])
                     <div>{{ __('messages.boost_event') }}</div>
                 </a>
                 <button v-cloak v-else type="button" v-on:click="showBoostError()" class="w-full group flex items-center px-5 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none transition-colors" role="menuitem" tabindex="0">
-                    <svg class="me-3 h-5 w-5 text-gray-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M19.22 4C19.5 4 19.75 4 19.96 4.05C20.13 5.44 19.94 8.3 16.66 11.58C14.96 13.29 12.93 14.6 10.65 15.47L8.5 13.37C9.42 11.06 10.73 9.03 12.42 7.34C14.71 5.05 17.11 4.1 18.78 4.04C18.91 4 19.06 4 19.22 4Z"/>
-                    </svg>
+                    @include('event.partials.boost-icon', ['iconClass' => 'me-3 h-5 w-5 text-gray-400'])
                     <div>{{ __('messages.boost_event') }}</div>
                 </button>
                 @endif
@@ -2269,7 +2257,7 @@
                                 @if($eventScheduleTz)
                                 <p class="event-tz-line">
                                     {{ __('messages.times_are_in_timezone') }} <span v-pre>{{ $eventScheduleTz }}</span>
-                                    <span id="starts_at_preview" data-tz="{{ $eventScheduleTz }}" data-prefix="{{ __('messages.event_appears_as') }}" class="block sm:inline sm:ms-1 text-gray-400 dark:text-gray-500"></span>
+                                    <span id="starts_at_preview" data-tz="{{ $eventScheduleTz }}" data-prefix="{{ __('messages.event_appears_as') }}" class="block sm:inline sm:ms-1"></span>
                                 </p>
                                 @endif
                                 <div v-show="!isRecurring" class="event-tz-toggle">

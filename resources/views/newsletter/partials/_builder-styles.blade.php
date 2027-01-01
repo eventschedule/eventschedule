@@ -590,6 +590,21 @@
     .dark #newsletter-builder .nb-bar-error {
       color: #f87171;
     }
+    /* Three buttons do not fit beside each other on a phone: the one that goes on takes a row of
+       its own above the other two, where its words used to break over three lines. */
+    @media (max-width: 479.98px) {
+      #newsletter-builder .nb-bar .event-save-actions:has(.event-bar-text) {
+        flex-wrap: wrap;
+      }
+      #newsletter-builder .nb-bar .event-save-actions:has(.event-bar-text) .event-bar-save {
+        order: -1;
+        flex: 1 1 100%;
+        white-space: nowrap;
+      }
+      #newsletter-builder .nb-bar .event-bar-text {
+        flex: 1;
+      }
+    }
 
     /* Dialogs: Review and send, Send a test, Save as template. */
     #newsletter-builder .nb-dialog-backdrop {

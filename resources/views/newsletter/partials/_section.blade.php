@@ -25,12 +25,15 @@
             </select>
         </div>
         @endif
+        {{-- The empty list has this button of its own. --}}
+        @unless ($tab === 'newsletters' && $newsletters->isEmpty() && ($repeating ?? collect())->isEmpty())
         <x-brand-link href="{{ route('newsletter.create', $sectionParam) }}">
             <svg class="-ms-0.5 me-2 h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
             {{ __('messages.create_newsletter') }}
         </x-brand-link>
+        @endunless
     </x-slot>
     @endif
 </x-page-header>

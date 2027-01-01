@@ -163,7 +163,7 @@
                         @else
                         <span class="sales-amount">{{ \App\Utils\MoneyUtils::format($rowAmount, $sale->event->ticket_currency_code, keepCents: true) }}</span>
                         @endif
-                        <span class="sales-when"><x-sale-status :status="$sale->status" /> &middot; {{ $sale->created_at->translatedFormat('M j') }}</span>
+                        <span class="sales-when">@unless ($sale->isRsvp() && $sale->status === 'paid')<x-sale-status :status="$sale->status" /> &middot; @endunless{{ $sale->created_at->translatedFormat('M j') }}</span>
                         @if ($sale->promo_code_id && $sale->promoCode)
                         <span class="event-chip">{{ $sale->promoCode->code }} -{{ number_format($rowDiscount, 2, '.', ',') }}</span>
                         @endif
@@ -311,7 +311,7 @@
                             <a href="{{ route('ticket.view', ['event_id' => \App\Utils\UrlUtils::encodeId($guest->event_id), 'secret' => $guest->secret]) }}" target="_blank" rel="noopener" class="event-link">{{ __('messages.view_ticket') }}</a>
                             <button type="button" data-id="{{ \App\Utils\UrlUtils::encodeId($guest->id) }}" class="event-link js-resend-email">{{ __('messages.send_email') }}</button>
                         </td>
-                        <td class="c-total"><span class="sales-when"><x-sale-status :status="$guest->status" /> &middot; {{ $guest->created_at->translatedFormat('M j') }}</span></td>
+                        <td class="c-total"><span class="sales-when">@unless ($guest->isRsvp() && $guest->status === 'paid')<x-sale-status :status="$guest->status" /> &middot; @endunless{{ $guest->created_at->translatedFormat('M j') }}</span></td>
                         <td></td>
                     </tr>
                     @endforeach

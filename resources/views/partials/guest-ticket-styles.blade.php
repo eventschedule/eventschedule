@@ -156,6 +156,7 @@
     .gk-tk-stamp-hold { border-color: #b45309; color: #b45309; }
     .gk-tk-qr-note { margin: 0; padding: 0 1.25rem; text-align: center; font-size: 1rem; font-weight: 800; color: var(--tk-ink); }
     .gk-tk-qr-note span { display: block; margin-top: .25rem; font-size: .84375rem; font-weight: 500; color: #a2a6b8; }
+    .gk-tk-keep { margin: 1rem 1.25rem 0; text-align: center; font-size: .9375rem; line-height: 1.45; color: var(--tk-ink); }
 
     .gk-tk-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(255 255 255 / .13); border-radius: .625rem; background: rgb(255 255 255 / .07); color: #ffffff; font: inherit; font-size: .9375rem; font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: background-color 120ms, transform 50ms; }
     .gk-tk-btn:hover { background: rgb(255 255 255 / .12); }

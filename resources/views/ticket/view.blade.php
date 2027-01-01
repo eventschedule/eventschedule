@@ -241,6 +241,11 @@
               @endif
             @endif
 
+            {{-- No mail follows from this site, so this page is the only copy there is. --}}
+            @if (($valid || $isUnpaid) && ! \App\Services\Mail\InstallMail::sends())
+              <p class="gk-tk-keep gk-tk-noprint" data-keep-ticket>{{ __('messages.no_mail_ticket') }}</p>
+            @endif
+
             {{-- What the organizer wants a ticket holder to know, directly under the code. --}}
             @if ($ticketNotes && trim(strip_tags($ticketNotes)) !== '')
               <div class="gk-tk-info">
