@@ -146,7 +146,7 @@ echo "DB_PASSWORD=$(openssl rand -hex 24)" &gt; .env</code></pre>
 }</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Nginx Proxy Manager, Traefik and SWAG work the same way: point them at port 8080, and have them pass <code class="doc-inline-code">Host</code> and <code class="doc-inline-code">X-Forwarded-Proto</code> on. When the proxy runs on the same machine, add this line too, so that nobody reaches the app around the proxy:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Nginx Proxy Manager, Traefik and SWAG work the same way: point them at port 8080, and have them pass <code class="doc-inline-code">Host</code> and <code class="doc-inline-code">X-Forwarded-Proto</code> on. When the proxy runs on the same machine, outside Docker, add this line too, so that nobody reaches the app around the proxy:</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">
@@ -290,7 +290,7 @@ docker compose up -d</code></pre>
             </svg>
             Build From the Source
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The <a href="https://github.com/eventschedule/dockerfiles" target="_blank" rel="noopener noreferrer" class="doc-link">eventschedule/dockerfiles</a> repository also builds the app from its source, for people who change the code. It starts four containers: <code class="doc-inline-code">app</code> (PHP), <code class="doc-inline-code">web</code> (Nginx, on port 8080), <code class="doc-inline-code">db</code> (MariaDB 11) and <code class="doc-inline-code">scheduler</code>. An install that already runs this way goes on working and can stay as it is.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The <a href="https://github.com/eventschedule/dockerfiles" target="_blank" rel="noopener noreferrer" class="doc-link">eventschedule/dockerfiles</a> repository also builds the app from its source, for people who change the code. It starts four containers: <code class="doc-inline-code">app</code> (PHP), <code class="doc-inline-code">web</code> (Nginx, on port 8080), <code class="doc-inline-code">db</code> (MariaDB 11) and <code class="doc-inline-code">scheduler</code>. An install that already runs this way goes on working and can stay as it is. Do not put the ready image's <code class="doc-inline-code">docker-compose.yml</code> into its folder: that one keeps its data in another volume and would start with an empty database.</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">
