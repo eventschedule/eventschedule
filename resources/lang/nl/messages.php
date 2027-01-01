@@ -9917,4 +9917,9 @@ return [
     'graphic_header_fill' => 'Vulling rond het logo',
     'graphic_header_same_all' => 'Op alle logo\'s toepassen',
     'graphic_header_exact' => 'Exacte positie',
+    'event_access_notice' => 'Het schema ":name" wordt nu door iemand beheerd. Toen je het aan dit evenement toevoegde, beheerde niemand het. Het evenement staat daarom op de pagina van dat schema, maar de beheerders kunnen het niet bewerken, geen bestellingen en kopers zien en geen gasten inchecken. Geef ze alleen toegang als je weet wie ze zijn.',
+    'event_access_give' => 'Toegang geven',
+    'event_access_given' => 'De beheerders van het schema ":name" kunnen dit evenement nu bewerken, de bestellingen zien en gasten inchecken.',
+    'event_access_nothing_to_give' => 'Er was geen toegang om te geven: er is niets gewijzigd.',
+    'event_access_listed_only' => '{1} Eén komend evenement is op dit schema gezet voordat iemand het beheerde. Het blijft op je pagina staan, maar alleen de organisator kan het bewerken of de bestellingen zien. De organisator kan je toegang geven op de pagina van het evenement in zijn of haar account.|[2,*] :count komende evenementen zijn op dit schema gezet voordat iemand het beheerde. Ze blijven op je pagina staan, maar alleen de organisatoren kunnen ze bewerken of de bestellingen zien. Zij kunnen je toegang geven op de pagina van het evenement in hun account.',
 ];

@@ -9915,4 +9915,9 @@ return [
     'graphic_header_fill' => 'Relleno alrededor del logo',
     'graphic_header_same_all' => 'Aplicar a todos los logos',
     'graphic_header_exact' => 'Posición exacta',
+    'event_access_notice' => 'Ahora alguien gestiona el horario ":name". Nadie lo gestionaba cuando lo añadiste a este evento, así que el evento está en su página, pero sus responsables no pueden editarlo, ver sus pedidos y compradores ni registrar la entrada de los asistentes. Dales acceso solo si sabes quiénes son.',
+    'event_access_give' => 'Dar acceso',
+    'event_access_given' => 'Quienes gestionan el horario ":name" ya pueden editar este evento, ver sus pedidos y registrar la entrada de los asistentes.',
+    'event_access_nothing_to_give' => 'No había ningún acceso que dar: no se ha cambiado nada.',
+    'event_access_listed_only' => '{1} Un próximo evento se añadió a este horario antes de que alguien lo gestionara. Sigue en tu página, pero solo su organizador puede editarlo o ver sus pedidos. Puede darte acceso desde la página del evento en su cuenta.|[2,*] :count próximos eventos se añadieron a este horario antes de que alguien lo gestionara. Siguen en tu página, pero solo sus organizadores pueden editarlos o ver sus pedidos. Pueden darte acceso desde la página del evento en su cuenta.',
 ];

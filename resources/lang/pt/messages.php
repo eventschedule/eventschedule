@@ -9916,4 +9916,9 @@ return [
     'graphic_header_fill' => 'Preenchimento em volta do logo',
     'graphic_header_same_all' => 'Aplicar a todos os logos',
     'graphic_header_exact' => 'Posição exata',
+    'event_access_notice' => 'Agora alguém gerencia a agenda ":name". Ninguém a gerenciava quando você a adicionou a este evento, por isso o evento está na página dela, mas quem a gerencia não pode editá-lo, ver os pedidos e compradores nem registrar a entrada dos convidados. Dê acesso apenas se você souber quem são.',
+    'event_access_give' => 'Dar acesso',
+    'event_access_given' => 'Quem gerencia a agenda ":name" agora pode editar este evento, ver os pedidos e registrar a entrada dos convidados.',
+    'event_access_nothing_to_give' => 'Não havia acesso para dar: nada foi alterado.',
+    'event_access_listed_only' => '{1} Um evento futuro foi colocado nesta agenda antes de alguém a gerenciar. Ele continua na sua página, mas só o organizador pode editá-lo ou ver os pedidos. O organizador pode dar acesso a você na página do evento, na conta dele.|[2,*] :count eventos futuros foram colocados nesta agenda antes de alguém a gerenciar. Eles continuam na sua página, mas só os organizadores podem editá-los ou ver os pedidos. Os organizadores podem dar acesso a você na página do evento, na conta deles.',
 ];

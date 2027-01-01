@@ -9935,4 +9935,9 @@ return [
     'graphic_header_fill' => 'Umplerea din jurul logoului',
     'graphic_header_same_all' => 'Aplică tuturor logourilor',
     'graphic_header_exact' => 'Poziție exactă',
+    'event_access_notice' => 'Programul ":name" este administrat acum de cineva. Nimeni nu îl administra când l-ați adăugat la acest eveniment, așa că evenimentul apare pe pagina lui, dar cei care îl administrează nu îl pot edita, nu îi pot vedea comenzile și cumpărătorii și nu pot înregistra intrarea invitaților. Oferiți-le acces doar dacă știți cine sunt.',
+    'event_access_give' => 'Oferă acces',
+    'event_access_given' => 'Cei care administrează programul ":name" pot acum să editeze acest eveniment, să îi vadă comenzile și să înregistreze intrarea invitaților.',
+    'event_access_nothing_to_give' => 'Nu era niciun acces de oferit: nu s-a schimbat nimic.',
+    'event_access_listed_only' => '{1} Un eveniment viitor a fost pus în acest program înainte să îl administreze cineva. Rămâne pe pagina dvs., dar numai organizatorul lui îl poate edita sau îi poate vedea comenzile. Organizatorul vă poate oferi acces din pagina evenimentului, din contul său.|[2,*] :count evenimente viitoare au fost puse în acest program înainte să îl administreze cineva. Rămân pe pagina dvs., dar numai organizatorii lor le pot edita sau le pot vedea comenzile. Organizatorii vă pot oferi acces din pagina evenimentului, din contul lor.',
 ];

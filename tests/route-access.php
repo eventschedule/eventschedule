@@ -25,6 +25,7 @@ return [
         'POST /{subdomain}/publish-event/{hash}' => 'editor',
         'POST /{subdomain}/requests/accept-event/{hash}' => 'editor',
         'POST /{subdomain}/requests/decline-event/{hash}' => 'editor',
+        'POST /{subdomain}/give-access/{hash}/{schedule_hash}' => 'editor',
         'POST /{subdomain}/requests/accept-all' => 'editor',
         'DELETE /{subdomain}/uncurate-event/{hash}' => 'editor',
         'POST /{subdomain}/save-as-template/{hash}' => 'editor',

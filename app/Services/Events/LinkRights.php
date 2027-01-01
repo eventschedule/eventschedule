@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Models\Event;
 use App\Models\Role;
 use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -91,6 +92,48 @@ final class LinkRights
         return (int) $role->id !== (int) $event->creator_role_id
             && ! self::given($role, $event)
             && self::isRun((int) $role->id);
+    }
+
+    /**
+     * The schedules this event is on that somebody runs and that have no rights over it: what the
+     * event's own people are told of, and may change. Not a curator's listing, which never has any.
+     *
+     * @return Collection<int, Role>
+     */
+    public static function withheldSchedules(Event $event): Collection
+    {
+        if (! $event->exists || ! self::ready()) {
+            return new Collection;
+        }
+
+        $without = $event->roles->filter(fn (Role $role) => ! $role->isCurator()
+            && (int) $role->id !== (int) $event->creator_role_id && ! self::given($role, $event));
+
+        $run = $without->isEmpty() ? collect() : DB::table('role_user')->whereIn('role_id', $without->pluck('id'))
+            ->whereIn('level', ['owner', 'admin'])->pluck('role_id');
+
+        return $without->filter(fn (Role $role) => $run->contains($role->id))->values();
+    }
+
+    /**
+     * How many coming events a schedule lists without having a say over them, for its own people:
+     * why an event on their calendar has no Edit and its orders are not on their Sales page.
+     */
+    public static function listedOnly(Role $role): int
+    {
+        if ($role->isCurator() || ! self::ready()) {
+            return 0;
+        }
+
+        return DB::table('event_role')->join('events', 'events.id', '=', 'event_role.event_id')
+            ->where('event_role.role_id', $role->id)
+            ->where('event_role.is_accepted', true)
+            ->whereRaw('coalesce(event_role.gives_rights, 0) = 0')
+            ->where(fn ($other) => $other->whereNull('events.creator_role_id')->orWhere('events.creator_role_id', '!=', $role->id))
+            ->where(fn ($coming) => $coming->where('events.starts_at', '>=', now()->subDay())->orWhereNotNull('events.days_of_week'))
+            ->where('events.is_draft', false)
+            ->where('events.is_private', false)
+            ->count();
     }
 
     /**

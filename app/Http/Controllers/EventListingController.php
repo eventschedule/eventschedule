@@ -10,11 +10,13 @@ use App\Actions\Events\CurateEventInput;
 use App\Actions\Events\CurateEventRefused;
 use App\Actions\Events\DeclineEventRequest;
 use App\Actions\Events\DeclineEventRequestInput;
+use App\Actions\Events\GiveEventRights;
 use App\Actions\Events\UncurateEvent;
 use App\Actions\Events\UncurateEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\PendingRequests;
+use App\Services\Events\EventRights;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -22,7 +24,8 @@ use Illuminate\Http\Request;
 
 /**
  * Which events a schedule lists: its answers to the events it is asked to take (the Requests tab),
- * and the ones a curator puts on its own list, or takes off it.
+ * the ones a curator puts on its own list, or takes off it, and whether a schedule an event is on has
+ * a say over it.
  */
 class EventListingController extends Controller
 {
@@ -156,6 +159,24 @@ class EventListingController extends Controller
         }
 
         return $redirect;
+    }
+
+    /**
+     * Let the people who run a schedule the event is on have a say over it too, where the event was
+     * put on that schedule before anybody ran it. Only the event's own people decide that.
+     */
+    public function giveAccess(Request $request, $subdomain, $hash, $schedule_hash, GiveEventRights $giveRights)
+    {
+        $event = Event::with('roles')->findOrFail(UrlUtils::decodeId($hash));
+
+        if (! (new EventRights($request->user()))->runsEvent($event)) {
+            return redirect()->back()->with('error', __('messages.not_authorized'));
+        }
+
+        $schedule = $giveRights->handle($event, (int) UrlUtils::decodeId($schedule_hash), $request->user());
+
+        return redirect()->route('event.edit', ['subdomain' => $subdomain, 'hash' => $hash])
+            ->with('message', $schedule ? __('messages.event_access_given', ['name' => $schedule->name]) : __('messages.event_access_nothing_to_give'));
     }
 
     public function curate(Request $request, $subdomain, $hash, CurateEvent $curateEvent)

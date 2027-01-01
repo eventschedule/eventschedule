@@ -3391,4 +3391,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'graphic_header_inside' => 'Tamanho do logótipo dentro do círculo',
     'graphic_header_fill' => 'Preenchimento à volta do logótipo',
     'graphic_header_same_all' => 'Aplicar a todos os logótipos',
+    'event_access_notice' => 'Agora alguém gere a agenda ":name". Ninguém a geria quando a adicionou a este evento, por isso o evento está na página dela, mas quem a gere não pode editá-lo, ver as encomendas e os compradores nem registar a entrada dos convidados. Dê acesso apenas se souber quem são.',
+    'event_access_given' => 'Quem gere a agenda ":name" já pode editar este evento, ver as encomendas e registar a entrada dos convidados.',
+    'event_access_listed_only' => '{1} Um evento futuro foi colocado nesta agenda antes de alguém a gerir. Continua na sua página, mas só o organizador pode editá-lo ou ver as encomendas. O organizador pode dar-lhe acesso na página do evento, na conta dele.|[2,*] :count eventos futuros foram colocados nesta agenda antes de alguém a gerir. Continuam na sua página, mas só os organizadores podem editá-los ou ver as encomendas. Os organizadores podem dar-lhe acesso na página do evento, na conta deles.',
 ]);

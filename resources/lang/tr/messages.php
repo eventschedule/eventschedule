@@ -9988,4 +9988,9 @@ return [
     'graphic_header_fill' => 'Logonun çevresindeki dolgu',
     'graphic_header_same_all' => 'Tüm logolara uygula',
     'graphic_header_exact' => 'Tam konum',
+    'event_access_notice' => '":name" programını artık birileri yönetiyor. Bu etkinliğe eklediğinizde programı kimse yönetmiyordu. Bu yüzden etkinlik o programın sayfasında görünüyor, ama yönetenler etkinliği düzenleyemez, siparişlerini ve alıcılarını göremez, misafirlerin girişini yapamaz. Yalnızca kim olduklarını biliyorsanız erişim verin.',
+    'event_access_give' => 'Erişim ver',
+    'event_access_given' => '":name" programını yönetenler artık bu etkinliği düzenleyebilir, siparişlerini görebilir ve misafirlerin girişini yapabilir.',
+    'event_access_nothing_to_give' => 'Verilecek bir erişim yoktu: hiçbir şey değişmedi.',
+    'event_access_listed_only' => '{1} Yaklaşan bir etkinlik, bu programı henüz kimse yönetmezken eklenmiş. Sayfanızda kalır, ama onu yalnızca organizatörü düzenleyebilir ve siparişlerini görebilir. Organizatör, kendi hesabındaki etkinlik sayfasından size erişim verebilir.|[2,*] Yaklaşan :count etkinlik, bu programı henüz kimse yönetmezken eklenmiş. Sayfanızda kalırlar, ama onları yalnızca organizatörleri düzenleyebilir ve siparişlerini görebilir. Organizatörler, kendi hesaplarındaki etkinlik sayfasından size erişim verebilir.',
 ];

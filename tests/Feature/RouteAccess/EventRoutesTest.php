@@ -18,6 +18,10 @@ class EventRoutesTest extends RouteAccessTestCase
         DB::table('event_role')->where('event_id', $world->request->id)->update(['is_accepted' => null]);
         $world->elsewhere = $this->createEvent($world->talent, ['name' => 'Elsewhere', 'creator_role_id' => $world->talent->id]);
         $world->poll = EventPoll::create(['event_id' => $world->event->id, 'question' => 'Encore?', 'options' => ['Yes', 'No'], 'pending_options' => [['label' => 'Maybe', 'user_id' => $world->follower->id]], 'allow_user_options' => true, 'is_active' => true]);
+        // An act the event was put on before anybody ran it.
+        $world->late = $this->createRole($this->createOwner(), 'talent', ['name' => 'Late']);
+        $world->event->roles()->attach($world->late->id, ['is_accepted' => true]);
+        DB::table('event_role')->where('role_id', $world->late->id)->update(['gives_rights' => 0]);
         $world->template = EventTemplate::create(['role_id' => $world->role->id, 'user_id' => $world->removed->id, 'name' => 'Usual', 'template_data' => ['event' => ['name' => $world->secret('template')]]]);
     }
 
@@ -36,6 +40,10 @@ class EventRoutesTest extends RouteAccessTestCase
 
             'POST /{subdomain}/requests/accept-event/{hash}' => $request,
             'POST /{subdomain}/requests/decline-event/{hash}' => $request,
+            'POST /{subdomain}/give-access/{hash}/{schedule_hash}' => fn (World $at, World $its) => [
+                'to' => ['subdomain' => $at->sub(), 'hash' => $its->hash('event'), 'schedule_hash' => $its->hash('late')],
+                'also' => ['billed'],
+            ],
             'POST /{subdomain}/requests/accept-all' => fn (World $at) => ['to' => ['subdomain' => $at->sub()]],
             'DELETE /{subdomain}/uncurate-event/{hash}' => fn (World $at, World $its) => [
                 'to' => ['subdomain' => $at->sub(), 'hash' => $its->hash('event')],

@@ -9920,4 +9920,9 @@ return [
     'graphic_header_fill' => 'Remplissage autour du logo',
     'graphic_header_same_all' => 'Appliquer à tous les logos',
     'graphic_header_exact' => 'Position exacte',
+    'event_access_notice' => 'Quelqu\'un gère désormais le planning « :name ». Personne ne le gérait quand vous l\'avez ajouté à cet événement : l\'événement figure donc sur sa page, mais ses responsables ne peuvent ni le modifier, ni voir ses commandes et ses acheteurs, ni enregistrer les entrées. Ne leur donnez accès que si vous savez qui ils sont.',
+    'event_access_give' => 'Donner accès',
+    'event_access_given' => 'Les responsables du planning « :name » peuvent maintenant modifier cet événement, voir ses commandes et enregistrer les entrées.',
+    'event_access_nothing_to_give' => 'Il n\'y avait aucun accès à donner : rien n\'a été modifié.',
+    'event_access_listed_only' => '{1} Un événement à venir a été ajouté à ce planning avant que quelqu\'un ne le gère. Il reste sur votre page, mais seul son organisateur peut le modifier ou voir ses commandes. L\'organisateur peut vous donner accès depuis la page de l\'événement dans son compte.|[2,*] :count événements à venir ont été ajoutés à ce planning avant que quelqu\'un ne le gère. Ils restent sur votre page, mais seuls leurs organisateurs peuvent les modifier ou voir leurs commandes. Les organisateurs peuvent vous donner accès depuis la page de l\'événement dans leur compte.',
 ];

@@ -128,6 +128,8 @@ class AuditService
 
     const EVENT_RESTORE = 'event.restore';
 
+    const EVENT_GIVE_RIGHTS = 'event.give_rights';
+
     // Sales actions
     const SALE_CHECKOUT = 'sale.checkout';
 

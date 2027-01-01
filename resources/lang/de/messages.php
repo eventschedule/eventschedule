@@ -9915,4 +9915,9 @@ return [
     'graphic_header_fill' => 'Füllung um das Logo',
     'graphic_header_same_all' => 'Auf alle Logos anwenden',
     'graphic_header_exact' => 'Genaue Position',
+    'event_access_notice' => 'Der Zeitplan ":name" wird inzwischen von jemandem verwaltet. Als Sie ihn zu dieser Veranstaltung hinzugefügt haben, war das noch nicht so. Die Veranstaltung steht deshalb auf seiner Seite, aber seine Betreiber können sie nicht bearbeiten, keine Bestellungen und Käufer sehen und keine Gäste einchecken. Geben Sie ihnen nur Zugriff, wenn Sie wissen, wer sie sind.',
+    'event_access_give' => 'Zugriff geben',
+    'event_access_given' => 'Die Betreiber des Zeitplans ":name" können diese Veranstaltung jetzt bearbeiten, ihre Bestellungen sehen und Gäste einchecken.',
+    'event_access_nothing_to_give' => 'Es gab keinen Zugriff zu vergeben: Es wurde nichts geändert.',
+    'event_access_listed_only' => '{1} Eine kommende Veranstaltung wurde auf diesen Zeitplan gesetzt, bevor ihn jemand verwaltet hat. Sie bleibt auf Ihrer Seite, aber nur der Veranstalter kann sie bearbeiten oder ihre Bestellungen sehen. Der Veranstalter kann Ihnen auf der Seite der Veranstaltung in seinem Konto Zugriff geben.|[2,*] :count kommende Veranstaltungen wurden auf diesen Zeitplan gesetzt, bevor ihn jemand verwaltet hat. Sie bleiben auf Ihrer Seite, aber nur die Veranstalter können sie bearbeiten oder ihre Bestellungen sehen. Die Veranstalter können Ihnen auf der Seite der Veranstaltung in ihrem Konto Zugriff geben.',
 ];

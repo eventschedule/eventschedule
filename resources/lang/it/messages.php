@@ -9914,4 +9914,9 @@ return [
     'graphic_header_fill' => 'Riempimento attorno al logo',
     'graphic_header_same_all' => 'Applica a tutti i loghi',
     'graphic_header_exact' => 'Posizione esatta',
+    'event_access_notice' => 'Ora qualcuno gestisce il programma ":name". Nessuno lo gestiva quando l\'hai aggiunto a questo evento, quindi l\'evento è sulla sua pagina, ma chi lo gestisce non può modificarlo, vederne gli ordini e gli acquirenti né registrare gli ingressi. Dai l\'accesso solo se sai chi sono.',
+    'event_access_give' => 'Dai accesso',
+    'event_access_given' => 'Chi gestisce il programma ":name" ora può modificare questo evento, vederne gli ordini e registrare gli ingressi.',
+    'event_access_nothing_to_give' => 'Non c\'era alcun accesso da dare: non è stato modificato nulla.',
+    'event_access_listed_only' => '{1} Un evento in arrivo è stato aggiunto a questo programma prima che qualcuno lo gestisse. Resta sulla tua pagina, ma solo il suo organizzatore può modificarlo o vederne gli ordini. Può darti l\'accesso dalla pagina dell\'evento nel suo account.|[2,*] :count eventi in arrivo sono stati aggiunti a questo programma prima che qualcuno lo gestisse. Restano sulla tua pagina, ma solo i loro organizzatori possono modificarli o vederne gli ordini. Possono darti l\'accesso dalla pagina dell\'evento nel loro account.',
 ];

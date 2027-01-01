@@ -54,6 +54,13 @@
 </div>
 @endif
 
+{{-- Events that were put here before anybody ran this schedule: listed, and their organizers' alone
+     (App\Services\Events\LinkRights). Said to the people who would look for Edit and the orders. --}}
+@php $listedOnly = auth()->user()?->isEditor($role->subdomain) ? \App\Services\Events\LinkRights::listedOnly($role) : 0; @endphp
+@if ($listedOnly)
+<x-page-notice tone="warn" class="mb-4" id="listed-only-notice">{{ trans_choice('messages.event_access_listed_only', $listedOnly, ['count' => $listedOnly]) }}</x-page-notice>
+@endif
+
 {{-- Flashed by EventController::store() for someone's first event: where it lives and what to
      do next, instead of a three-second toast. A draft has no public page until it is published,
      so it gets no link. The name is the user's own text, hence x-user-text. --}}

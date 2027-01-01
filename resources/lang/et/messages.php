@@ -9916,4 +9916,9 @@ return [
     'graphic_header_fill' => 'Täide logo ümber',
     'graphic_header_same_all' => 'Rakenda kõigile logodele',
     'graphic_header_exact' => 'Täpne asukoht',
+    'event_access_notice' => 'Ajakava ":name" haldab nüüd keegi. Kui sa selle sellele sündmusele lisasid, ei hallanud seda keegi. Seetõttu on sündmus selle lehel, kuid haldajad ei saa sündmust muuta, näha selle tellimusi ja ostjaid ega külalisi sisse registreerida. Anna neile juurdepääs ainult siis, kui tead, kes nad on.',
+    'event_access_give' => 'Anna juurdepääs',
+    'event_access_given' => 'Ajakava ":name" haldajad saavad nüüd seda sündmust muuta, näha selle tellimusi ja külalisi sisse registreerida.',
+    'event_access_nothing_to_give' => 'Juurdepääsu polnud kellelegi anda: midagi ei muudetud.',
+    'event_access_listed_only' => '{1} Üks tulevane sündmus lisati sellesse ajakavasse enne, kui keegi seda haldas. See jääb sinu lehele, kuid ainult selle korraldaja saab seda muuta või tellimusi näha. Korraldaja saab anda sulle juurdepääsu oma kontol sündmuse lehel.|[2,*] :count tulevast sündmust lisati sellesse ajakavasse enne, kui keegi seda haldas. Need jäävad sinu lehele, kuid ainult nende korraldajad saavad neid muuta või tellimusi näha. Korraldajad saavad anda sulle juurdepääsu oma kontol sündmuse lehel.',
 ];

@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventChangeNotifier;
+use App\Services\Events\EventRights;
+use App\Services\Events\LinkRights;
 use App\Services\Events\PerformerAdding;
 use App\Services\Events\ToolHandoff;
 use App\Services\Imports\ImportOptions;
@@ -24,6 +26,7 @@ use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use App\View\RefusedPost;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -343,6 +346,14 @@ final class EventFormPage
         return [$selectedMembers, $defaultPromoCodes];
     }
 
+    /** Asked of the event first: hardly any has one, and then who is asking is no query. */
+    private function withheldSchedules(User $user, Event $event): Collection
+    {
+        $withheld = LinkRights::withheldSchedules($event);
+
+        return $withheld->isNotEmpty() && (new EventRights($user))->runsEvent($event) ? $withheld : collect();
+    }
+
     /**
      * An event's form (EventController::edit()), on the schedule it is opened from ($role) and the
      * one that made it ($effectiveRole, whose sub-schedules and categories it offers).
@@ -401,6 +412,8 @@ final class EventFormPage
             'title' => $title,
             'selectedVenue' => $venue,
             'selectedMembers' => $selectedMembers,
+            // Schedules it was put on before anybody ran them, for the event's own people alone.
+            'withheldSchedules' => $this->withheldSchedules($user, $event),
             // The event's own schedule has adding performers off: the tab only takes them off.
             'addingPerformersOff' => PerformerAdding::isOffForEvent($event, $effectiveRole),
             'event_categories' => get_translated_categories($effectiveRole),

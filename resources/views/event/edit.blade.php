@@ -1948,6 +1948,8 @@
   @include('event.partials.handoff-guide', ['guide' => $handoffGuide, 'stacked' => $stackedForm])
   @endif
 
+  @include('event.partials.access-notice', ['withheldSchedules' => $withheldSchedules ?? []])
+
   <form method="POST"
         @submit="validateForm"
         action="{{ $event->exists ? route('event.update', ['subdomain' => $subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)]) : route('event.store', ['subdomain' => $subdomain]) }}"

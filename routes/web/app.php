@@ -460,6 +460,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/clear-videos/{event_hash}/{role_hash}', [EventFanContentController::class, 'clearVideos'])->name('event.clear_videos');
     Route::post('/{subdomain}/requests/accept-event/{hash}', [EventListingController::class, 'accept'])->name('event.accept');
     Route::post('/{subdomain}/requests/decline-event/{hash}', [EventListingController::class, 'decline'])->name('event.decline');
+    Route::post('/{subdomain}/give-access/{hash}/{schedule_hash}', [EventListingController::class, 'giveAccess'])->name('event.give_access');
     Route::post('/{subdomain}/requests/accept-all', [EventListingController::class, 'acceptAll'])->name('event.accept_all');
     // Appointments: owner-side type management (guest booking routes are in the public blocks).
     Route::post('/{subdomain}/appointments', [AppointmentTypeController::class, 'store'])->name('appointments.store');

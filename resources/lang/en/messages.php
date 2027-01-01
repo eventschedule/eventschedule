@@ -9988,4 +9988,9 @@ return [
     'graphic_header_fill' => 'Fill around the logo',
     'graphic_header_same_all' => 'Do the same to all the logos',
     'graphic_header_exact' => 'Exact position',
+    'event_access_notice' => 'The ":name" schedule is run by somebody now. Nobody ran it when you added it to this event, so the event is on its page, but its people cannot edit the event, see its orders and buyers, or check guests in. Give them access only if you know who they are.',
+    'event_access_give' => 'Give access',
+    'event_access_given' => 'The people who run the ":name" schedule can now edit this event, see its orders and check guests in.',
+    'event_access_nothing_to_give' => 'There was no access to give: nothing was changed.',
+    'event_access_listed_only' => '{1} One coming event was put on this schedule before anybody ran it. It stays on your page, but only its organizer can edit it or see its orders. They can give you access from the event\'s page in their account.|[2,*] :count coming events were put on this schedule before anybody ran it. They stay on your page, but only their organizers can edit them or see their orders. They can give you access from the event\'s page in their account.',
 ];
