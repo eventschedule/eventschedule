@@ -200,7 +200,7 @@
       @foreach ($allPhotos as $photo)
       <a href="{{ $photo->photo_url }}" data-lightbox-set="fan" data-lightbox-index="{{ $loop->index }}" class="gk-p-photo">
         <img src="{{ $photo->photo_url }}" alt="{{ $event->translatedName() }}" loading="lazy">
-        <span class="gk-p-photo-who" dir="auto">{{ $photo->user?->first_name ?? $photo->user?->name ?? __('messages.user') }}</span>
+        <span class="gk-p-photo-who" dir="auto">{{ $photo->submitterName() }}</span>
       </a>
       @endforeach
     </div>

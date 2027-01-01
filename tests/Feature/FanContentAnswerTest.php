@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\EventPhoto;
 use App\Models\Role;
 use App\Services\Events\EventUrls;
 use App\Services\Events\FanContentLanding;
@@ -137,6 +138,18 @@ class FanContentAnswerTest extends TestCase
         [$role, , $page] = $this->answerOn($this->send('photo', ['photo' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'), 'return_to' => 'gallery'] + self::GUEST, $gallery));
         $this->assertSame('alert', $role);
         $this->assertStringContainsString('Vue.reactive({ showUpload: true })', $page);
+    }
+
+    /** The event page names whoever sent a photo; the gallery called everybody without an account "User". */
+    public function test_the_gallery_names_a_visitor_who_sent_a_photo(): void
+    {
+        EventPhoto::create(['event_id' => $this->event->id, 'photo_url' => 'stage.jpg', 'is_approved' => true] + self::GUEST);
+
+        $page = $this->get((new EventUrls($this->event))->getPhotoGalleryUrl($this->role->subdomain, false))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('~class="gk-p-photo-who"[^>]*>([^<]*)<~', $page, $who));
+        $this->assertSame('Dana Guest', $who[1]);
+        $this->assertStringNotContainsString(self::GUEST['guest_email'], $page);
     }
 
     /** The buttons that open the forms need script; without it the forms are simply there. */
