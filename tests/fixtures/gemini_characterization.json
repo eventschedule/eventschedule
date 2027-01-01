@@ -862,28 +862,28 @@
         }
     },
     "preparedImageRequest": [
-        "https://generativelanguage.googleapis.com/v1beta/models/imagen-test:predict",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-image-test:generateContent",
         [
             [
                 "info",
                 "AI request",
                 {
                     "provider": "gemini",
-                    "model": "imagen-test",
+                    "model": "gemini-image-test",
                     "type": "image"
                 }
             ]
         ]
     ],
     "preparedImageRequestDefaultModel": [
-        "https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent",
         [
             [
                 "info",
                 "AI request",
                 {
                     "provider": "gemini",
-                    "model": "imagen-4.0-generate-001",
+                    "model": "gemini-nano-banana-3",
                     "type": "image"
                 }
             ]
@@ -897,18 +897,13 @@
             null,
             null,
             null,
-            null,
-            null
+            "Exception: Invalid JSON response from Gemini image generation API",
+            "Exception: Gemini image generation API request failed with status code: 500"
         ],
         [
             [
                 "error",
-                "No image data in Imagen response: {\"predictions\":[[]]}",
-                []
-            ],
-            [
-                "error",
-                "Failed to parse Gemini image generation API response: not json",
+                "No image data in Gemini response: {\"candidates\":[[]]}",
                 []
             ],
             [
@@ -949,6 +944,11 @@
             [
                 "error",
                 "Gemini image generation API model overloaded: x",
+                []
+            ],
+            [
+                "error",
+                "Failed to parse Gemini image generation API response: not json",
                 []
             ],
             [

@@ -384,7 +384,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
     public function test_an_image_request_is_built_as_it_is_today(): void
     {
-        config(['services.google.gemini_key' => 'test-key', 'services.google.gemini_image_model' => 'imagen-test']);
+        config(['services.google.gemini_key' => 'test-key', 'services.google.gemini_image_model' => 'gemini-image-test']);
 
         [$ch, $prompt] = ImageGenerator::prepareImageGenerationRequest('A poster', '16:9');
         $this->assertSame('A poster', $prompt);
@@ -399,19 +399,24 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
         $png = base64_encode('PNGBYTES');
         $out = [
-            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [['bytesBase64Encoded' => $png]]]), 200, 'p'),
-            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [[]]]), 200, 'p'),
-            ImageGenerator::processImageGenerationResponse('not json', 200, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['candidates' => [['content' => ['parts' => [['inlineData' => ['data' => $png]]]]]]]), 200, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['candidates' => [[]]]), 200, 'p'),
             ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'Quota exceeded for x']]), 429, 'p'),
             ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'The model is overloaded']]), 500, 'p'),
             ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'x', 'status' => 'UNAVAILABLE']]), 500, 'p'),
             ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'x']]), 503, 'p'),
-            ImageGenerator::processImageGenerationResponse('oops', 500, 'p'),
         ];
+        foreach ([['not json', 200], ['oops', 500]] as [$response, $status]) {
+            try {
+                $out[] = ImageGenerator::processImageGenerationResponse($response, $status, 'p');
+            } catch (\Exception $e) {
+                $out[] = get_class($e).': '.$e->getMessage();
+            }
+        }
         $this->pin('processedImageResponses', [$out, $this->takeLogs()]);
 
         try {
-            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [['raiFilteredReason' => 'unsafe']]]), 200, 'p');
+            ImageGenerator::processImageGenerationResponse(json_encode(['candidates' => [['finishReason' => 'SAFETY', 'finishMessage' => 'unsafe']]]), 200, 'p');
             $this->fail('a filtered image throws');
         } catch (ContentModerationException $e) {
             $this->assertSame('unsafe', $e->getMessage());

@@ -18,121 +18,53 @@ use Sentry\State\Scope;
  */
 final class ImageGenerator
 {
+    /**
+     * The model that draws when GEMINI_IMAGE_MODEL names none (config/services.php reads this too).
+     * Google shut every Imagen model down on 2026-08-17 and names this one as the replacement; a
+     * picture at the size asked for here costs about 5 US cents (2026-12), and no Gemini image model has a
+     * free tier.
+     */
+    public const DEFAULT_MODEL = 'gemini-nano-banana-3';
+
+    /**
+     * Why an answer without a picture means the picture was refused, as opposed to the model having
+     * failed to draw one: a candidate's finishReason.
+     */
+    private const REFUSALS = [
+        'SAFETY', 'IMAGE_SAFETY', 'PROHIBITED_CONTENT', 'IMAGE_PROHIBITED_CONTENT',
+        'RECITATION', 'IMAGE_RECITATION', 'BLOCKLIST', 'SPII',
+    ];
+
+    /** Set by fakeTransport(). Never consulted outside a test run. */
+    private static ?\Closure $fakeTransport = null;
+
+    /**
+     * Stand in for the exchange with Gemini in tests: the closure receives the address and the
+     * request body of each picture and returns [the response body, the HTTP status]. Pass null to
+     * remove it. Http::fake() cannot see these requests, which go over raw curl.
+     */
+    public static function fakeTransport(?\Closure $transport): void
+    {
+        self::$fakeTransport = $transport;
+    }
+
+    /**
+     * The model pictures are asked of. An install that chose an Imagen model (or whose cached
+     * config still holds the old default) is moved to today's default: none of them answers.
+     */
+    public static function model(): string
+    {
+        $model = trim((string) config('services.google.gemini_image_model'));
+
+        return $model === '' || str_starts_with($model, 'imagen') ? self::DEFAULT_MODEL : $model;
+    }
+
     public static function sendImageGenerationRequest($prompt, $aspectRatio = '3:4')
     {
-        $model = config('services.google.gemini_image_model', 'imagen-4.0-generate-001');
+        $answers = self::exchange([self::prepareImageGenerationRequest($prompt, $aspectRatio)]);
+        [$response, $httpCode] = $answers[0];
 
-        if (config('app.is_testing')) {
-            \Log::info('AI request', ['provider' => 'gemini', 'model' => $model, 'type' => 'image']);
-        }
-
-        $apiKey = config('services.google.gemini_key');
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:predict";
-
-        $data = [
-            'instances' => [
-                ['prompt' => $prompt],
-            ],
-            'parameters' => [
-                'sampleCount' => 1,
-                'aspectRatio' => $aspectRatio,
-                'personGeneration' => 'allow_adult',
-                'includeRaiReason' => true,
-                'sampleImageSize' => '2K',
-                'outputOptions' => [
-                    'mimeType' => 'image/jpeg',
-                    'compressionQuality' => 90,
-                ],
-            ],
-        ];
-
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: '.$apiKey],
-            CURLOPT_POSTFIELDS => json_encode($data),
-            CURLOPT_TIMEOUT => 60,
-        ]);
-
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-        if ($httpCode !== 200) {
-            \Log::error('Gemini image generation API error response: '.$response);
-
-            $errorData = json_decode($response, true);
-            if (json_last_error() === JSON_ERROR_NONE && isset($errorData['error']['message'])) {
-                $errorMessage = $errorData['error']['message'];
-                $errorStatus = $errorData['error']['status'] ?? null;
-
-                if (str_contains($errorMessage, 'quota') || str_contains($errorMessage, 'Quota exceeded')) {
-                    $exception = new \Exception('Gemini image generation API quota exceeded: '.$errorMessage);
-
-                    \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt): void {
-                        $scope->setLevel(Severity::error());
-                        $scope->setTag('service', 'gemini');
-                        $scope->setTag('error_type', 'quota_exceeded');
-                        $scope->setContext('gemini_api', [
-                            'http_code' => $httpCode,
-                            'response' => $response,
-                            'prompt_length' => strlen($prompt),
-                        ]);
-                        \Sentry\captureException($exception);
-                    });
-
-                    return null;
-                }
-
-                if ($httpCode === 503 ||
-                    $errorStatus === 'UNAVAILABLE' ||
-                    str_contains(strtolower($errorMessage), 'overloaded') ||
-                    str_contains(strtolower($errorMessage), 'overload')) {
-                    $exception = new \Exception('Gemini image generation API model overloaded: '.$errorMessage);
-
-                    \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt, $errorStatus): void {
-                        $scope->setLevel(Severity::warning());
-                        $scope->setTag('service', 'gemini');
-                        $scope->setTag('error_type', 'model_overloaded');
-                        $scope->setContext('gemini_api', [
-                            'http_code' => $httpCode,
-                            'status' => $errorStatus,
-                            'response' => $response,
-                            'prompt_length' => strlen($prompt),
-                        ]);
-                        \Sentry\captureException($exception);
-                    });
-
-                    return null;
-                }
-
-                throw new \Exception($errorMessage);
-            }
-
-            throw new \Exception('Gemini image generation API request failed with status code: '.$httpCode);
-        }
-
-        $data = json_decode($response, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            \Log::error('Failed to parse Gemini image generation API response: '.$response);
-            throw new \Exception('Invalid JSON response from Gemini image generation API');
-        }
-
-        $prediction = $data['predictions'][0] ?? null;
-        if ($prediction && isset($prediction['raiFilteredReason'])) {
-            \Log::warning('Imagen image filtered by safety: '.$prediction['raiFilteredReason']);
-
-            throw new ContentModerationException($prediction['raiFilteredReason']);
-        }
-
-        $imageData = $prediction['bytesBase64Encoded'] ?? null;
-        if ($imageData) {
-            return base64_decode($imageData);
-        }
-
-        \Log::error('No image data in Imagen response: '.json_encode($data));
-
-        return null;
+        return self::processImageGenerationResponse($response, $httpCode, $prompt);
     }
 
     public static function generateEventFlyer(Event $event, ?string $styleInstructions = null, ?Role $role = null, ?string $customPrompt = null): ?string
@@ -384,107 +316,72 @@ final class ImageGenerator
         return $prompt;
     }
 
+    /**
+     * One picture's request, ready to be sent: [the curl handle, the prompt, the request body].
+     */
     public static function prepareImageGenerationRequest(string $prompt, string $aspectRatio = '3:4'): array
     {
-        $model = config('services.google.gemini_image_model', 'imagen-4.0-generate-001');
+        $model = self::model();
 
         if (config('app.is_testing')) {
             \Log::info('AI request', ['provider' => 'gemini', 'model' => $model, 'type' => 'image']);
         }
 
-        $apiKey = config('services.google.gemini_key');
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:predict";
+        $data = self::requestBody($model, $prompt, $aspectRatio);
 
-        $data = [
-            'instances' => [
-                ['prompt' => $prompt],
-            ],
-            'parameters' => [
-                'sampleCount' => 1,
-                'aspectRatio' => $aspectRatio,
-                'personGeneration' => 'allow_adult',
-                'includeRaiReason' => true,
-                'sampleImageSize' => '2K',
-                'outputOptions' => [
-                    'mimeType' => 'image/jpeg',
-                    'compressionQuality' => 90,
-                ],
-            ],
-        ];
-
-        $ch = curl_init($url);
+        $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent");
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: '.$apiKey],
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: '.config('services.google.gemini_key')],
             CURLOPT_POSTFIELDS => json_encode($data),
-            CURLOPT_TIMEOUT => 60,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 120,
         ]);
 
-        return [$ch, $prompt];
+        return [$ch, $prompt, $data];
     }
 
-    public static function processImageGenerationResponse(string $response, int $httpCode, string $prompt): ?string
+    /**
+     * What is posted for one picture. 2K, except to the models that draw at 1K only and take no size.
+     */
+    private static function requestBody(string $model, string $prompt, string $aspectRatio): array
     {
-        if ($httpCode !== 200) {
-            \Log::error('Gemini image generation API error response: '.$response);
+        $image = ['aspectRatio' => $aspectRatio];
 
-            $errorData = json_decode($response, true);
-            if (json_last_error() === JSON_ERROR_NONE && isset($errorData['error']['message'])) {
-                $errorMessage = $errorData['error']['message'];
-                $errorStatus = $errorData['error']['status'] ?? null;
-
-                if (str_contains($errorMessage, 'quota') || str_contains($errorMessage, 'Quota exceeded')) {
-                    \Log::error('Gemini image generation API quota exceeded: '.$errorMessage);
-
-                    return null;
-                }
-
-                if ($httpCode === 503 ||
-                    $errorStatus === 'UNAVAILABLE' ||
-                    str_contains(strtolower($errorMessage), 'overloaded') ||
-                    str_contains(strtolower($errorMessage), 'overload')) {
-                    \Log::error('Gemini image generation API model overloaded: '.$errorMessage);
-
-                    return null;
-                }
-            }
-
-            return null;
+        if (! preg_match('/^gemini-2\.|-lite-image/', $model)) {
+            $image['imageSize'] = '2K';
         }
 
-        $data = json_decode($response, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            \Log::error('Failed to parse Gemini image generation API response: '.$response);
-
-            return null;
-        }
-
-        $prediction = $data['predictions'][0] ?? null;
-        if ($prediction && isset($prediction['raiFilteredReason'])) {
-            \Log::warning('Imagen image filtered by safety: '.$prediction['raiFilteredReason']);
-
-            throw new ContentModerationException($prediction['raiFilteredReason']);
-        }
-
-        $imageData = $prediction['bytesBase64Encoded'] ?? null;
-        if ($imageData) {
-            return base64_decode($imageData);
-        }
-
-        \Log::error('No image data in Imagen response: '.json_encode($data));
-
-        return null;
+        return [
+            'contents' => [
+                ['role' => 'user', 'parts' => [['text' => $prompt]]],
+            ],
+            'generationConfig' => [
+                'responseModalities' => ['IMAGE'],
+                'imageConfig' => $image,
+            ],
+        ];
     }
 
-    public static function executeParallelImageRequests(array $requests): array
+    /**
+     * Send prepared requests side by side: each one's [response body, HTTP status], under its own
+     * key. The body is empty and the status 0 where nothing came back.
+     *
+     * @return array<array-key, array{0: string, 1: int}>
+     */
+    private static function exchange(array $requests): array
     {
+        if (self::$fakeTransport !== null && app()->runningUnitTests()) {
+            return array_map(fn (array $request) => (self::$fakeTransport)(
+                curl_getinfo($request[0], CURLINFO_EFFECTIVE_URL), $request[2]
+            ), $requests);
+        }
+
         $mh = curl_multi_init();
-        $handles = [];
 
-        foreach ($requests as $key => [$ch, $prompt]) {
+        foreach ($requests as [$ch]) {
             curl_multi_add_handle($mh, $ch);
-            $handles[$key] = ['ch' => $ch, 'prompt' => $prompt];
         }
 
         $running = null;
@@ -495,21 +392,111 @@ final class ImageGenerator
             }
         } while ($running > 0);
 
-        $results = [];
-        foreach ($handles as $key => ['ch' => $ch, 'prompt' => $prompt]) {
-            $response = curl_multi_getcontent($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $answers = [];
+        foreach ($requests as $key => [$ch]) {
+            $answers[$key] = [(string) curl_multi_getcontent($ch), curl_getinfo($ch, CURLINFO_HTTP_CODE)];
             curl_multi_remove_handle($mh, $ch);
+        }
 
+        curl_multi_close($mh);
+
+        return $answers;
+    }
+
+    /**
+     * The picture in an answer, or null where there is none to have (a spent quota, an overloaded
+     * model, an answer in words only). Throws ContentModerationException for a picture that was
+     * refused, and Gemini's own message for any other error.
+     */
+    public static function processImageGenerationResponse(string $response, int $httpCode, string $prompt): ?string
+    {
+        if ($httpCode !== 200) {
+            return self::failure($response, $httpCode, $prompt);
+        }
+
+        $data = json_decode($response, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            \Log::error('Failed to parse Gemini image generation API response: '.$response);
+            throw new \Exception('Invalid JSON response from Gemini image generation API');
+        }
+
+        $candidate = $data['candidates'][0] ?? [];
+
+        foreach ($candidate['content']['parts'] ?? [] as $part) {
+            // A thought may carry a draft of the picture, which is not the picture.
+            if (empty($part['thought']) && ! empty($part['inlineData']['data'])) {
+                return base64_decode($part['inlineData']['data']);
+            }
+        }
+
+        $finishReason = $candidate['finishReason'] ?? null;
+        $refusal = $data['promptFeedback']['blockReason'] ?? (in_array($finishReason, self::REFUSALS, true) ? $finishReason : null);
+
+        if ($refusal) {
+            $refusal = $data['promptFeedback']['blockReasonMessage'] ?? $candidate['finishMessage'] ?? $refusal;
+            \Log::warning('Gemini image filtered by safety: '.$refusal);
+
+            throw new ContentModerationException($refusal);
+        }
+
+        \Log::error('No image data in Gemini response: '.json_encode($data));
+
+        return null;
+    }
+
+    /**
+     * An answer that is not a 200: null for a spent quota or an overloaded model (reported to
+     * Sentry, never shown), and an exception with Gemini's own message, or the status, otherwise.
+     */
+    private static function failure(string $response, int $httpCode, string $prompt): null
+    {
+        \Log::error('Gemini image generation API error response: '.$response);
+
+        $error = json_decode($response, true)['error'] ?? [];
+        $message = $error['message'] ?? null;
+
+        if ($message === null) {
+            throw new \Exception('Gemini image generation API request failed with status code: '.$httpCode);
+        }
+
+        if (stripos($message, 'quota') !== false) {
+            $exception = new \Exception('Gemini image generation API quota exceeded: '.$message);
+            [$level, $type] = [Severity::error(), 'quota_exceeded'];
+        } elseif ($httpCode === 503 || ($error['status'] ?? null) === 'UNAVAILABLE' || stripos($message, 'overload') !== false) {
+            $exception = new \Exception('Gemini image generation API model overloaded: '.$message);
+            [$level, $type] = [Severity::warning(), 'model_overloaded'];
+        } else {
+            throw new \Exception($message);
+        }
+
+        \Log::error($exception->getMessage());
+        \Sentry\withScope(function (Scope $scope) use ($exception, $level, $type, $httpCode, $response, $prompt): void {
+            $scope->setLevel($level);
+            $scope->setTag('service', 'gemini');
+            $scope->setTag('error_type', $type);
+            $scope->setContext('gemini_api', [
+                'http_code' => $httpCode,
+                'response' => $response,
+                'prompt_length' => strlen($prompt),
+            ]);
+            \Sentry\captureException($exception);
+        });
+
+        return null;
+    }
+
+    public static function executeParallelImageRequests(array $requests): array
+    {
+        $results = [];
+
+        foreach (self::exchange($requests) as $key => [$response, $httpCode]) {
             try {
-                $results[$key] = self::processImageGenerationResponse($response, $httpCode, $prompt);
+                $results[$key] = self::processImageGenerationResponse($response, $httpCode, $requests[$key][1]);
             } catch (\Exception $e) {
                 \Log::error('Gemini parallel image generation failed for '.$key.': '.$e->getMessage());
                 $results[$key] = null;
             }
         }
-
-        curl_multi_close($mh);
 
         return $results;
     }

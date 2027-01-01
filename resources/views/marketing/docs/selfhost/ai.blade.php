@@ -179,7 +179,7 @@
 
         <div class="doc-callout doc-callout-tip">
             <div class="doc-callout-title">Free Tier</div>
-            <p>Google Gemini offers a free tier whose rate limits are enough for most selfhosted instances. Check <a href="https://ai.google.dev/pricing" target="_blank" rel="noopener noreferrer" class="doc-link">Google's pricing page</a> for current limits and pricing.</p>
+            <p>Google Gemini offers a free tier for text requests whose rate limits are enough for most selfhosted instances. Drawing images is not part of it: Google asks for billing to be set up on the key's project and charges a few cents for each image. Check <a href="https://ai.google.dev/pricing" target="_blank" rel="noopener noreferrer" class="doc-link">Google's pricing page</a> for current limits and pricing.</p>
         </div>
     </section>
 
@@ -202,7 +202,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Pricing</div>
-            <p>OpenAI image generation is a paid API with no free tier, and each image costs a small amount based on size and quality. Check <a href="https://openai.com/api/pricing/" target="_blank" rel="noopener noreferrer" class="doc-link">OpenAI's pricing page</a> for current rates. If you would rather not pay OpenAI per image, leave this key out: with only a Gemini key set, images are drawn by Gemini with no other setting. With both keys set, <code class="doc-inline-code">AI_IMAGE_PROVIDER=gemini</code> does the same.</p>
+            <p>OpenAI image generation is a paid API with no free tier, and each image costs a small amount based on size and quality. Check <a href="https://openai.com/api/pricing/" target="_blank" rel="noopener noreferrer" class="doc-link">OpenAI's pricing page</a> for current rates. If you would rather have Gemini draw them, leave this key out: with only a Gemini key set, images are drawn by Gemini with no other setting, and Google charges for each one instead. With both keys set, <code class="doc-inline-code">AI_IMAGE_PROVIDER=gemini</code> does the same.</p>
         </div>
     </section>
 
@@ -284,7 +284,7 @@
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">GEMINI_IMAGE_MODEL</code></td>
-                        <td>Gemini model used when Gemini draws the images.</td>
+                        <td>Gemini model used when Gemini draws the images. Google shut its Imagen models down in August 2026, so a value that names one is ignored and the default is used.</td>
                         <td><code class="doc-inline-code">{{ config('services.google.gemini_image_model') }}</code></td>
                     </tr>
                     <tr>
@@ -372,7 +372,8 @@
                     <li>Check that your server can make outbound HTTPS connections to <code class="doc-inline-code">api.openai.com</code>, or to <code class="doc-inline-code">generativelanguage.googleapis.com</code> if Gemini is drawing the images</li>
                     <li>Verify your OpenAI API key is valid at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" class="doc-link">OpenAI Platform</a></li>
                     <li>Ensure your OpenAI account has available credits</li>
-                    <li>Some prompts may be rejected by OpenAI's content policy, so try adjusting your style instructions</li>
+                    <li>If Gemini is drawing the images, set up billing on the key's project in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="doc-link">Google AI Studio</a>: a key on the free tier answers text requests and is refused for images with a quota error in <code class="doc-inline-code">storage/logs/laravel.log</code></li>
+                    <li>Some prompts may be rejected by the provider's content policy, so try adjusting your style instructions</li>
                 </ul>
             </div>
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Ai\GeminiClient;
+use App\Services\Ai\ImageGenerator;
 
 return [
 
@@ -84,7 +85,7 @@ return [
         // The blog's writer (App\Services\Blog\BlogWriter) alone: it follows a long brief, and a newer
         // model kept every rule where the content model needed a second attempt. Empty: the content model.
         'gemini_blog_model' => env('GEMINI_BLOG_MODEL') ?: null,
-        'gemini_image_model' => env('GEMINI_IMAGE_MODEL') ?: 'imagen-4.0-ultra-generate-001',
+        'gemini_image_model' => env('GEMINI_IMAGE_MODEL') ?: ImageGenerator::DEFAULT_MODEL,
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
