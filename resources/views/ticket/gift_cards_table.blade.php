@@ -59,7 +59,8 @@
                                 </button>
                                 <div class="page-person-text">
                                     <span class="c-strong c-mono" dir="ltr">{{ $card['code'] }}</span>
-                                    <span class="c-sub"><bdi>{{ $card['recipient_name'] }}</bdi> &middot; <span dir="ltr">{{ $card['recipient_email'] }}</span></span>
+                                    <span class="c-sub"><bdi>{{ $card['recipient_name'] }}</bdi></span>
+                                    <span class="c-sub"><bdi dir="ltr">{{ $card['recipient_email'] }}</bdi></span>
                                 </div>
                             </div>
                         </td>
