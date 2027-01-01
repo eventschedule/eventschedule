@@ -60,8 +60,14 @@ const RsvpFormConfig = window.RsvpFormConfig;
             },
             created() {
                 Object.entries(this.eventCustomFields).forEach(([key, field]) => {
+                    // Every question has an answer from the start: with none a dropdown stood empty,
+                    // where its first choice says "Please select". After a refused sign-up the
+                    // server hands back what was sent, the ticks of one question as "a, b".
+                    const sent = String(this.eventCustomValues[key] ?? '');
                     if (field.type === 'multiselect') {
-                        this.eventMultiselectValues[key] = [];
+                        this.eventMultiselectValues[key] = sent.split(',').map(tick => tick.trim()).filter(Boolean);
+                    } else {
+                        this.eventCustomValues[key] = sent;
                     }
                 });
                 if (this.hasError) {
@@ -226,10 +232,10 @@ const RsvpFormConfig = window.RsvpFormConfig;
                         if (state.createAccount !== undefined) this.createAccount = state.createAccount;
 
                         if (state.eventCustomValues) {
-                            this.eventCustomValues = state.eventCustomValues;
+                            Object.assign(this.eventCustomValues, state.eventCustomValues);
                         }
                         if (state.eventMultiselectValues) {
-                            this.eventMultiselectValues = state.eventMultiselectValues;
+                            Object.assign(this.eventMultiselectValues, state.eventMultiselectValues);
                         }
 
                         if (state.rsvpQuantity) {

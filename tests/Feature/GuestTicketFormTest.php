@@ -334,4 +334,37 @@ class GuestTicketFormTest extends TestCase
             $this->assertStringContainsString($key.':', $save, $key.' is kept for the way back');
         }
     }
+
+    /** The sign-up form, the same two ways: its dropdowns stood empty, and a refusal lost the answers. */
+    public function test_a_refused_sign_up_keeps_its_answers(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, [
+            'rsvp_enabled' => true,
+            'creator_role_id' => $role->id,
+            'custom_fields' => [
+                'f1' => ['name' => 'Heard of us', 'type' => 'dropdown', 'options' => 'A friend, A poster', 'required' => false],
+                'f2' => ['name' => 'Bands', 'type' => 'multiselect', 'options' => 'Tide, Ada, Low', 'required' => false],
+            ],
+        ]);
+        $url = $event->fresh()->getGuestUrl($role->subdomain).'?rsvp=true';
+
+        $this->assertStringContainsString('"eventCustomValues":{}', $this->get($url)->assertOk()->getContent());
+
+        $html = $this->from($url)->followingRedirects()->post(route('event.rsvp', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'name' => 'Maya',
+            'email' => 'not an address',
+            'event_custom_values' => ['f1' => 'A friend', 'f2' => 'Tide, Ada'],
+        ])->assertOk()->getContent();
+        $this->assertStringContainsString('"eventCustomValues":{"f1":"A friend","f2":"Tide, Ada"}', $html);
+
+        // The form takes them from there, and a form that was saved for the way back adds to them.
+        $module = file_get_contents(resource_path('js/pages/event-rsvp.js'));
+        $this->assertStringContainsString("const sent = String(this.eventCustomValues[key] ?? '');", $module);
+        $this->assertStringContainsString("sent.split(',')", $module);
+        $this->assertStringContainsString('Object.assign(this.eventCustomValues, state.eventCustomValues);', $module);
+        $this->assertStringContainsString('Object.assign(this.eventMultiselectValues, state.eventMultiselectValues);', $module);
+    }
 }

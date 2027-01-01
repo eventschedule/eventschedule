@@ -22,7 +22,8 @@
         'hasError' => session('error') || $errors->any(),
         'createAccount' => (bool) old('create_account', false),
         'eventCustomFields' => $event->custom_fields ?? [],
-        'eventCustomValues' => old('event_custom_values', []),
+        // An object, never []: a list drops its named keys when the form is saved and put back.
+        'eventCustomValues' => (object) (old('event_custom_values') ?? []),
         'name' => old('name', auth()->check() ? auth()->user()->name : ''),
         'email' => old('email', auth()->check() ? auth()->user()->email : ''),
         'phone' => old('phone', ''),
