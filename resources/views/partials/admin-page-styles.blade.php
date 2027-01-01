@@ -1467,6 +1467,11 @@
     .page-pager {
       margin-top: 1rem;
     }
+    /* Laravel's own pager writes "Showing 1 to 10 of 44 results" in gray-600 in the dark, which on
+       these pages' ground is 1.65:1. */
+    .dark nav[role="navigation"] p.text-gray-700 {
+      color: rgb(var(--ap-ink-2));
+    }
     /* A notice runs the width it is given; its words keep a line a person can read, and its
        action stays at the far end. */
     .page-notice-text {

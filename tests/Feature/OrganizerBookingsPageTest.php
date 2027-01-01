@@ -72,6 +72,8 @@ class OrganizerBookingsPageTest extends TestCase
         // One type a row, and the links that matter may take a second line rather than leave the card.
         $this->assertStringContainsString('<th scope="col" role="columnheader">Type</th>', $upcoming);
         $this->assertStringContainsString('class="page-table is-snug"', $upcoming);
+        // A field with no class of its own stays white in the dark.
+        $this->assertMatchesRegularExpression('/<input[^>]*dark:bg-gray-900[^>]*id="booking-search"/', $upcoming);
 
         $pending = $this->bookings('pending');
         $this->assertStringContainsString('<span class="event-status is-warn">Pending</span>', $pending);

@@ -80,7 +80,7 @@
     @if ($showHosts)
         <div class="page-filter">
             <label for="booking-host">{{ __('messages.appointments_host') }}</label>
-            <select id="booking-host" name="host" data-auto-submit>
+            <select id="booking-host" name="host" data-auto-submit class="rounded-xl border-[rgb(var(--ap-border-strong))] dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
                 <option value="">{{ __('messages.appointments_all_hosts') }}</option>
                 @foreach ($hostNames as $hostId => $hostName)
                     <option value="{{ UrlUtils::encodeId($hostId) }}" @selected((int) ($appointmentHosts['filter'] ?? 0) === (int) $hostId)>{{ $hostName ?: __('messages.appointments_host_former') }}</option>
@@ -92,7 +92,7 @@
     @endif
     <div class="page-filter is-grow">
         <label for="booking-search">{{ __('messages.search') }}</label>
-        <input type="search" id="booking-search" name="search" value="{{ request('search') }}" placeholder="{{ __('messages.name') }} / {{ __('messages.email') }}">
+        <x-text-input type="search" id="booking-search" name="search" :value="request('search')" placeholder="{{ __('messages.name') }} / {{ __('messages.email') }}" />
     </div>
     <div class="is-end">
         <x-brand-button type="submit">{{ __('messages.search') }}</x-brand-button>
