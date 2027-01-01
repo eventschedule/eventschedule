@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -59,6 +61,74 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
 
         config(['app.hosted' => true]);
         $this->page(route('admin.legal'))->assertSee(__('messages.legal_using_builtin'))->assertDontSee(__('messages.legal_view_page'));
+    }
+
+    // ---- what an owner sets up by hand ---------------------------------------------------------
+
+    public function test_stripe_says_which_two_lines_go_where(): void
+    {
+        config(['services.stripe_platform.secret' => null]);
+        $this->page(route('profile.edit'))->assertSee(__('messages.stripe_copy_keys'))
+            ->assertSee('value="STRIPE_PLATFORM_KEY=pk_live_..."', false)->assertSee('value="STRIPE_PLATFORM_SECRET=sk_live_..."', false)
+            ->assertSee('https://eventschedule.com/docs/selfhost/stripe', false);
+
+        config(['services.stripe_platform.secret' => 'sk_test_x']);
+        $this->page(route('profile.edit'))->assertDontSee('STRIPE_PLATFORM_SECRET=')->assertSee(__('messages.stripe_configured_help'));
+    }
+
+    public function test_the_import_page_says_once_what_an_ai_key_is_for(): void
+    {
+        $role = $this->schedule();
+        $html = $this->page(route('event.show_import_ai', ['subdomain' => $role->subdomain]))->assertSee(__('messages.ai_setup_title'))
+            ->assertSee(__('messages.ai_setup_key'))->assertSee(__('messages.ai_setup_reload'))->getContent();
+
+        $this->assertSame(1, substr_count($html, e(__('messages.import_ai_optional'))));
+    }
+
+    public function test_a_page_says_what_there_is_to_do_on_it(): void
+    {
+        // The words are in the page's data: both pages are drawn in the browser.
+        $this->page(route('admin.translations.index'))->assertSee(substr(json_encode(__('messages.translations_already_done')), 1, -1), false);
+        $this->page(route('event.create', ['subdomain' => $this->schedule()->subdomain]))->assertSee(substr(json_encode(__('messages.payment_in_person_hint')), 1, -1), false);
+    }
+
+    public function test_a_phone_number_is_asked_for_only_where_something_can_be_sent_to_it(): void
+    {
+        $role = $this->schedule();
+        $member = route('role.create_member', ['subdomain' => $role->subdomain]);
+        config(['services.twilio' => []]);
+
+        $this->page($member)->assertDontSee('name="phone"', false);
+        $this->page(route('profile.edit'))->assertDontSee('id="phone-field"', false);
+
+        $this->admin->forceFill(['phone' => '+12015550123'])->save();
+        $this->page(route('profile.edit'))->assertSee('id="phone-field"', false);
+
+        config(['app.hosted' => true]);
+        $this->page($member)->assertSee('name="phone"', false);
+    }
+
+    // ---- the operator's pages ------------------------------------------------------------------
+
+    public function test_the_audit_log_says_what_happened_and_keeps_its_own_name(): void
+    {
+        $this->page(route('admin.audit_log'));
+        AuditLog::create(['user_id' => $this->admin->id, 'action' => AuditService::ADMIN_PASSWORD_CONFIRMED, 'ip_address' => '127.0.0.1', 'created_at' => now()]);
+        AuditLog::create(['user_id' => $this->admin->id, 'action' => 'admin.mail_paused', 'ip_address' => '127.0.0.1', 'created_at' => now()]);
+
+        $this->page(route('admin.audit_log'))->assertSee(__('messages.audit_admin_password_confirmed'))
+            ->assertSee('<bdi dir="ltr">admin.password_confirmed</bdi>', false)->assertSee('<bdi dir="ltr">admin.mail_paused</bdi>', false);
+    }
+
+    public function test_the_operators_pages_leave_out_what_only_hosted_has(): void
+    {
+        $this->schedule();
+        $this->page(route('admin.analytics'))->assertDontSee('stripeFunnel')->assertSee(__('messages.total_schedules_count', ['count' => 1]));
+        $settings = $this->page(route('admin.settings'))->getContent();
+        $this->assertGreaterThan(strrpos($settings, 'class="ap-card'), strpos($settings, 'id="custom_header_code"'), 'the code card is for few, and stands last');
+
+        config(['app.hosted' => true]);
+        $this->page(route('admin.analytics'))->assertSee('stripeFunnelChart');
     }
 
     // ---- the dashboard -------------------------------------------------------------------------

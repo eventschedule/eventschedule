@@ -116,7 +116,7 @@
     <div id="translations-app" v-cloak>
 
         <div class="page-head">
-            <p class="page-lead">@{{ msg.intro }}</p>
+            <p class="page-lead">@{{ msg.intro }} <template v-if="! missingCount">@{{ msg.alreadyDone }}</template></p>
             <div class="page-actions">
                 @if (config('app.is_nexus'))
                     <a href="{{ route('admin.translations.suggestions') }}" class="page-tool">
@@ -413,6 +413,7 @@
             'allKeys' => __('messages.all_keys'),
             'customized' => __('messages.customized'),
             'missingTranslations' => __('messages.missing_translations'),
+            'alreadyDone' => __('messages.translations_already_done'),
             'missing' => __('messages.missing'),
             'unsaved' => __('messages.unsaved'),
             'nUnsavedChanges' => __('messages.n_unsaved_changes'),

@@ -196,7 +196,7 @@
       'choose_payment' => __('messages.summary_choose_payment'),
       // The Payment row with nothing connected, and the Tickets summary of a new paid type with no
       // price yet (the 2026-11 design: "Stripe not connected", "Paid · price not set").
-      'stripe_not_connected' => __('messages.stripe_not_connected'),
+      'stripe_not_connected' => __('messages.stripe_not_connected'), 'payment_in_person' => __('messages.payment_in_person_hint'),
       'paid_price_not_set' => __('messages.paid_price_not_set'),
       'on' => __('messages.summary_on'),
       'off' => __('messages.summary_off'),

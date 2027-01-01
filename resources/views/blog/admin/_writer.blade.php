@@ -22,7 +22,7 @@
                 </div>
             </x-page-card>
             @else
-            <x-gemini-setup-guide optional :text="__('messages.blog_ai_needs_key')" />
+            <x-gemini-setup-guide optional :title="__('messages.get_api_key')" :text="__('messages.blog_ai_needs_key')" />
             @endif
 
             {{-- What the check made of a generated post, filled by the script below. Saving

@@ -33,13 +33,18 @@
             </div>
         @endif
     @else
-        <p class="event-hint">{{ __('messages.stripe_selfhosted_help') }}</p>
+        <p class="event-hint">{{ __('messages.stripe_own_account') }}</p>
 
         @if (config('services.stripe_platform.secret'))
             <p><span class="event-status is-on">{{ __('messages.stripe_configured') }}</span></p>
             <p class="event-hint">{{ __('messages.stripe_configured_help') }}</p>
         @else
             <p><span class="event-status">{{ __('messages.stripe_not_configured') }}</span></p>
-            <p class="event-hint">{{ __('messages.stripe_not_configured_help') }}</p>
+            <p class="event-hint">{{ __(\App\Services\Install\ServerCommands::inContainer() ? 'messages.stripe_copy_keys_docker' : 'messages.stripe_copy_keys') }}</p>
+            <div class="mt-2 max-w-xl space-y-2">
+                <x-copy-link id="stripe-platform-key" quiet wrap value="STRIPE_PLATFORM_KEY=pk_live_..." label="STRIPE_PLATFORM_KEY" :copy="__('messages.copy')" />
+                <x-copy-link id="stripe-platform-secret" quiet wrap value="STRIPE_PLATFORM_SECRET=sk_live_..." label="STRIPE_PLATFORM_SECRET" :copy="__('messages.copy')" />
+            </div>
+            <p class="mt-3"><x-link href="https://eventschedule.com/docs/selfhost/stripe" target="_blank">{{ __('messages.step_by_step_guide') }}</x-link></p>
         @endif
     @endif

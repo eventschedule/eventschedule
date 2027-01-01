@@ -1,11 +1,12 @@
-@props(['id', 'value', 'label' => null, 'copy' => null, 'quiet' => false])
+@props(['id', 'value', 'label' => null, 'copy' => null, 'quiet' => false, 'wrap' => false])
 
 {{-- A read-only URL with a Copy button beside it. The input is there so the link can still be
      selected by hand where nothing may be copied for them. `quiet` is the outlined button, for a page
-     whose one solid button is another; `copy` its words where the value is not a link. --}}
-<div {{ $attributes->merge(['class' => 'flex gap-2']) }}>
+     whose one solid button is another; `copy` its words where the value is not a link. `wrap` gives a command that a phone would
+     cut short a line of its own, with the button under it. --}}
+<div {{ $attributes->merge(['class' => 'flex gap-2'.($wrap ? ' flex-wrap sm:flex-nowrap' : '')]) }}>
     <input type="text" id="{{ $id }}" readonly dir="ltr" value="{{ $value }}" @if ($label) aria-label="{{ $label }}" @endif
-        class="flex-1 min-w-0 rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
+        class="flex-1 {{ $wrap ? 'basis-full sm:basis-0' : '' }} min-w-0 rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
     <button type="button" data-copy-link="{{ $id }}"
         @class([
             'inline-flex shrink-0 items-center',

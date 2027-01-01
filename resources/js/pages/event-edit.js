@@ -2522,6 +2522,9 @@ if (EventEditConfig.saveAsTemplate) {
         } else if (this.anyTicketPriced && ! this.paymentLabels[e.payment_method]) {
           // A saved method this page no longer offers: the row used to say only "USD".
           payment = { text: this.tabLabels.choose_payment, warn: true };
+        } else if (this.paymentWarningIsStripe && ! this.anyTicketPriced && (e.payment_method || 'cash') === 'cash') {
+          // Nothing connected and no price yet, so the band above is not there to say it.
+          payment = { text: this.tabLabels.payment_in_person, empty: false };
         } else {
           payment = { text: [this.paymentLabels[e.payment_method], e.ticket_currency_code].filter(Boolean).join(' \u00b7 '), empty: false };
         }
