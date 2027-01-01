@@ -14,9 +14,16 @@ class GeminiGenerationConfigTest extends TestCase
 {
     public function test_the_default_model_is_one_that_is_not_being_retired(): void
     {
-        $this->assertSame('gemini-3.5-flash', GeminiClient::DEFAULT_MODEL);
-        $this->assertNotSame('gemini-2.5-flash', config('services.google.gemini_content_model'));
-        $this->assertNotSame('gemini-2.5-flash', config('services.google.gemini_translation_model'));
+        $this->assertSame('gemini-3.6-flash', GeminiClient::DEFAULT_MODEL);
+
+        // The names Google has retired or asks to be moved off (2027-01): none is a default, or a fallback.
+        foreach (['config/services.php', 'app/Services/Ai/CaptionWriter.php', 'app/Services/Graphics/GraphicEmailService.php', 'app/Models/Role.php'] as $file) {
+            $this->assertDoesNotMatchRegularExpression(
+                "/['\"](gemini-2\.5-flash|gemini-3-flash-preview|gemini-3\.5-flash)['\"]/",
+                file_get_contents(base_path($file)),
+                "{$file} still names a retired Gemini model"
+            );
+        }
     }
 
     public function test_a_2x_model_gets_exactly_what_the_caller_asked_for(): void

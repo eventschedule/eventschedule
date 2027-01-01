@@ -459,7 +459,7 @@ class GraphicDoorsCharacterizationTest extends TestCase
         $this->assertStringContainsString('address="1 Side St"', $prompt);
         $this->assertStringContainsString("Event List:\nThe list\n", $prompt);
         $this->assertStringNotContainsString('Numbering is enabled', $prompt);
-        $this->assertSame('gemini-3-flash-preview', $this->lastOptions['model']);
+        $this->assertSame('gemini-3.6-flash', $this->lastOptions['model']);
         $this->assertSame(120, $this->lastOptions['timeout']);
 
         $event->flyer_image_url = 'one.jpg';
@@ -467,7 +467,7 @@ class GraphicDoorsCharacterizationTest extends TestCase
         $this->assertStringContainsString('Numbering is enabled', $this->rewritePrompt(['number_events' => true]));
 
         $this->rewritePrompt(['ai_model' => 'a-model-nobody-offers']);
-        $this->assertSame('gemini-3-flash-preview', $this->lastOptions['model']);
+        $this->assertSame('gemini-3.6-flash', $this->lastOptions['model']);
     }
 
     public function test_the_rewrites_answer_is_kept_for_the_page_to_ask_for(): void

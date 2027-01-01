@@ -2113,7 +2113,7 @@ class Role extends Model implements MustVerifyEmail
             'enabled' => false,
             'frequency' => 'weekly',
             'ai_prompt' => '',
-            'ai_model' => 'gemini-2.5-flash',
+            'ai_model' => '',
             'layout' => 'grid',
             'send_day' => 1,
             'send_hour' => 9,

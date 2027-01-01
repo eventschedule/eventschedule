@@ -439,7 +439,7 @@
                 "thinkingLevel": "low"
             }
         },
-        "gemini-3.5-flash"
+        "gemini-3.6-flash"
     ],
     "imageGeneratorsWithoutKey": [
         "Exception: No AI image generation API key is configured",

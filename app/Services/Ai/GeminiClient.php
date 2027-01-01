@@ -17,9 +17,10 @@ final class GeminiClient
      * The text model when GEMINI_TRANSLATION_MODEL / GEMINI_CONTENT_MODEL name none (config/services.php
      * reads this too). gemini-2.5-flash stops on 2026-12-01 and is redirected to 3.5 Flash-Lite, which
      * on our own prompts misspelled a venue's name in Hebrew and dated an Israeli flyer's "7.8" in
-     * the past (8 July); 3.5 Flash got both right.
+     * the past (8 July); 3.5 Flash got both right. Google has since retired 3.5 Flash and answers a
+     * request for it with 3.6 Flash, so that is the one named here.
      */
-    public const DEFAULT_MODEL = 'gemini-3.5-flash';
+    public const DEFAULT_MODEL = 'gemini-3.6-flash';
 
     /**
      * How hard a Gemini 3+ model thinks, by purpose. Left to its default it thinks at length on
