@@ -4,6 +4,7 @@ namespace App\Services\Carpools;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\CarpoolNotification;
+use App\Services\Mail\InstallMail;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -30,11 +31,8 @@ final class CarpoolMail
             if (! $role->hasEmailSettings()) {
                 return;
             }
-        } else {
-            $mailer = config('mail.default');
-            if (in_array($mailer, ['log', 'array'])) {
-                return;
-            }
+        } elseif (! InstallMail::sends()) {
+            return;
         }
 
         try {

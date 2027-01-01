@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Role;
 use App\Services\Graphics\GraphicEmailService;
 use App\Services\Graphics\GraphicLink;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleMailServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -54,6 +55,11 @@ class SendGraphicEmails extends Command
                 }
 
                 if (! $role->isEnterprise()) {
+                    continue;
+                }
+
+                // Nothing would leave, and the page would say when it was "last sent".
+                if (! InstallMail::sends()) {
                     continue;
                 }
 

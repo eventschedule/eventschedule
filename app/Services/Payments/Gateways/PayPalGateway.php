@@ -5,6 +5,7 @@ namespace App\Services\Payments\Gateways;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\User;
+use App\Services\Mail\InstallMail;
 use App\Services\Payments\BuyerReturn;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\CredentialField;
@@ -699,7 +700,7 @@ class PayPalGateway extends PaymentGatewayDriver
             // Not for a booking: the line promises a ticket, and the booking's own page says the
             // payment is being checked in its in-review state (AppointmentController::bookingState()).
             return $underReview && ! $sale->event?->appointment_type_id
-                ? $landing()->saying('message', __('messages.paypal_payment_pending'))
+                ? $landing()->saying('message', __(InstallMail::sends() ? 'messages.paypal_payment_pending' : 'messages.paypal_payment_pending_no_mail'))
                 : $landing();
         }
 

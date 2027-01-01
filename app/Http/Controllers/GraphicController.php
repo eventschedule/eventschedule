@@ -19,6 +19,7 @@ use App\Services\Graphics\GraphicSettings;
 use App\Services\Graphics\HeaderDesign;
 use App\Services\Graphics\SavedGraphic;
 use App\Services\GuestPages\ListWording;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
@@ -177,16 +178,13 @@ class GraphicController extends Controller
             ], 403);
         }
 
+        if (! InstallMail::sends()) {
+            return response()->json(['success' => false, 'message' => __('messages.no_mail_nothing_sent')], 400);
+        }
+
         // Get recipient emails from graphic settings
         $settings = $role->graphic_settings ?? [];
         $recipientEmails = trim($settings['recipient_emails'] ?? '');
-
-        if (empty($recipientEmails)) {
-            return response()->json([
-                'success' => false,
-                'message' => __('messages.email_required'),
-            ], 400);
-        }
 
         // Validate that at least one email is valid
         $emailList = array_map('trim', explode(',', $recipientEmails));

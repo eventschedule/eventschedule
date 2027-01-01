@@ -6,6 +6,7 @@ use App\Actions\Newsletters\NewsletterRefused;
 use App\Jobs\NotifyWaitlist;
 use App\Jobs\ProcessScheduledNewsletters;
 use App\Models\AuditLog;
+use App\Models\CarpoolOffer;
 use App\Models\EventInterest;
 use App\Models\Newsletter;
 use App\Models\Role;
@@ -14,8 +15,10 @@ use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
 use App\Notifications\VerifyEmail;
+use App\Services\Accounts\PersonalDataExportService;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
+use App\Services\Graphics\GraphicEmailService;
 use App\Services\Mail\InstallMail;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -380,6 +383,103 @@ class NoMailInstallTest extends TestCase
         config(['mail.default' => 'array']);
         (new NotifyWaitlist($event->id, $date))->handle();
         $this->assertSame('notified', $entry->fresh()->status);
+    }
+
+    // ---- sentences about a mail ----------------------------------------------------------------
+
+    public function test_the_settings_page_promises_no_mail_about_a_backup_or_an_export(): void
+    {
+        config(['queue.default' => 'database']);
+        $owner = $this->schedule()[0];
+        $page = fn () => $this->actingAs($owner)->get(route('profile.edit'))->assertOk();
+
+        $page()->assertDontSee(__('messages.backup_export_email_note'))
+            ->assertDontSee(__('messages.backup_import_complete'))->assertSee(__('messages.backup_import_complete_sync'));
+        config(['mail.default' => 'array']);
+        $page()->assertSee(__('messages.backup_export_email_note'))->assertSee(__('messages.backup_import_complete'));
+    }
+
+    #[DataProvider('mailersThatSendNothing')]
+    public function test_a_copy_of_your_data_is_not_taken_where_its_link_cannot_be_sent(?string $mailer): void
+    {
+        config(['app.is_testing' => false, 'mail.default' => $mailer]);
+        $this->assertFalse(PersonalDataExportService::canDeliver());
+    }
+
+    /** @return array<string, array{0: ?string}> */
+    public static function mailersThatSendNothing(): array
+    {
+        return ['written to the log' => ['log'], 'thrown away' => ['array'], 'none named' => [null]];
+    }
+
+    public function test_a_rider_is_told_to_come_back_for_the_answer(): void
+    {
+        [$owner, $role] = $this->schedule(['carpool_enabled' => true]);
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $driver = $this->createOwner()->fresh();
+        $driver->forceFill(['carpool_agreed_at' => now()])->save();
+        $owner->forceFill(['carpool_agreed_at' => now()])->save();
+        $offer = CarpoolOffer::create(['event_id' => $event->id, 'role_id' => $role->id, 'user_id' => $driver->id, 'direction' => 'to_event', 'city' => 'Springfield', 'total_spots' => 3, 'status' => 'active']);
+        $at = ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)];
+
+        $this->actingAs($owner)->post(route('carpool.request_ride', $at + ['offer_hash' => UrlUtils::encodeId($offer->id)]))
+            ->assertSessionHas('success', __('messages.carpool_request_sent_no_mail'));
+
+        $board = fn () => $this->actingAs($driver)->get(route('carpool.index', $at))->assertOk();
+        $board()->assertSee(__('messages.carpool_cancel_offer_confirm_no_mail'))->assertDontSee(__('messages.carpool_cancel_offer_confirm'));
+        config(['mail.default' => 'array']);
+        $board()->assertSee(__('messages.carpool_cancel_offer_confirm'));
+    }
+
+    public function test_the_graphic_is_not_mailed_and_never_was(): void
+    {
+        [$owner, $role] = $this->schedule(['plan_type' => 'enterprise', 'graphic_settings' => [
+            'enabled' => true, 'frequency' => 'daily', 'send_hour' => 0, 'recipient_emails' => 'desk@harborlane.test',
+        ]]);
+        $this->createEvent($role, ['creator_role_id' => $role->id, 'flyer_image_url' => 'flyer.png']);
+        $this->mock(GraphicEmailService::class)->shouldReceive('sendGraphicEmail')->once()->andReturnTrue();
+        $page = fn () => $this->actingAs($owner)->get(route('event.generate_graphic', ['subdomain' => $role->subdomain]))->assertOk();
+
+        $this->artisan('app:send-graphic-emails');
+        $this->assertNull($role->fresh()->graphic_settings['last_sent_at']);
+        $this->actingAs($owner)->postJson(route('event.graphic_test_email', ['subdomain' => $role->subdomain]))
+            ->assertStatus(400)->assertJson(['success' => false, 'message' => __('messages.no_mail_nothing_sent')]);
+        $page()->assertSee(__('messages.no_mail_until_set_up'))->assertSee(__('messages.no_mail_not_sent_yet'))
+            ->assertDontSee(__('messages.graphic_email_test_help'))->assertDontSee(__('messages.graphic_email_never'));
+
+        config(['mail.default' => 'array']);
+        $page()->assertDontSee(__('messages.no_mail_until_set_up'))->assertDontSee(__('messages.no_mail_not_sent_yet'))
+            ->assertSee(__('messages.graphic_email_test_help'), false);
+        $this->artisan('app:send-graphic-emails');
+        $this->assertNotNull($role->fresh()->graphic_settings['last_sent_at']);
+    }
+
+    public function test_a_repeating_newsletter_names_no_next_send(): void
+    {
+        [$owner, $role] = $this->schedule(['plan_type' => 'enterprise']);
+        $newsletter = $this->newsletter($role, $owner, ['status' => 'scheduled', 'scheduled_at' => now()->addDays(3)]);
+        $newsletter->forceFill(['repeat' => ['every' => 'week', 'at' => now()->addDays(3)->format('Y-m-d H:i')]])->save();
+        $at = ['role_id' => UrlUtils::encodeId($role->id)];
+        $pages = [route('newsletter.index', $at), route('newsletter.edit', $at + ['hash' => UrlUtils::encodeId($newsletter->id)])];
+
+        foreach ($pages as $page) {
+            $this->actingAs($owner)->get($page)->assertOk()
+                ->assertSee(__('messages.newsletter_status_repeating_week'))->assertSee(__('messages.no_mail_not_sent_yet'));
+        }
+        config(['mail.default' => 'array']);
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSee(__('messages.no_mail_not_sent_yet'));
+        }
+    }
+
+    public function test_the_schedule_form_says_that_its_notifications_wait(): void
+    {
+        [$owner, $role] = $this->schedule();
+        $form = fn () => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk();
+
+        $form()->assertSee(__('messages.no_mail_until_set_up'));
+        config(['mail.default' => 'array']);
+        $form()->assertDontSee(__('messages.no_mail_until_set_up'));
     }
 
     // ---- an address somebody changed ------------------------------------------------------------

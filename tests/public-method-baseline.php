@@ -12,7 +12,7 @@
  */
 
 return [
-    'App\\Http\\Controllers\\AdminAnalyticsController::analytics' => 122,
+    'App\\Http\\Controllers\\AdminAnalyticsController::analytics' => 120,
     'App\\Http\\Controllers\\AdminBlockController::index' => 63,
     'App\\Http\\Controllers\\AdminBlockController::storeEntry' => 61,
     'App\\Http\\Controllers\\AdminFederationController::bulk' => 75,
@@ -79,7 +79,7 @@ return [
     'App\\Http\\Controllers\\GoogleCalendarController::syncEvent' => 67,
     'App\\Http\\Controllers\\GoogleCalendarWebhookController::handle' => 74,
     'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 77,
-    'App\\Http\\Controllers\\GraphicController::sendTestEmail' => 73,
+    'App\\Http\\Controllers\\GraphicController::sendTestEmail' => 70,
     'App\\Http\\Controllers\\GrowthDataController::show' => 75,
     'App\\Http\\Controllers\\InstallmentController::pay' => 134,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 64,

@@ -9,6 +9,7 @@ use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Analytics\RequestFormFunnel;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
@@ -144,7 +145,7 @@ class BookingRequestController extends Controller
             'status' => $filed->isAccepted ? 'live' : 'pending',
             // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
             // account, never to a typed contact address: see RequestDecisionNotice::recipient()).
-            'emails_you' => ! $filed->isGuestSubmission,
+            'emails_you' => ! $filed->isGuestSubmission && InstallMail::sends(),
             'message' => __('messages.booking_request_submitted'),
             // For a page loaded before this answer had a status: it still goes somewhere.
             'redirect_url' => $role->getGuestUrl(),

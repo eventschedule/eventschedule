@@ -40,7 +40,7 @@
         @endphp
         {{-- A repeating newsletter: what it does, when it next goes, and how it went last time. --}}
         <x-page-notice tone="info" class="news-notice">
-            {{ __('messages.newsletter_repeats_notice_' . $newsletter->repeatEvery(), ['date' => $newsletter->scheduled_at->copy()->timezone($newsletter->repeatZone())->translatedFormat($repeatFormat).' ('.$newsletter->repeatZone().')']) }}
+            {{ ! \App\Services\Mail\InstallMail::sends() ? __('messages.newsletter_status_repeating_' . $newsletter->repeatEvery()).'. '.__('messages.no_mail_not_sent_yet').'.' : __('messages.newsletter_repeats_notice_' . $newsletter->repeatEvery(), ['date' => $newsletter->scheduled_at->copy()->timezone($newsletter->repeatZone())->translatedFormat($repeatFormat).' ('.$newsletter->repeatZone().')']) }}
             @if ($lastCopy)
             {{ __('messages.newsletter_last_sent_notice', ['date' => ($lastCopy->sent_at ?? $lastCopy->events_as_of ?? $lastCopy->created_at)->copy()->timezone($newsletter->repeatZone())->translatedFormat('M j'), 'count' => number_format($lastCopy->sent_count)]) }}
             @endif

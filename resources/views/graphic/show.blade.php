@@ -602,6 +602,7 @@
         // resources/js/app.js; layouts/app lists it before that entry, read off the request.
         request()->attributes->set('page_vite_entries', ['resources/js/pages/graphic.js']);
         $hosted = (bool) config('app.hosted');
+        $sendsMail = \App\Services\Mail\InstallMail::sends();
         $canEnglish = $role->canForceEnglish();
         $settings = $pageSettings;
         $defaultTemplate = \App\Services\Graphics\EventTextGenerator::getDefaultTemplate();
@@ -680,6 +681,7 @@
                 'per_row_rows' => __('messages.graphic_per_row_rows_auto'),
                 'per_row_list' => __('messages.graphic_per_row_list'),
                 'locked_email' => __('messages.graphic_sum_email_locked'),
+                'email_waits' => $sendsMail ? '' : __('messages.no_mail_not_sent_yet'),
                 'locked_link' => __('messages.graphic_sum_link_locked'),
                 'link_on' => __('messages.summary_on'),
                 'link_off' => __('messages.summary_off'),
@@ -1089,12 +1091,15 @@
                     </button>
                     <div id="graphic-pane-email" class="event-subrow-body" v-show="open === 'email'">
                         @if ($isEnterprise)
+                        <x-no-mail-notice class="mb-4">{{ __('messages.no_mail_until_set_up') }}</x-no-mail-notice>
                         <fieldset :disabled="! canEdit" style="min-width: 0">
                         <div class="gfx-field gfx-switch">
                             <x-toggle name="enabled" :label="__('messages.graphic_email_toggle')" v-model="s.enabled" v-bind:disabled="! canEdit" />
                         </div>
                         {{-- The only thing the page can say about a send that did not come: when one last did, and the one reason one is skipped. --}}
+                        @if ($sendsMail)
                         <p class="gfx-hint" v-if="saved.enabled">{{ $lastSent ? __('messages.graphic_email_last', ['when' => $lastSent]) : __('messages.graphic_email_never') }} {{ __('messages.graphic_email_skipped') }}</p>
+                        @endif
                         <template v-if="s.enabled">
                             <div class="gfx-field">
                                 <span class="gfx-label" id="gfx-often-label">{{ __('messages.graphic_email_how_often') }}</span>
@@ -1137,7 +1142,7 @@
                                 <p class="gfx-error" v-if="saveState.fields.recipient_emails" role="alert" v-text="saveState.fields.recipient_emails"></p>
                                 <p class="gfx-hint" id="recipient_emails_help">{{ __('messages.graphic_email_to_help') }}</p>
                             </div>
-                            @if ($canEdit)
+                            @if ($canEdit && $sendsMail)
                             <div class="gfx-field">
                                 <button type="button" class="page-tool" :disabled="test.busy" @click="sendTest">
                                     <svg fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>

@@ -3,6 +3,7 @@
 namespace App\Services\Accounts;
 
 use App\Models\User;
+use App\Services\Mail\InstallMail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -75,12 +76,12 @@ class PersonalDataExportService
     /**
      * Whether this install can deliver the file. It goes out only as a link in an email, never
      * shown in the app: a selfhost sign-up proves nothing about its address (RegisteredUserController),
-     * and the export includes what other people recorded against that address. An install whose
-     * mailer only writes to the log would accept the request and deliver nothing.
+     * and the export includes what other people recorded against that address. An install that
+     * sends no mail would accept the request and deliver nothing.
      */
     public static function canDeliver(): bool
     {
-        return (bool) config('app.hosted') || config('mail.default') !== 'log';
+        return InstallMail::sends();
     }
 
     public function build(User $user): array

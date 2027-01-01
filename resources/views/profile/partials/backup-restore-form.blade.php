@@ -20,7 +20,7 @@
         <div id="backup-tab-export" v-show="activeTab === 'export'" class="event-subrow-body">
             <p class="text-sm text-gray-600 dark:text-gray-400">
                 {{ __('messages.backup_export_description') }}
-                @if (config('queue.default') !== 'sync')
+                @if (config('queue.default') !== 'sync' && \App\Services\Mail\InstallMail::sends())
                     {{ __('messages.backup_export_email_note') }}
                 @endif
             </p>
@@ -209,7 +209,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span class="text-sm" :class="importHasErrors ? 'text-amber-700 dark:text-amber-300' : 'text-green-700 dark:text-green-300'">
-                                @if (config('queue.default') !== 'sync')
+                                @if (config('queue.default') !== 'sync' && \App\Services\Mail\InstallMail::sends())
                                     {{ __('messages.backup_import_complete') }}
                                 @else
                                     {{ __('messages.backup_import_complete_sync') }}

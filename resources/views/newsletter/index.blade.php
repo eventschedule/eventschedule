@@ -39,6 +39,7 @@
             $roleParam = \App\Utils\UrlUtils::encodeId($role->id);
             $readerZone = auth()->user()->timezone ?? $role->timezone ?? 'UTC';
             $timeFormat = get_use_24_hour_time($role) ? 'M j, H:i' : 'M j, g:i A';
+            $sendsMail = \App\Services\Mail\InstallMail::sends();
             $statusTones = ['scheduled' => 'is-warn', 'sending' => 'is-info', 'sent' => 'is-on', 'review' => 'is-warn'];
         @endphp
         <div class="ap-card rounded-xl overflow-hidden">
@@ -68,7 +69,7 @@
                         </td>
                         <td>
                             <span class="event-status is-info">{{ __('messages.newsletter_status_repeating_' . $newsletter->repeatEvery()) }}</span>
-                            <span class="c-sub whitespace-nowrap">{{ __('messages.newsletter_next_send', ['date' => $newsletter->scheduled_at->copy()->timezone($newsletter->repeatZone())->translatedFormat($timeFormat)]) }}</span>
+                            <span class="c-sub whitespace-nowrap">{{ ! $sendsMail ? __('messages.no_mail_not_sent_yet') : __('messages.newsletter_next_send', ['date' => $newsletter->scheduled_at->copy()->timezone($newsletter->repeatZone())->translatedFormat($timeFormat)]) }}</span>
                         </td>
                         <td class="c-num" data-label="{{ __('messages.recipients') }}">
                             @if ($lastCopy)

@@ -4467,8 +4467,8 @@
                         <hr class="my-6 border-gray-200 dark:border-gray-700">
                         @endif
 
-                        {{-- Three groups, by who the email goes to. The warning about email settings sits with the
-                             switches it greys out, where it used to interrupt the list half way down. --}}
+                        <x-no-mail-notice class="mb-6">{{ __('messages.no_mail_until_set_up') }}</x-no-mail-notice>
+                        {{-- Three groups, by who the email goes to. The warning about email settings sits with the switches it greys out. --}}
                         @php
                             $emailDisabled = config('app.hosted') && ! $role->hasEmailSettings();
                             // Sale and feedback alerts push before they look for a mail transport, so

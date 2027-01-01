@@ -226,7 +226,7 @@ const GraphicPageConfig = window.GraphicPageConfig;
                     if (s.force_english) { caption.push(words.english); }
                     if (boot.listFollows) { caption.push(words.on_list); }
                     if (this.enterprise && s.ai_prompt.trim()) { caption.push(words.ai); }
-                    var email = this.enterprise ? (s.enabled ? this.emailLine : words.off) : (s.enabled ? words.paused : words.locked_email);
+                    var email = this.enterprise ? (s.enabled ? words.email_waits || this.emailLine : words.off) : (s.enabled ? words.paused : words.locked_email);
                     return {
                         events: events.join(' · '),
                         flyers: flyers.join(' · '),

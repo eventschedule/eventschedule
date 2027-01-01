@@ -874,7 +874,7 @@
                   <span class="font-semibold">@{{ submissionResult.event_name }}</span> <span v-pre>{{ __('messages.youre_live_body', ['curator' => $scheduleName]) }}</span>
                 </template>
                 <template v-else>
-                  <span v-pre>{{ __('messages.submitted_pending_body', ['curator' => $scheduleName]) }}</span>
+                  <span v-pre>{{ __('messages.submitted_pending_body'.(\App\Services\Mail\InstallMail::sends() ? '' : '_no_mail'), ['curator' => $scheduleName]) }}</span>
                 </template>
               </p>
 
@@ -891,7 +891,7 @@
               <ol v-if="submissionResult.status !== 'live'" class="gs-steps">
                 <li class="is-done">{{ __('messages.submitted_step_sent') }}</li>
                 <li class="is-now"><span v-pre>{{ __('messages.submitted_step_review', ['name' => $scheduleName]) }}</span></li>
-                <li>{{ __('messages.submitted_step_email') }}</li>
+                <li>{{ __(\App\Services\Mail\InstallMail::sends() ? 'messages.submitted_step_email' : 'messages.submitted_step_listed') }}</li>
               </ol>
 
               <div class="gs-after mt-6">

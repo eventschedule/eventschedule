@@ -446,7 +446,9 @@
                     <input type="checkbox" id="create_account" v-model="createAccount" class="mt-0.5 h-4 w-4 rounded focus:ring-[var(--brand-blue)]">
                     <span>
                       <span class="block gs-check font-medium">{{ __('messages.create_an_account') }}</span>
+                      @if (\App\Services\Mail\InstallMail::sends())
                       <span class="block text-xs gs-mute mt-0.5" v-pre>{{ __('messages.booking_account_benefits', ['name' => $scheduleName]) }}</span>
+                      @endif
                     </span>
                   </label>
                   @endif

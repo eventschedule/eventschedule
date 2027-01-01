@@ -21,6 +21,7 @@ use App\Models\CarpoolRequest;
 use App\Models\CarpoolReview;
 use App\Models\Event;
 use App\Models\User;
+use App\Services\Mail\InstallMail;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
@@ -294,7 +295,7 @@ class CarpoolController extends Controller
 
         session(['has_carpool_activity' => true]);
 
-        return redirect()->back()->with('success', __('messages.carpool_request_sent'));
+        return redirect()->back()->with('success', __(InstallMail::sends() ? 'messages.carpool_request_sent' : 'messages.carpool_request_sent_no_mail'));
     }
 
     public function cancelRequest(Request $request, $subdomain, $event_hash, $request_hash, CancelRideRequest $cancelRequest)
