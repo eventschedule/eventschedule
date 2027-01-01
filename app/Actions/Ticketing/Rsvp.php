@@ -129,7 +129,7 @@ final class Rsvp
         $sale = new Sale;
         $sale->name = $input->name;
         $sale->email = $input->email;
-        $sale->phone = $input->phone ? strip_tags(trim($input->phone)) : null;
+        $sale->phone = SaleIdentity::phone($event, $input->phone);
         $sale->event_date = $input->eventDate;
         $sale->subdomain = $input->subdomain;
         $sale->event_id = $event->id;
@@ -168,7 +168,7 @@ final class Rsvp
                 $guestSale = new Sale;
                 $guestSale->name = strip_tags(trim($guestData['name'] ?? ''));
                 $guestSale->email = strip_tags(trim($guestData['email'] ?? ''));
-                $guestSale->phone = ! empty($guestData['phone']) ? strip_tags(trim($guestData['phone'])) : null;
+                $guestSale->phone = SaleIdentity::phone($event, $guestData['phone'] ?? null);
                 $guestSale->event_date = $sale->event_date;
                 $guestSale->subdomain = $input->subdomain;
                 $guestSale->event_id = $event->id;

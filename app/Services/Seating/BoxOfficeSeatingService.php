@@ -10,6 +10,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Services\Ticketing\EventTickets;
+use App\Services\Ticketing\SaleIdentity;
 use App\Services\Ticketing\SaleLines;
 use App\Support\LostTransaction;
 use Illuminate\Support\Str;
@@ -348,7 +349,7 @@ class BoxOfficeSeatingService
             // sales.email is NOT NULL, and a walk-up cash sale legitimately has no address. Empty
             // string rather than a placeholder, so scopeExcludeTestEmails and the mailers skip it.
             $sale->email = $buyer['email'] ?: '';
-            $sale->phone = $buyer['phone'] ?: null;
+            $sale->phone = SaleIdentity::phone($event, $buyer['phone']);
             $sale->secret = strtolower(Str::random(32));
             $sale->payment_method = 'box_office';
             $sale->status = $buyer['status'];

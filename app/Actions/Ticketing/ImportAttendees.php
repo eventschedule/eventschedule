@@ -10,6 +10,7 @@ use App\Models\TicketWaitlist;
 use App\Services\Mail\EmailService;
 use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\EventTickets;
+use App\Services\Ticketing\SaleIdentity;
 use App\Support\LostTransaction;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -199,7 +200,7 @@ final class ImportAttendees
         $sale = new Sale;
         $sale->name = trim($entry['name'] ?? '') ?: Str::before($email, '@');
         $sale->email = $email;
-        $sale->phone = ! empty($entry['phone']) ? strip_tags(trim($entry['phone'])) : null;
+        $sale->phone = SaleIdentity::phone($event, $entry['phone'] ?? null);
         $sale->event_id = $event->id;
         $sale->event_date = $eventDate;
         $sale->subdomain = $subdomain;

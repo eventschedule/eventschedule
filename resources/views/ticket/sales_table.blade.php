@@ -135,7 +135,7 @@
                                 <span class="c-sub">
                                     <a href="mailto:{{ $sale->email }}" class="sales-email" dir="ltr" title="{{ $sale->email }}">{{ $sale->email }}</a>
                                     @if ($sale->phone)
-                                    <a href="tel:{{ $sale->phone }}" class="event-link" dir="ltr">{{ $sale->phone }}</a>
+                                    <x-phone-link :phone="$sale->phone" class="event-link" />
                                     @endif
                                 </span>
                             </div>
@@ -298,7 +298,7 @@
                                     <span class="c-sub">
                                         <a href="mailto:{{ $guest->email }}" class="event-link" dir="ltr" title="{{ $guest->email }}">{{ $guest->email }}</a>
                                         @if ($guest->phone)
-                                        <a href="tel:{{ $guest->phone }}" class="event-link" dir="ltr">{{ $guest->phone }}</a>
+                                        <x-phone-link :phone="$guest->phone" class="event-link" />
                                         @endif
                                     </span>
                                 </div>

@@ -151,7 +151,7 @@
                                 </div>
                                 <span class="c-sub"><a href="mailto:{{ $s->email }}" class="hover:underline" dir="ltr" v-pre>{{ $s->email }}</a></span>
                                 @if ($s->phone)
-                                    <span class="c-sub"><a href="tel:{{ $s->phone }}" class="hover:underline" dir="ltr" v-pre>{{ $s->phone }}</a></span>
+                                    <span class="c-sub"><x-phone-link :phone="$s->phone" class="hover:underline" /></span>
                                 @endif
                                 @if ($row['notes'])
                                     {{-- Capped, so a long note cannot push the actions off the row. --}}

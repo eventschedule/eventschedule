@@ -164,7 +164,8 @@
                                class="text-[var(--brand-blue)] hover:underline">{{ single.booker.email }}</a>
                             <template v-if="single.booker.phone">
                                 &middot;
-                                <a :href="'tel:' + single.booker.phone" class="text-[var(--brand-blue)] hover:underline">{{ single.booker.phone }}</a>
+                                <a v-if="single.booker.phone_link" :href="'tel:' + single.booker.phone_link" class="text-[var(--brand-blue)] hover:underline">{{ single.booker.phone }}</a>
+                                <span v-else>{{ single.booker.phone }}</span>
                             </template>
                         </p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">

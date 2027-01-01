@@ -13,7 +13,6 @@ use App\Services\Seating\SeatHoldService;
 use App\Services\Ticketing\InstallmentService;
 use App\Services\Ticketing\SaleLines;
 use App\Support\AfterCommit;
-use App\Utils\PhoneUtils;
 
 /**
  * Sale's model hooks, moved verbatim from Sale::booted() (REFACTOR_PLAN.md rule 5(f), P16; A7):
@@ -36,10 +35,6 @@ class SaleObserver
 
     public function saving(Sale $sale): void
     {
-        if ($sale->phone) {
-            $sale->phone = PhoneUtils::normalize($sale->phone);
-        }
-
         // Stamp the moment this sale became paid. Done here rather than at the dozen-odd
         // paid-transition call sites (cash checkout, mark-paid, the Stripe / Invoice Ninja
         // webhooks, payment-url success, appointments, the API) so no path can be missed.

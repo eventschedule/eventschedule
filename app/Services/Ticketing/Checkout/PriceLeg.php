@@ -11,6 +11,7 @@ use App\Models\Ticket;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\EventSelling;
+use App\Services\Ticketing\SaleIdentity;
 use App\Services\Ticketing\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -476,7 +477,7 @@ final class PriceLeg
             $guestSale = new Sale;
             $guestSale->name = strip_tags(trim($guestData['name'] ?? ''));
             $guestSale->email = strip_tags(trim($guestData['email'] ?? ''));
-            $guestSale->phone = ! empty($guestData['phone']) ? strip_tags(trim($guestData['phone'])) : null;
+            $guestSale->phone = SaleIdentity::phone($event, $guestData['phone'] ?? null);
             $guestSale->event_date = $sale->event_date;
             $guestSale->subdomain = $subdomain;
             $guestSale->event_id = $event->id;

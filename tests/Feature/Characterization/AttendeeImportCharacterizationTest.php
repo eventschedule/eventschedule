@@ -35,8 +35,7 @@ use Tests\TestCase;
  * ImportAttendeesRequest refuses each of those rows before the controller runs (status
  * in:paid,unpaid, quantity required|min:1, email required); the words of a skipped row, which only
  * the count of skipped rows reaches; refusing an add-on as the fallback or a row's ticket type,
- * because Event::tickets() never holds an add-on; stripping tags from a phone number, which the
- * Sale model normalizes to its digits anyway; mailing an unpaid row or skipping the schedule's mail
+ * because Event::tickets() never holds an add-on; mailing an unpaid row or skipping the schedule's mail
  * gate, because EmailService asks both again; and the empty subdomain, because an event somebody may
  * import to always has a schedule.
  */
@@ -112,7 +111,7 @@ class AttendeeImportCharacterizationTest extends TestCase
 
         $sales = Sale::orderBy('id')->get();
         $this->assertSame([
-            ['Ann', 'ann@gmail.com', '+5550100', 'paid', 25.0, 'Vegan', null, null],
+            ['Ann', 'ann@gmail.com', '555 0100', 'paid', 25.0, 'Vegan', null, null],
             ['bo', 'bo@gmail.com', null, 'unpaid', 0.0, null, null, null],
             ['Cy', 'cy@gmail.com', null, 'paid', 7.25, null, null, null],
             ['Wait', 'wait@gmail.com', null, 'paid', 12.5, null, null, null],

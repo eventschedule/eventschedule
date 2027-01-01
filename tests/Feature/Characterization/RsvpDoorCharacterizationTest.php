@@ -215,13 +215,13 @@ class RsvpDoorCharacterizationTest extends TestCase
         $guest = Sale::where('email', 'sam@gmail.com')->sole();
 
         $this->assertSame(
-            ['+555', 'rsvp', 'paid', 0.0, $primary->id, 1, 'en', 'boost', 'paid', UrlUtils::encodeId($campaign), $campaign, $link->id, 'vegan, nuts', 'hi'],
+            ['555', 'rsvp', 'paid', 0.0, $primary->id, 1, 'en', 'boost', 'paid', UrlUtils::encodeId($campaign), $campaign, $link->id, 'vegan, nuts', 'hi'],
             [$primary->phone, $primary->payment_method, $primary->status, (float) $primary->payment_amount, $primary->group_id, (int) $primary->ad_consent,
                 $primary->language_code, $primary->utm_source, $primary->utm_medium, $primary->utm_campaign, $primary->boost_campaign_id,
                 $primary->promoter_link_id, $primary->custom_value3, $primary->custom_value1]
         );
         $this->assertSame(
-            ['Sam', '+777', 'rsvp', 'paid', $primary->id, $link->id, 'en', 'vegan, nuts', 'hi', null, $primary->event_date],
+            ['Sam', '777', 'rsvp', 'paid', $primary->id, $link->id, 'en', 'vegan, nuts', 'hi', null, $primary->event_date],
             [$guest->name, $guest->phone, $guest->payment_method, $guest->status, $guest->group_id, $guest->promoter_link_id,
                 $guest->language_code, $guest->custom_value3, $guest->custom_value1, $guest->user_id, $guest->event_date]
         );

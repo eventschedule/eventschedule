@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Mail\EmailService;
+use App\Services\Messaging\PhoneReader;
 use App\Services\Ticketing\BuyersMail;
 use App\Services\Ticketing\EventTickets;
 use App\Support\LostTransaction;
@@ -318,7 +319,7 @@ class AppointmentService
             $sale->user_id = $user?->id;
             $sale->name = $data['name'];
             $sale->email = $data['email'];
-            $sale->phone = ! empty($data['phone']) ? strip_tags(trim($data['phone'])) : null;
+            $sale->phone = PhoneReader::read($data['phone'] ?? null, $role->country_code);
             $sale->event_date = $localDate;
             $sale->secret = strtolower(Str::random(32));
             $sale->guest_timezone = $data['guest_timezone'] ?? null;

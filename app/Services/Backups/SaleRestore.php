@@ -9,6 +9,7 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Models\SaleRefund;
 use App\Models\SaleTicket;
+use App\Services\Messaging\PhoneReader;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -39,7 +40,8 @@ final class SaleRestore
         $sale->user_id = null;
         $sale->name = $data['name'];
         $sale->email = $data['email'];
-        $sale->phone = $data['phone'] ?? null;
+        // As it was kept: the door that made the sale read it.
+        $sale->phone = PhoneReader::tidy($data['phone'] ?? null);
         $sale->secret = Str::random(32);
         $sale->event_date = $data['event_date'] ?? null;
         $sale->subdomain = $role->subdomain;

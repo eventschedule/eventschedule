@@ -12,6 +12,7 @@ use App\Models\SeatingSection;
 use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
 use App\Services\Events\Occurrences;
+use App\Services\Messaging\PhoneReader;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\Seating\BoxOfficeSeatingService;
 use App\Services\Seating\SeatingMapService;
@@ -540,6 +541,8 @@ class BoxOfficeController extends Controller
                 'name' => $seat->sale->name,
                 'email' => $seat->sale->email,
                 'phone' => $seat->sale->phone,
+                // What a link may dial: a number kept as it was typed can be two, or a word.
+                'phone_link' => PhoneReader::dialable($seat->sale->phone),
                 'status' => $seat->sale->status,
                 'ticket' => $seat->saleTicket?->ticket?->type,
                 'band' => $seat->saleTicket?->ticket?->seating_band,

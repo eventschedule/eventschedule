@@ -91,7 +91,7 @@
                     <p class="request-line"><a href="mailto:{{ $bookingSale->email }}" class="event-link" dir="ltr">{{ $bookingSale->email }}</a></p>
                     @endif
                     @if ($bookingSale?->phone)
-                    <p class="request-line"><a href="tel:{{ $bookingSale->phone }}" class="event-link" dir="ltr">{{ $bookingSale->phone }}</a></p>
+                    <p class="request-line"><x-phone-link :phone="$bookingSale->phone" class="event-link" /></p>
                     @endif
                     @if ($bookingSale && $bookingSale->payment_amount > 0)
                     <p class="request-line is-quiet">{{ \App\Utils\MoneyUtils::format((float) $bookingSale->payment_amount, $event->ticket_currency_code) }} &middot; {{ $bookingSale->status === 'paid' ? __('messages.paid') : __('messages.unpaid') }}</p>
@@ -157,7 +157,7 @@
                         <a href="mailto:{{ $event->contact_email }}" class="event-link" dir="ltr">{{ $event->contact_email }}</a>
                         @endif
                         @if ($event->contact_phone)
-                        <a href="tel:{{ $event->contact_phone }}" class="event-link {{ $event->contact_email ? 'ms-3' : '' }}" dir="ltr">{{ $event->contact_phone }}</a>
+                        <x-phone-link :phone="$event->contact_phone" class="event-link {{ $event->contact_email ? 'ms-3' : '' }}" />
                         @endif
                     </p>
                     @endif

@@ -29,7 +29,7 @@ use Tests\TestCase;
  * order primary and audit row of a cart posted out of order, the webhooks in the order they go
  * out, the sale's attribution, and the stock and gift card rules the order's transaction holds.
  *
- * 134 breaks were planted in checkout(), rsvp() and the leg pipeline before the reshape. Nine
+ * 134 breaks were planted in checkout(), rsvp() and the leg pipeline before the reshape. Seven
  * cannot be seen by any request, and say why here:
  * - the RSVP's lock on the event row only matters between two requests at once;
  * - installments_consent is always true when a plan is asked for, because TicketCheckoutRequest
@@ -38,8 +38,6 @@ use Tests\TestCase;
  *   event_date;
  * - the legs' quantity filter and the donation's floor at zero: prepareForValidation() drops a
  *   zero quantity and the rules refuse a negative donation before the legs are read;
- * - strip_tags() on a buyer's phone, in both the checkout and the RSVP: Sale's saving hook passes
- *   every phone through PhoneUtils::normalize();
  * - the house limit beside pass advance bookings, and the seat balance of a guest's own line: both
  *   need a fixture of their own (reserved pass seats, a seated per-attendee map), and both bodies
  *   move unchanged (LegStock, CheckOut::claimSeatsForLeg()).

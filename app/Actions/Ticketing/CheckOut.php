@@ -234,7 +234,7 @@ final class CheckOut
         $sale->language_code = $input->language;
         $sale->name = $input->name;
         $sale->email = $input->email;
-        $sale->phone = $input->phone ? strip_tags(trim($input->phone)) : null;
+        $sale->phone = SaleIdentity::phone($event, $input->phone);
         $sale->event_date = $leg['event_date'];
         $sale->subdomain = $input->subdomain;
         $sale->event_id = $event->id;

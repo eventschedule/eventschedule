@@ -5,15 +5,35 @@ namespace App\Services\Ticketing;
 use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Sale;
+use App\Services\Messaging\PhoneReader;
 use App\Utils\UrlUtils;
 
 /**
- * Two halves of a new sale row that a checkout leg and an RSVP write alike: where the buyer came
- * from, and their answers to the event's own questions. Were two copies, one in OpenLegSale and
+ * The parts of a new sale row that every door writes alike: where the buyer came from, their number,
+ * and their answers to the event's own questions. Were two copies, one in OpenLegSale and
  * one in TicketController::rsvp() (docs/REFACTOR_PLAN.md, Stage 4).
  */
 final class SaleIdentity
 {
+    /**
+     * The number a buyer typed, as the sale keeps it: read with the country of the schedule that
+     * owns the event, and as typed where that leaves a doubt (PhoneReader). Asked once, by the door
+     * that makes the sale, and never by a later save, which knows no more than the door did.
+     *
+     * @param  mixed  $typed  as posted: a form that does not ask for a phone does not check one
+     */
+    public static function phone(Event $event, mixed $typed): ?string
+    {
+        if (PhoneReader::tidy($typed) === null) {
+            return null;
+        }
+
+        // An event from before events.creator_role_id belongs to the schedule it was first put on.
+        $owning = $event->creatorRole ?? $event->roles->sortBy(fn ($role) => $role->pivot->id)->first();
+
+        return PhoneReader::read($typed, $owning?->country_code);
+    }
+
     /** The UTM attribution the door read (the session's, else the cookie's), onto the sale. */
     public static function attribute(Sale $sale, array $utmParams): void
     {
