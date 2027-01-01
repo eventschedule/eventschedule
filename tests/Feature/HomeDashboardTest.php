@@ -661,7 +661,7 @@ class HomeDashboardTest extends TestCase
         $card = substr($card, 0, (int) strpos($card, '</section>'));
         // Since the 2026-11 redesign a row leads with its time, not a picture, and no other
         // card's small picture leaks into it.
-        $this->assertStringContainsString('w-[4.25rem] shrink-0', $card, 'the row\'s time column');
+        $this->assertStringContainsString('w-[5.25rem] shrink-0', $card, 'the row\'s time column');
         $this->assertStringNotContainsString('w-10 h-10 rounded-lg', $card);
     }
 

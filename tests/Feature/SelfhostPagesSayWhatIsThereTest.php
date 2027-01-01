@@ -75,6 +75,7 @@ class SelfhostPagesSayWhatIsThereTest extends TestCase
 
         $this->assertMatchesRegularExpression('/id="month-year-title".*?<time[^>]*>'.preg_quote($month, '/').'</s', $html);
         $this->assertStringContainsString(__('messages.no_events_in_month', ['month' => $month], 'he'), $html);
+        $this->assertMatchesRegularExpression('/<span class="w-\[5\.25rem\][^"]*">\s*<span class="block">[^<]+<\/span>\s*<span class="block[^"]*"><bdi dir="ltr">/', $html, 'the time of a coming event stands under its date, on the side the page reads from');
         $this->assertStringNotContainsString(__('messages.no_scheduled_events', [], 'he'), $html, 'it stands right under what is coming up');
 
         // The amount is held left to right, and not the line it stands on.

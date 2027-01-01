@@ -118,11 +118,11 @@
                 {{-- Today's rows lead with the time; any other day leads with the day, and the time
                      follows it. Either way in the brand colour: a scheduled thing leads with when,
                      in blue (the design review of 2026-11). --}}
-                <span class="w-[4.25rem] shrink-0 text-[13px] font-semibold leading-tight tabular-nums text-[var(--brand-blue)]" dir="auto">
+                <span class="w-[5.25rem] shrink-0 text-[13px] font-semibold leading-tight tabular-nums text-[var(--brand-blue)]">
                     @if ($whenLine)
                         <span class="block">{{ $whenLine }}</span>
                     @endif
-                    <span class="block whitespace-nowrap {{ $whenLine ? 'font-normal text-gray-500 dark:text-gray-400' : '' }}" dir="ltr">{{ $row['time'] }}</span>
+                    <span class="block whitespace-nowrap {{ $whenLine ? 'font-normal text-gray-500 dark:text-gray-400' : '' }}"><bdi dir="ltr">{{ $row['time'] }}</bdi></span>
                 </span>
 
                 <div class="min-w-0 flex-1 flex flex-col gap-0.5">
