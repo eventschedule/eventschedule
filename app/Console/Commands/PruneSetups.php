@@ -58,6 +58,7 @@ class PruneSetups extends Command
         return self::SUCCESS;
     }
 
+    /** @param  Builder<SetupRequest>  $requests */
     private function forget(Builder $requests): int
     {
         $count = 0;
