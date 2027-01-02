@@ -85,6 +85,7 @@ final class FeedbackRequests
         [$own, $elsewhere] = $pages->partition(fn (Sale $sale) => $sale->event->creatorRole && ! $sale->event->creatorRole->is_deleted
             && $sale->event->creatorRole->subdomain === $sale->subdomain);
 
+        /** @var EloquentCollection<int, Event> $events */
         $events = (new EloquentCollection($elsewhere->pluck('event')->all()))->unique()->load('roles');
         LinkRights::load($events);
 
