@@ -263,8 +263,7 @@
                  degrades to "You are on the list" with the form simply vanished. $errors is shared
                  with every view by ShareErrorsFromSession, so no controller flag is needed.
 
-                 Deliberately not rendering __($status): those strings resolve from the FRAMEWORK's
-                 English passwords.php (this repo ships no resources/lang/*/passwords.php), and they
+                 Deliberately not rendering __($status): those strings (passwords.php)
                  talk about a password reset the visitor never asked for. --}}
             <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700 text-center">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">

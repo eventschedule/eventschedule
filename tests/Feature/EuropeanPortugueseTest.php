@@ -51,7 +51,7 @@ class EuropeanPortugueseTest extends TestCase
         'Carregando' => '/\b(Carregando|Salvando|Enviando|Processando)\b/u',
     ];
 
-    private const FILES = ['messages', 'marketing', 'accessibility', 'validation'];
+    private const FILES = ['messages', 'marketing', 'accessibility', 'validation', 'auth', 'passwords'];
 
     public function test_pt_pt_is_a_supported_language_next_to_pt(): void
     {

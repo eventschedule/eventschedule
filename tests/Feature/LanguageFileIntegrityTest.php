@@ -22,9 +22,9 @@ use Tests\TestCase;
  */
 class LanguageFileIntegrityTest extends TestCase
 {
-    private const FILES = ['messages.php', 'marketing.php', 'accessibility.php', 'validation.php'];
+    private const FILES = ['messages.php', 'marketing.php', 'accessibility.php', 'validation.php', 'auth.php', 'passwords.php'];
 
-    /** English has no validation.php: its words are the framework's own. */
+    /** English has no validation.php, auth.php or passwords.php: its words are the framework's own. */
     private const ENGLISH_IN_FRAMEWORK = 'vendor/laravel/framework/src/Illuminate/Translation/lang/en/';
 
     /** @return array<int, string> */

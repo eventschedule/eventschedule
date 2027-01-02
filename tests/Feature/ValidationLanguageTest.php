@@ -62,6 +62,35 @@ class ValidationLanguageTest extends TestCase
         $this->assertSame([], $missing, "Laravel answers these in English. Add them to resources/lang/{language}/validation.php:\n".implode("\n", $missing));
     }
 
+    /** Signing in and resetting a password: the framework has these in English only, too. */
+    public function test_signing_in_and_resetting_a_password_speak_every_language(): void
+    {
+        $missing = [];
+
+        foreach (['auth', 'passwords'] as $file) {
+            $english = require base_path("vendor/laravel/framework/src/Illuminate/Translation/lang/en/{$file}.php");
+
+            foreach ($this->languages() as $language) {
+                foreach ($english as $key => $line) {
+                    if (in_array(__("{$file}.{$key}", [], $language), [$line, "{$file}.{$key}"], true)) {
+                        $missing[] = "{$language}: {$file}.{$key}";
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, "Laravel says these in English. Add them to resources/lang/{language}:\n".implode("\n", $missing));
+    }
+
+    public function test_a_wrong_password_is_refused_in_the_readers_language(): void
+    {
+        $owner = $this->createOwner();
+        $owner->forceFill(['language_code' => 'de'])->save();
+
+        $this->actingAs($owner)->post(route('password.confirm'), ['password' => 'not-it'])
+            ->assertSessionHasErrors(['password' => 'Das Passwort ist falsch.']);
+    }
+
     /** A field is called what its label calls it, so a label that is reworded takes the name along. */
     public function test_a_field_is_named_in_the_words_of_its_label(): void
     {
