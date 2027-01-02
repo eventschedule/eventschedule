@@ -48,6 +48,7 @@ use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Database\Console\Migrations\MigrateCommand as LaravelMigrateCommand;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Session\Middleware\StartSession as BaseStartSession;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\Artisan;
@@ -144,6 +145,7 @@ class AppServiceProvider extends ServiceProvider
         $this->usePluralRules();
         $this->configureInstall();
         $this->registerBladeDirectives();
+        Paginator::defaultView('partials.pager');
         $this->registerPolicies();
         $this->bindUserRoles();
         $this->logQueriesForDusk();

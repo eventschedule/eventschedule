@@ -344,6 +344,6 @@
 
 @if ($salesPart !== 'rows' && $sales->hasPages())
 <div class="page-pager" data-sales-pager>
-    {{ $sales->links('ticket.partials.sales-pager') }}
+    {{ $sales->links() }}
 </div>
 @endif

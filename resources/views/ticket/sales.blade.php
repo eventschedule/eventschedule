@@ -57,62 +57,6 @@
             #sales-pager .page-pager {
               margin-top: 1.5rem;
             }
-            .sales-pager {
-              display: flex;
-              flex-wrap: wrap;
-              align-items: center;
-              justify-content: space-between;
-              gap: 0.625rem 1.25rem;
-            }
-            .sales-pager-count {
-              margin: 0;
-              font-size: 0.875rem;
-              font-variant-numeric: tabular-nums;
-              color: rgb(var(--ap-ink-2));
-            }
-            .sales-pager-track {
-              display: flex;
-              align-items: center;
-              gap: 0.125rem;
-              padding: 0.125rem;
-              border: 1px solid rgb(var(--ap-border-strong));
-              border-radius: 0.625rem;
-              background: rgb(var(--ap-surface));
-            }
-            .sales-pager-key {
-              display: inline-flex;
-              align-items: center;
-              justify-content: center;
-              min-width: 2.5rem;
-              height: 2.5rem;
-              padding-inline: 0.5rem;
-              border-radius: 0.5rem;
-              font-size: 0.875rem;
-              font-weight: 600;
-              font-variant-numeric: tabular-nums;
-              color: rgb(var(--ap-ink));
-              transition: background-color 0.15s;
-            }
-            a.sales-pager-key:hover,
-            .sales-pager-key.is-on {
-              background: rgb(var(--ap-surface-active));
-            }
-            a.sales-pager-key:focus-visible {
-              outline: 2px solid var(--brand-blue);
-              outline-offset: -2px;
-            }
-            .sales-pager-key.is-arrow {
-              font-size: 0.9375rem;
-              font-weight: 400;
-            }
-            .sales-pager-key.is-off,
-            .sales-pager-key.is-gap {
-              color: rgb(var(--ap-ink-4));
-            }
-            [dir="rtl"] .sales-pager-arrow {
-              display: inline-block;
-              transform: scaleX(-1);
-            }
             #sales-panel .sales-list thead {
               position: absolute;
               width: 1px;

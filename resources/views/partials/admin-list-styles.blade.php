@@ -269,3 +269,74 @@
         gap: 1.5rem;
       }
     }
+    /* The pager under a list (partials/pager): what this page holds at the start, the pages at the end. */
+    .ap-pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem 1.25rem;
+    }
+    .ap-pager-count {
+      margin: 0;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      color: rgb(var(--ap-ink-2));
+    }
+    .ap-pager-track {
+      display: flex;
+      align-items: center;
+      gap: 0.125rem;
+      padding: 0.125rem;
+      border: 1px solid rgb(var(--ap-border-strong));
+      border-radius: 0.625rem;
+      background: rgb(var(--ap-surface));
+    }
+    .ap-pager-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.75rem;
+      height: 2.75rem;
+      padding-inline: 0.5rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: rgb(var(--ap-ink));
+      transition: background-color 0.15s;
+    }
+    a.ap-pager-key:hover,
+    .ap-pager-key.is-on {
+      background: rgb(var(--ap-surface-active));
+    }
+    /* In the dark the active surface is darker than the card and all but the same: the page you are
+       on and the one pointed at are drawn lighter there. */
+    .dark a.ap-pager-key:hover {
+      background: rgb(var(--ap-surface-hover));
+    }
+    .dark .ap-pager-key.is-on {
+      background: rgb(var(--ap-border-strong));
+    }
+    a.ap-pager-key:focus-visible {
+      outline: 2px solid var(--brand-blue);
+      outline-offset: -2px;
+    }
+    .ap-pager-key.is-arrow {
+      font-size: 0.9375rem;
+      font-weight: 400;
+    }
+    .ap-pager-key.is-off,
+    .ap-pager-key.is-gap {
+      color: rgb(var(--ap-ink-4));
+    }
+    [dir="rtl"] .ap-pager-arrow {
+      display: inline-block;
+      transform: scaleX(-1);
+    }
+    /* A dozen keys are wider than a phone: there the arrows and the page you are on are enough. */
+    @media (max-width: 639px) {
+      .ap-pager-key:not(.is-arrow):not(.is-on) {
+        display: none;
+      }
+    }
