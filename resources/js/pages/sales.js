@@ -178,7 +178,7 @@ function loadWaitlist(url) {
 }
 
 function bindWaitlistPagination() {
-    document.querySelectorAll('#waitlist-table nav[role="navigation"] a').forEach(function(link) {
+    document.querySelectorAll('#waitlist-table .ap-pager a').forEach(function(link) {
         link.addEventListener('click', function(e) {
             e.preventDefault();
             loadWaitlist(this.href);
@@ -259,7 +259,7 @@ function loadFeedback(url) {
 }
 
 function bindFeedbackPagination() {
-    document.querySelectorAll('#feedback-table nav[role="navigation"] a').forEach(function(link) {
+    document.querySelectorAll('#feedback-table .ap-pager a').forEach(function(link) {
         link.addEventListener('click', function(e) {
             e.preventDefault();
             var url = new URL(this.href);

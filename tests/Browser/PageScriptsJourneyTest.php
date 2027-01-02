@@ -1109,7 +1109,7 @@ class PageScriptsJourneyTest extends DuskTestCase
             $browser->waitUsing(10, 100, fn () => str_contains($this->firstCells($browser, '#waitlist-table')[0] ?? '', 'Waiter 01'), 'The waitlist was never sorted.');
 
             // Its second page, fetched in place, holds the one left.
-            $browser->script('Array.prototype.find.call(document.querySelectorAll("#waitlist-table nav[role=navigation] a"), function (a) { return /[?&]page=2/.test(a.href); }).click();');
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#waitlist-table .ap-pager a"), function (a) { return /[?&]page=2/.test(a.href); }).click();');
             $browser->waitUsing(10, 100, fn () => count($this->firstCells($browser, '#waitlist-table')) === 1, 'The waitlist\'s second page never came.');
             $this->assertStringContainsString('Zelda Oldest', $this->firstCells($browser, '#waitlist-table')[0]);
             $this->assertStringContainsString('/sales', $browser->driver->getCurrentURL(), 'paged in place');
@@ -1129,7 +1129,7 @@ class PageScriptsJourneyTest extends DuskTestCase
             // Sorted by who answered, then its second page: the last name in that order.
             $browser->script('document.querySelector("#feedback-table [data-sort=\"attendee_name\"]").click();');
             $browser->waitUsing(10, 100, fn () => str_contains(implode('|', $this->firstCells($browser, '#feedback-table')), 'Oldest Rater'), 'The feedback was never sorted.');
-            $browser->script('Array.prototype.find.call(document.querySelectorAll("#feedback-table nav[role=navigation] a"), function (a) { return /feedback_page=2/.test(a.href); }).click();');
+            $browser->script('Array.prototype.find.call(document.querySelectorAll("#feedback-table .ap-pager a"), function (a) { return /feedback_page=2/.test(a.href); }).click();');
             $browser->waitUsing(10, 100, fn () => ! str_contains($browser->script('return document.getElementById("feedback-table").textContent;')[0], 'Rater 49'), 'The feedback\'s second page never came.');
             $this->assertStringContainsString('Lovely Rater 50', $browser->script('return document.getElementById("feedback-table").textContent;')[0]);
 

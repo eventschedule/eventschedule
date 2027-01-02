@@ -46,4 +46,14 @@ class PortalPagerTest extends TestCase
         $this->assertStringNotContainsString('rel="prev"', $this->pager('en', 1));
         $this->assertStringNotContainsString('rel="next"', $this->pager('en', 5));
     }
+
+    /** The Sales page pages its waitlist and its feedback in place, and finds their links by this name. */
+    public function test_the_sales_page_finds_its_links(): void
+    {
+        $script = file_get_contents(resource_path('js/pages/sales.js'));
+
+        $this->assertStringContainsString('#waitlist-table .ap-pager a', $script);
+        $this->assertStringContainsString('#feedback-table .ap-pager a', $script);
+        $this->assertStringContainsString('<nav class="ap-pager"', $this->pager('en'));
+    }
 }
