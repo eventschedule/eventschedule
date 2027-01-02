@@ -79,6 +79,20 @@ class EventGraphicRowsTest extends TestCase
         $this->assertSame(0, $drawn(['qr_codes' => false]));
     }
 
+    /**
+     * Pressed as hard as PNG can be, twenty flyers held a web worker for four times as long, for a
+     * file three percent smaller. The two top bits of the second byte of the picture's data say how
+     * hard it was pressed (RFC 1950, FLEVEL), and 3 is the hardest.
+     */
+    public function test_the_finished_picture_is_not_pressed_at_the_slowest_level(): void
+    {
+        $file = $this->design(3)->generate();
+        $data = strpos($file, 'IDAT');
+
+        $this->assertNotFalse($data);
+        $this->assertLessThan(3, ord($file[$data + 5]) >> 6);
+    }
+
     public function test_the_border_goes_around_the_graphic_and_covers_none_of_it(): void
     {
         $header = $this->solid(1600, 200, [220, 20, 20]);

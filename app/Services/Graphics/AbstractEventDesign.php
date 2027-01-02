@@ -15,6 +15,13 @@ use Illuminate\Support\Facades\Log;
 
 abstract class AbstractEventDesign
 {
+    /**
+     * How hard the finished picture is pressed, 0 to 9. The picture is the same at every level. At 9
+     * that was four fifths of the time a graphic took (3.4 s of 4.3 for twenty flyers, three times
+     * that on a small server, with a web worker held) for a file three percent smaller.
+     */
+    private const PNG_LEVEL = 5;
+
     protected Role $role;
 
     protected Collection $events;
@@ -231,7 +238,7 @@ abstract class AbstractEventDesign
         ob_start();
 
         // Ensure PNG transparency is preserved
-        imagepng($this->im, null, 9, PNG_ALL_FILTERS);
+        imagepng($this->im, null, self::PNG_LEVEL, PNG_ALL_FILTERS);
 
         $imageData = ob_get_contents();
         ob_end_clean();
