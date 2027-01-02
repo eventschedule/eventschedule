@@ -256,6 +256,11 @@ return [
     // declined vendor's photo after a month.
     'app-prune-vendor-map-drafts' => ['run' => ['app:prune-vendor-map-drafts' => []], 'every' => 'hourly', 'overlap' => 30],
 
+    // "Describe it": a request whose worker was killed, or that nobody answered for three days, ends and
+    // is mailed; then what people sent is let go of when its time is over (the privacy policy's).
+    'app-finish-setups' => ['run' => ['app:finish-setups' => []], 'every' => 'everyMinute', 'overlap' => 5, 'only' => 'nexus'],
+    'app-prune-setups' => ['run' => ['app:prune-setups' => []], 'every' => 'hourly', 'overlap' => 30, 'only' => 'nexus'],
+
     // The flyers the flyer maker's Publish left waiting (FlyerHandoff), after their two hours.
     'app-prune-tool-handoffs' => ['run' => ['app:prune-tool-handoffs' => []], 'every' => 'hourly', 'overlap' => 15],
 

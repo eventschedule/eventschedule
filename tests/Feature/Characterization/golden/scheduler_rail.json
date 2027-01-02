@@ -823,6 +823,30 @@
         ]
     },
     {
+        "name": "app-finish-setups",
+        "0": "* * * * *",
+        "1": "UTC",
+        "2": "overlap 5",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "app:finish-setups []"
+        ]
+    },
+    {
+        "name": "app-prune-setups",
+        "0": "0 * * * *",
+        "1": "UTC",
+        "2": "overlap 30",
+        "3": "scheduler.log",
+        "selfhost": [],
+        "hosted": [],
+        "nexus with boosts and ads": [
+            "app:prune-setups []"
+        ]
+    },
+    {
         "name": "app-prune-tool-handoffs",
         "0": "0 * * * *",
         "1": "UTC",

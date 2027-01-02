@@ -6,6 +6,7 @@ use App\Models\MarketingExperimentStat;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Analytics\CounterUtils;
+use App\Services\Setups\DescribeIt;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +142,22 @@ final class HeroExperiment
     ];
 
     /**
+     * The homepage with "Describe it" at its top (DescribeIt, switched on at /admin/settings): one page
+     * for everybody, so a baseline of its own and never an arm against VARIANTS. Turning the switch moves
+     * the whole measure to the other key at once, and both keep their counts. Sending the box is the
+     * press here, as pressing a sign-up link is. A rewritten headline gets a new key, as above.
+     */
+    public const DESCRIBE = [
+        self::DESCRIBE_KEY => [
+            'line1' => 'Describe your events.',
+            'line2' => "We set up the\u{00A0}rest.",
+            'subtitle' => "Say what your event calendar should do, with tickets or bookings if you need them. We build it and email you when it is\u{00A0}ready.",
+        ],
+    ];
+
+    public const DESCRIBE_KEY = 'home_describe';
+
+    /**
      * Round six, from 2026-12-22: the homepage written again that day ('pair_lights') against the one
      * before it ('pair_classic', which is 'home_today' of round four, page and words), split evenly so
      * the same traffic meets both. One headline; the subtitle is each page's own. A page round: ended
@@ -269,12 +286,12 @@ final class HeroExperiment
      */
     public static function variants(): array
     {
-        return self::$override['variants'] ?? self::VARIANTS;
+        return self::$override['variants'] ?? (DescribeIt::on() ? self::DESCRIBE : self::VARIANTS);
     }
 
     public static function defaultKey(): string
     {
-        return self::$override['default'] ?? self::DEFAULT;
+        return self::$override['default'] ?? (DescribeIt::on() ? self::DESCRIBE_KEY : self::DEFAULT);
     }
 
     /**
@@ -287,9 +304,13 @@ final class HeroExperiment
         self::$override = $variants === null ? null : ['variants' => $variants, 'default' => $default ?? array_key_first($variants)];
     }
 
+    /**
+     * A key to count under. The one the switch has just taken off the homepage too: for ten minutes the
+     * edge still serves that page, and an account it brought is that page's.
+     */
     public static function isVariant(mixed $key): bool
     {
-        return is_string($key) && array_key_exists($key, self::variants());
+        return is_string($key) && array_key_exists($key, self::$override['variants'] ?? self::VARIANTS + self::DESCRIBE);
     }
 
     /** The homepage a variant shows. A variant that names none shows today's. */

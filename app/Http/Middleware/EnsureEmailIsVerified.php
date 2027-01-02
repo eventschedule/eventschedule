@@ -41,6 +41,8 @@ class EnsureEmailIsVerified
         return $request->routeIs('verification.notice')
             || $request->routeIs('verification.verify')
             || $request->routeIs('verification.send')
+            // The page of a request sent from the homepage, where a code proves the address.
+            || $request->routeIs('setup.*')
             || $request->routeIs('logout');
     }
 }

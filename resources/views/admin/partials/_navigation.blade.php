@@ -55,6 +55,8 @@
             'private-calendars' => ['label' => __('messages.private_calendars'), 'href' => route('admin.private_calendars')],
             // Nexus only: sites that may be serving a copy of the marketing pages.
             'copies' => config('app.is_nexus') ? ['label' => __('messages.copies'), 'href' => route('admin.copies')] : null,
+            // Nexus only: what people asked us to set up from the homepage, and what the app lacks.
+            'setups' => config('app.is_nexus') ? ['label' => __('messages.describe_admin_nav'), 'href' => route('admin.setups')] : null,
             'feeds' => ['label' => __('messages.feeds_tab'), 'href' => route('admin.feeds')],
             'domains' => config('app.hosted') ? ['label' => __('messages.domains'), 'href' => route('admin.domains')] : null,
             'referrals' => config('app.hosted') ? ['label' => __('messages.referrals'), 'href' => route('admin.referrals')] : null,

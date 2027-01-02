@@ -9,6 +9,7 @@ use App\Services\Marketing\ExampleSchedules;
 use App\Services\Marketing\GitHubUtils;
 use App\Services\Marketing\HeroExperiment;
 use App\Services\Marketing\HomeQuotes;
+use App\View\Marketing\DescribeBox;
 use Illuminate\Http\Request;
 
 /**
@@ -26,6 +27,7 @@ class MarketingController extends Controller
         return view('marketing.daylight.home', [
             'discoverEvents' => DiscoveryWalls::home(),
             'hero' => HeroExperiment::forPage(),
+            'describe' => DescribeBox::forPage(),
             // The operator's quotes, nexus only: the homepage elsewhere is a selfhost's own.
             'homeQuotes' => config('app.is_nexus') ? HomeQuotes::forPage() : [],
         ]);

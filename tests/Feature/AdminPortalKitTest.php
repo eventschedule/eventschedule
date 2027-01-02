@@ -670,7 +670,7 @@ class AdminPortalKitTest extends TestCase
         // is drawn outlined until its own card is changed (admin.partials._quiet-saves), so the
         // one blue on the screen is the card somebody is filling in.
         $settings = file_get_contents(resource_path('views/admin/settings.blade.php'));
-        $this->assertSame(9, preg_match_all('/<x-brand-button type="submit" data-quiet-until-change>\{\{ __\(\'messages\.save\'\) \}\}<\/x-brand-button>/', $settings));
+        $this->assertSame(10, preg_match_all('/<x-brand-button type="submit" data-quiet-until-change>\{\{ __\(\'messages\.save\'\) \}\}<\/x-brand-button>/', $settings));
         $this->assertSame(0, preg_match_all('/<x-brand-button[^>]*size="sm"/', $settings));
         $this->assertSame(1, substr_count($settings, "@include('admin.partials._quiet-saves')"));
     }

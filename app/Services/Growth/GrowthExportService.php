@@ -44,7 +44,7 @@ class GrowthExportService
      * pulls knows whether they compare. Every bump is described in docs/GROWTH_DATA.md's changelog,
      * which GrowthDataDictionaryTest holds to this number.
      */
-    public const SCHEMA_VERSION = 34;
+    public const SCHEMA_VERSION = 35;
 
     /** How far ahead the schedule rows look for events on sale (upcoming_*). */
     public const UPCOMING_DAYS = 60;
@@ -885,6 +885,8 @@ class GrowthExportService
             'hero_test' => config('app.is_nexus') && ($hero = HeroExperiment::report()) !== null
                 ? [...$hero, 'daily' => HeroExperiment::daily()]
                 : null,
+            // "Describe it" on the homepage: how far the requests came, by door, and what they ask for.
+            'setup_requests' => config('app.is_nexus') ? SetupRequestStats::all() : null,
             'signups' => ['columns' => $signups['columns'], 'rows' => $signups['rows']],
             'schedules' => ['columns' => $schedules['columns'], 'rows' => $schedules['rows']],
         ];

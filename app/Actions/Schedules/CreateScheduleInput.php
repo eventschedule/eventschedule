@@ -35,5 +35,7 @@ final readonly class CreateScheduleInput
         public ?array $auroraStart = null,
         /** While testing (config app.is_testing) the schedule is made Enterprise, as the form's always was; the API's starts on Free. */
         public bool $enterpriseWhileTesting = false,
+        /** Made for somebody by App\Actions\Setups\ApplySetup, who has not seen it: its contact is not verified, whatever the account's is, so nobody but its team can open it, and no mail asks them to verify it. PutLive does both halves. */
+        public bool $heldBack = false,
     ) {}
 }

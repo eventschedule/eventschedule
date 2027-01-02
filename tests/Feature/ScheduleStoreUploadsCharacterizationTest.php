@@ -44,6 +44,7 @@ class ScheduleStoreUploadsCharacterizationTest extends TestCase
         }
 
         $this->assertStringEndsWith('.png', $role->getRawOriginal('profile_image_url'), 'the extension is lower-cased');
+        $this->assertSame($role->header_image_url, $role->headerImageUrl(), 'the picture is the header the page shows');
     }
 
     public function test_the_same_on_a_disk_that_is_not_local(): void

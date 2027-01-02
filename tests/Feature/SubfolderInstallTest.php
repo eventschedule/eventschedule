@@ -89,6 +89,8 @@ class SubfolderInstallTest extends TestCase
             'app/Services/Events/EventUrls.php' => 'put after a custom domain, which has no folder',
             'app/Services/Feeds/FeedNotifier.php' => 'made absolute by the mail, with app_url()',
             'app/Http/Controllers/SupportChatGuestController.php' => 'nexus only',
+            'app/View/Setups/SetupSays.php' => 'nexus only, and made absolute with app_url()',
+            'app/View/Setups/SetupProgress.php' => 'nexus only, and made absolute with app_url()',
             'resources/views/partials/support-presence.blade.php' => 'nexus only',
             'resources/views/partials/support-chat-widget.blade.php' => 'hosted only',
         ];

@@ -722,6 +722,7 @@
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
                 "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
+                "app:finish-setups [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "app:queue-owed-mail [] | translate_data_lock 900",
                 "app:sync-curator-sources [] | translate_data_lock 900",
@@ -752,6 +753,7 @@
                 "app:record-mrr [] | translate_data_lock 900",
                 "app:prune-cache [] | translate_data_lock 900",
                 "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "app:prune-setups [] | translate_data_lock 900",
                 "app:prune-tool-handoffs [] | translate_data_lock 900",
                 "app:setup-demo [] | translate_data_lock 900",
                 "federation:maintain [] | translate_data_lock 900",
@@ -833,6 +835,7 @@
                 "error: Scheduled command queue:work failed: queue:work broke",
                 "error: Scheduled command app:retry-failed-jobs failed: app:retry-failed-jobs broke",
                 "error: Scheduled command app:place-venues failed: app:place-venues broke",
+                "error: Scheduled command app:finish-setups failed: app:finish-setups broke",
                 "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
                 "error: Scheduled command app:queue-owed-mail failed: app:queue-owed-mail broke",
                 "error: Scheduled command app:sync-curator-sources failed: app:sync-curator-sources broke",
@@ -863,6 +866,7 @@
                 "error: Scheduled command app:record-mrr failed: app:record-mrr broke",
                 "error: Scheduled command app:prune-cache failed: app:prune-cache broke",
                 "error: Scheduled command app:prune-vendor-map-drafts failed: app:prune-vendor-map-drafts broke",
+                "error: Scheduled command app:prune-setups failed: app:prune-setups broke",
                 "error: Scheduled command app:prune-tool-handoffs failed: app:prune-tool-handoffs broke",
                 "error: Scheduled command app:setup-demo failed: app:setup-demo broke",
                 "error: Scheduled command federation:maintain failed: federation:maintain broke",
@@ -890,7 +894,7 @@
                 "error: Scheduled command app:notify-poll-option-changes failed: app:notify-poll-option-changes broke",
                 "error: Scheduled command app:update-geoip failed: app:update-geoip broke"
             ],
-            "reported": 59,
+            "reported": 61,
             "time_limit": "900"
         },
         "a minute later": {
@@ -902,6 +906,7 @@
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
                 "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
+                "app:finish-setups [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "calendar:scan-exposures [] | translate_data_lock 900"
             ],
@@ -963,10 +968,11 @@
                 "error: Scheduled command queue:work failed: queue:work broke",
                 "error: Scheduled command app:retry-failed-jobs failed: app:retry-failed-jobs broke",
                 "error: Scheduled command app:place-venues failed: app:place-venues broke",
+                "error: Scheduled command app:finish-setups failed: app:finish-setups broke",
                 "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
                 "error: Scheduled command calendar:scan-exposures failed: calendar:scan-exposures broke"
             ],
-            "reported": 5,
+            "reported": 6,
             "time_limit": "900"
         }
     },
@@ -1093,6 +1099,7 @@
                 "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
                 "app:retry-failed-jobs [] | translate_data_lock 900",
                 "app:place-venues [] | translate_data_lock 900",
+                "app:finish-setups [] | translate_data_lock 900",
                 "app:import-feeds [] | translate_data_lock 900",
                 "app:queue-owed-mail [] | translate_data_lock 900",
                 "app:sync-curator-sources [] | translate_data_lock 900",
@@ -1123,6 +1130,7 @@
                 "app:record-mrr [] | translate_data_lock 900",
                 "app:prune-cache [] | translate_data_lock 900",
                 "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "app:prune-setups [] | translate_data_lock 900",
                 "app:prune-tool-handoffs [] | translate_data_lock 900",
                 "app:setup-demo [] | translate_data_lock 900",
                 "federation:maintain [] | translate_data_lock 900",

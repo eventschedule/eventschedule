@@ -13,6 +13,7 @@ use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\Stay22Service;
+use App\Services\Setups\DescribeIt;
 use App\Support\HomeSchedule;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -451,6 +452,43 @@ class AdminSettingsController extends Controller
         );
 
         return redirect()->to(route('admin.settings').'#home-quotes')->with('success', __('messages.settings_saved'));
+    }
+
+    /**
+     * "Describe it" on the homepage: on or off, and how many requests a day the whole site takes
+     * (App\Services\Setups\DescribeIt). Its own endpoint, as the cards around it.
+     */
+    public function updateDescribeIt(Request $request): RedirectResponse
+    {
+        if (! auth()->user()->isAdmin()) {
+            return redirect()->back()->with('error', __('messages.not_authorized'));
+        }
+
+        abort_unless(DescribeIt::available(), 404);
+
+        $validated = $request->validate([
+            'describe_it' => ['nullable', 'boolean'],
+            'describe_it_per_day' => ['required', 'integer', 'min:0', 'max:'.DescribeIt::MAX_PER_DAY],
+        ]);
+
+        if (is_demo_mode()) {
+            return redirect()->route('admin.settings')->with('error', __('messages.demo_mode_settings_disabled'));
+        }
+
+        $before = ['describe_it' => DescribeIt::chosen(), 'describe_it_per_day' => DescribeIt::perDay()];
+        DescribeIt::save((bool) ($validated['describe_it'] ?? false), (int) $validated['describe_it_per_day']);
+
+        AuditService::log(
+            AuditService::ADMIN_SETTINGS_UPDATE,
+            auth()->id(),
+            null,
+            null,
+            $before,
+            ['describe_it' => DescribeIt::chosen(), 'describe_it_per_day' => DescribeIt::perDay()],
+            'Updated "Describe it" on the homepage',
+        );
+
+        return redirect()->to(route('admin.settings').'#describe-it')->with('success', __('messages.settings_saved'));
     }
 
     /**

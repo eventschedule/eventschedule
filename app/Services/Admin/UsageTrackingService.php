@@ -52,6 +52,10 @@ class UsageTrackingService
     // A flyer dropped on the homepage by somebody with no schedule yet, so counted under role 0.
     const GEMINI_READ_HOME_FLYER = 'gemini_read_home_flyer';
 
+    // One call to the model for a visitor's setup request (App\Services\Setups), before there is a
+    // schedule, so counted under role 0. What a whole request took is on its own row (model_use).
+    const GEMINI_SETUP = 'gemini_setup';
+
     // YouTube
     const YOUTUBE_SEARCH = 'youtube_search';
 

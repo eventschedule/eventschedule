@@ -695,7 +695,7 @@
                         @if ($event && auth()->user()->canEditEvent($event))
                             <a href="{{ app_url(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)], false)) }}">{{ __('messages.edit_event') }}</a>
                         @endif
-                        <a href="{{ app_url(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule'], false)) }}">{{ __('messages.manage') }} <span aria-hidden="true">&rarr;</span></a>
+                        <a href="{{ app_url(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule'], false)) }}">{{ __('messages.manage') }} <span aria-hidden="true">{!! is_rtl() ? '&larr;' : '&rarr;' !!}</span></a>
                     </span>
                 </div>
             </div>

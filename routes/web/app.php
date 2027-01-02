@@ -27,6 +27,7 @@ use App\Http\Controllers\AdminRevenueController;
 use App\Http\Controllers\AdminSaleController;
 use App\Http\Controllers\AdminScheduleController;
 use App\Http\Controllers\AdminSettingsController;
+use App\Http\Controllers\AdminSetupController;
 use App\Http\Controllers\AdminSupportChatController;
 use App\Http\Controllers\AdminTranslationController;
 use App\Http\Controllers\AdminUsageController;
@@ -797,6 +798,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/settings/monetization', [AdminSettingsController::class, 'updateAdsSettings'])->name('admin.settings.update_ads');
         Route::post('/admin/settings/accommodation', [AdminSettingsController::class, 'updateStay22Settings'])->name('admin.settings.update_stay22');
         Route::post('/admin/settings/home-quotes', [AdminSettingsController::class, 'updateHomeQuotes'])->name('admin.settings.update_home_quotes');
+        Route::post('/admin/settings/describe-it', [AdminSettingsController::class, 'updateDescribeIt'])->name('admin.settings.update_describe_it');
         Route::post('/admin/settings/currency', [AdminSettingsController::class, 'updateCurrencySettings'])->name('admin.settings.update_currency');
         Route::post('/admin/settings/home-schedule', [AdminSettingsController::class, 'updateHomeSchedule'])->name('admin.settings.update_home_schedule');
         Route::post('/admin/settings/site-address', [SiteAddressController::class, 'update'])->name('admin.settings.update_site_address');
@@ -852,6 +854,11 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/copies/{hash}/check', [AdminCopyController::class, 'check'])
             ->name('admin.copies.check')
             ->middleware('throttle:10,1');
+        // What people asked us to set up from the homepage. Nexus only, as above.
+        Route::get('/admin/setups', [AdminSetupController::class, 'index'])->name('admin.setups');
+        Route::post('/admin/setups/{hash}/decide', [AdminSetupController::class, 'decide'])->name('admin.setups.decide');
+        Route::post('/admin/setups/topics/{topic}', [AdminSetupController::class, 'topic'])->name('admin.setups.topic');
+        Route::post('/admin/setups/topics/{topic}/tell', [AdminSetupController::class, 'tell'])->name('admin.setups.tell');
         Route::get('/admin/blocked', [AdminBlockController::class, 'index'])->name('admin.blocked');
         Route::post('/admin/blocked/list', [AdminBlockController::class, 'storeEntry'])->name('admin.blocked.entry.store');
         Route::post('/admin/blocked/list/{hash}/remove', [AdminBlockController::class, 'removeEntry'])->name('admin.blocked.entry.remove');

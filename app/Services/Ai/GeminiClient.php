@@ -190,17 +190,22 @@ final class GeminiClient
         }
 
         if ($httpCode !== 200) {
-            return self::failure($response, $httpCode, $prompt);
+            return self::failure($response, $httpCode, $prompt, ! empty($options['private']));
         }
 
         $data = json_decode($response, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            \Log::error('Failed to parse Gemini API response: '.$response);
+            \Log::error('Failed to parse Gemini API response: '.self::loggable($response, ! empty($options['private'])));
             throw new \Exception('Invalid JSON response from Gemini API');
         }
 
+        // Counted before the answer is looked at: an answer that is no use was paid for all the same.
+        if (isset($options['on_usage'])) {
+            ($options['on_usage'])((array) ($data['usageMetadata'] ?? []));
+        }
+
         if (! isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-            \Log::error('Unexpected Gemini API response structure: '.json_encode($data));
+            \Log::error('Unexpected Gemini API response structure: '.self::loggable((string) json_encode($data), ! empty($options['private'])));
             throw new \Exception('Unexpected response structure from Gemini API');
         }
 
@@ -284,28 +289,31 @@ final class GeminiClient
      * An answer that is not a 200: null for a spent quota or an overloaded model (reported to
      * Sentry, never shown), and an exception with Gemini's own message, or the status, otherwise.
      */
-    private static function failure($response, int $httpCode, $prompt)
+    private static function failure($response, int $httpCode, $prompt, bool $private = false)
     {
-        \Log::error('Gemini API error response: '.$response);
+        $logged = self::loggable($response, $private);
+        \Log::error('Gemini API error response: '.$logged);
 
         // Try to extract the specific error message from the response
         $errorData = json_decode($response, true);
         if (json_last_error() === JSON_ERROR_NONE && isset($errorData['error']['message'])) {
             $errorMessage = $errorData['error']['message'];
             $errorStatus = $errorData['error']['status'] ?? null;
+            // What is thrown is reported, so a private request's error goes by its status alone.
+            $said = $private ? (string) $errorStatus : $errorMessage;
 
             // Check if this is a quota exceeded error
             if (str_contains($errorMessage, 'quota') || str_contains($errorMessage, 'Quota exceeded')) {
                 // Log to Sentry but don't throw - return null so user doesn't see error
-                $exception = new \Exception('Gemini API quota exceeded: '.$errorMessage);
+                $exception = new \Exception('Gemini API quota exceeded: '.$said);
 
-                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt): void {
+                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $logged, $prompt): void {
                     $scope->setLevel(Severity::error());
                     $scope->setTag('service', 'gemini');
                     $scope->setTag('error_type', 'quota_exceeded');
                     $scope->setContext('gemini_api', [
                         'http_code' => $httpCode,
-                        'response' => $response,
+                        'response' => $logged,
                         'prompt_length' => strlen($prompt),
                     ]);
                     \Sentry\captureException($exception);
@@ -320,16 +328,16 @@ final class GeminiClient
                 str_contains(strtolower($errorMessage), 'overloaded') ||
                 str_contains(strtolower($errorMessage), 'overload')) {
                 // Log to Sentry but don't throw - return null so user doesn't see error
-                $exception = new \Exception('Gemini API model overloaded: '.$errorMessage);
+                $exception = new \Exception('Gemini API model overloaded: '.$said);
 
-                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $response, $prompt, $errorStatus): void {
+                \Sentry\withScope(function (Scope $scope) use ($exception, $httpCode, $logged, $prompt, $errorStatus): void {
                     $scope->setLevel(Severity::warning());
                     $scope->setTag('service', 'gemini');
                     $scope->setTag('error_type', 'model_overloaded');
                     $scope->setContext('gemini_api', [
                         'http_code' => $httpCode,
                         'status' => $errorStatus,
-                        'response' => $response,
+                        'response' => $logged,
                         'prompt_length' => strlen($prompt),
                     ]);
                     \Sentry\captureException($exception);
@@ -338,10 +346,20 @@ final class GeminiClient
                 return null;
             }
 
-            throw new \Exception($errorMessage);
+            throw new \Exception($said);
         }
 
         throw new \Exception('Gemini API request failed with status code: '.$httpCode);
+    }
+
+    /**
+     * An answer as a log may hold it: whole, or only its length where the caller said that what it
+     * sent is private ('private' in $options). A log is read by people and programs that must not
+     * meet a stranger's text there.
+     */
+    private static function loggable(mixed $response, bool $private): string
+    {
+        return $private ? '(private, '.strlen((string) $response).' bytes)' : (string) $response;
     }
 
     /**
@@ -376,6 +394,8 @@ final class GeminiClient
      *   timeout      seconds
      *   stage        a name for this call, for a test's fake responder and nothing else
      *   images       [['data' => bytes, 'mime' => type], ...] pictures sent before the prompt
+     *   private      true keeps every answer, an error's too, out of the log and out of Sentry
+     *   on_usage     a closure given Gemini's own count of the tokens (usageMetadata) for each answer
      */
     public static function structured(string $prompt, array $options = []): ?array
     {
@@ -389,6 +409,11 @@ final class GeminiClient
         }
         if (! empty($options['images'])) {
             $request['images'] = $options['images'];
+        }
+        foreach (['private', 'on_usage'] as $key) {
+            if (! empty($options[$key])) {
+                $request[$key] = $options[$key];
+            }
         }
         if (! empty($options['thinking_level'])) {
             $request['thinking_level'] = $options['thinking_level'];

@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounts;
 
+use App\Models\SetupRequest;
 use App\Models\User;
 use App\Services\Mail\InstallMail;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ class PersonalDataExportService
         'event_videos', 'event_poll_votes', 'carpool_offers', 'carpool_requests', 'carpool_reviews',
         'carpool_reports', 'support_conversations', 'referrals', 'boost_campaigns', 'webhooks',
         'audit_logs', 'sessions', 'realtime_hits', 'user_active_days', 'event_feeds', 'boost_partners',
-        'vendor_map_occupants',
+        'vendor_map_occupants', 'setup_requests', 'setup_topics',
     ];
 
     /**
@@ -146,6 +147,8 @@ class PersonalDataExportService
             // person typed for the organizer, and the answer.
             'vendor_map_spots' => $this->rows('vendor_map_occupants', fn ($q) => $q->where('user_id', $user->id),
                 ['vendor_map_id', 'spot_id', 'event_date', 'kind', 'status', 'placeholder_name', 'sells', 'categories', 'phone', 'note', 'decided_at', 'created_at']),
+            'schedules_asked_for' => $this->setups($user, $email),
+            'features_to_hear_about' => $this->rows('setup_topics', fn ($q) => $q->where('user_id', $user->id), ['topic', 'created_at']),
             'calendar_connections' => [
                 'google' => (bool) $user->google_token,
                 'microsoft' => (bool) $user->microsoft_token,
@@ -268,6 +271,29 @@ class PersonalDataExportService
     /**
      * @param  array<int, string>  $columns
      */
+    /**
+     * What they sent to have a schedule set up, in their own words, and what became of it. The pictures
+     * are named by what they were used for; the schedule has the ones it uses. One found by the address
+     * alone was never confirmed: somebody else may have typed it, and the network it came from is theirs.
+     */
+    private function setups(User $user, string $email): array
+    {
+        return SetupRequest::where('user_id', $user->id)->orWhere('email', $email)->orderBy('id')->get()
+            ->map(fn (SetupRequest $request) => [
+                'words' => $request->words,
+                'changes_not_taken' => $request->refused_words,
+                'pictures' => array_column($request->pictures ?? [], 'used_as'),
+                'language' => $request->language_code,
+                'timezone' => $request->timezone,
+                ...((int) $request->user_id === (int) $user->id ? ['ip_address' => $request->address] : []),
+                'status' => $request->status,
+                'role_id' => $request->role_id,
+                'asked_for_and_not_in_the_app' => $request->result['topics'] ?? [],
+                'created_at' => $request->created_at?->toIso8601String(),
+                'confirmed_at' => $request->confirmed_at?->toIso8601String(),
+            ])->all();
+    }
+
     private function rows(string $table, \Closure $where, array $columns): array
     {
         if (! Schema::hasTable($table)) {

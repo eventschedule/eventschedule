@@ -14,12 +14,15 @@ use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\PromoterLink;
 use App\Models\Role;
+use App\Models\SetupRequest;
+use App\Models\SetupTopic;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapArea;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
 use App\Services\Realtime\RealtimeTracker;
+use App\Services\Setups\SetupKeys;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +114,7 @@ class PageQueryScalingTest extends TestCase
         'admin realtime so far' => 11, // 8
         'admin blocked' => 18, // 15
         'admin copies' => 14,
+        'admin setups' => 18,
         'browse' => 18, // 15
         'browse other sites' => 21, // 18
         'api events' => 16, // 13
@@ -247,6 +251,13 @@ class PageQueryScalingTest extends TestCase
                     'first_seen_at' => now(), 'last_seen_at' => now(), 'status' => $status, 'markers' => ['layout', 'phrases'], 'copy_found_at' => now()]);
             }
 
+            // A request that waits, one that was made, and a topic of its own per round (/admin/setups).
+            foreach ([SetupRequest::HELD, SetupRequest::LIVE] as $status) {
+                $asked = SetupRequest::create(['email' => "asked{$i}{$status}@example.com", 'words' => 'A club', 'language_code' => 'en',
+                    'door' => 'words', 'status' => $status, 'role_id' => $this->venue->id]);
+                SetupTopic::create(['setup_request_id' => $asked->id, 'topic' => SetupKeys::TOPICS[$i % count(SetupKeys::TOPICS)]]);
+            }
+
             $this->createRecurringEvent($this->venue, ['name' => 'Weekly '.$i, 'creator_role_id' => $this->venue->id, 'days_of_week' => '0000100']);
 
             // A schedule of the owner's own: the sidebar, the dashboard and every page that lists
@@ -350,7 +361,7 @@ class PageQueryScalingTest extends TestCase
             'check-in stats',
             // The platform admin
             'admin dashboard', 'admin dashboard recent', 'admin dashboard growth', 'admin schedules', 'admin revenue', 'admin queue', 'admin realtime data',
-            'admin realtime trends', 'admin realtime so far', 'admin blocked', 'admin copies',
+            'admin realtime trends', 'admin realtime so far', 'admin blocked', 'admin copies', 'admin setups',
             // The API
             'api events', 'api schedules', 'api categories',
             // The marketing site's pages that list
@@ -453,6 +464,7 @@ class PageQueryScalingTest extends TestCase
             'admin realtime so far' => $asAdmin()->getJson(route('admin.realtime.so_far')),
             'admin blocked' => $asAdmin()->get(route('admin.blocked')),
             'admin copies' => $asAdmin()->get(route('admin.copies')),
+            'admin setups' => $asAdmin()->get(route('admin.setups')),
 
             'api events' => $api()->getJson('/api/events'),
             'api schedules' => $api()->getJson('/api/schedules'),

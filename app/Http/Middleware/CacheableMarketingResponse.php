@@ -113,6 +113,8 @@ class CacheableMarketingResponse
         // "Drop your flyer here" on the homepage (HomeFlyerController).
         'home_flyer.read',
         'home_flyer.keep',
+        // "Describe it", beside it (SetupRequestController).
+        'setup.send',
     ];
 
     /**

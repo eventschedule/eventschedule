@@ -7,6 +7,7 @@ use App\Models\EventPart;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Queries\Schedules\ListingTargets;
 use App\Utils\UrlUtils;
 
@@ -24,7 +25,7 @@ use App\Utils\UrlUtils;
  *   caller's curator schedules, each in the state it was in (keepAttachments()).
  *
  * Moved from App\Services\Events\Api\CarryOver, which did this at the API's door; keepAttachments()
- * is verbatim and reads auth()->user() as it did there.
+ * is verbatim, and asks for the signed-in person as it did there.
  */
 final class KeepUnsent
 {
@@ -32,9 +33,10 @@ final class KeepUnsent
 
     /**
      * @param  list<string>  $keep
+     * @param  ?User  $actor  who saves, for a save no request is signed in for (a job); the signed-in person otherwise
      * @return list<int> the schedules kept rather than named, whose answer the accept loop leaves alone
      */
-    public static function apply(EventFields $fields, Event $event, ?Role $currentRole, array $keep): array
+    public static function apply(EventFields $fields, Event $event, ?Role $currentRole, array $keep, ?User $actor = null): array
     {
         foreach ([
             'tickets' => [fn () => $event->tickets, fn (Ticket $ticket) => StoredRows::ticket($ticket)],
@@ -53,7 +55,7 @@ final class KeepUnsent
         }
 
         if ($currentRole && in_array('listing', $keep, true)) {
-            return self::keepAttachments($fields, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
+            return self::keepAttachments($fields, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true), auth()->user() ?? $actor);
         }
 
         return [];
@@ -86,7 +88,7 @@ final class KeepUnsent
      * owns, is the usual kind): without it the event ended up at both.
      */
     /** @return list<int> */
-    private static function keepAttachments(EventFields $fields, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): array
+    private static function keepAttachments(EventFields $fields, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers, ?User $actor): array
     {
         $listed = array_values((array) $fields->input('curators', []));
         $kept = [];
@@ -133,7 +135,7 @@ final class KeepUnsent
             }
         }
 
-        $visible = (new ListingTargets(auth()->user()))->availableEventSchedules()->pluck('id')->all();
+        $visible = (new ListingTargets($actor))->availableEventSchedules()->pluck('id')->all();
 
         foreach ($event->roles as $role) {
             if (! $role->isCurator() || $role->id === $currentRole->id || ! in_array($role->id, $visible)) {

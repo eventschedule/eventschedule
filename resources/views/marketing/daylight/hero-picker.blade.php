@@ -9,7 +9,8 @@
     tag() compares whole addresses (a schedule called "loginlounge" is not /login), covers sign-in
     because a social sign-in from there creates accounts, and runs as the link is pressed because
     a script may rewrite those links while the visitor types. The boxes for a link are GET forms, so
-    the pick goes with them as a hidden field and sending one counts as the press. With two headlines
+    the pick goes with them as a hidden field and sending one counts as the press. So does sending the
+    "Describe it" box (`es:described`, pages/daylight/describe.js), once the server has taken it. With two headlines
     or more, the page prints the default and a script right after it sets the pick's own (esHeroCopy).
 --}}
 @guest
@@ -101,6 +102,9 @@
                         clicked = true;
                         send('click');
                     };
+@if ($describe ?? null)
+                    document.addEventListener('es:described', pressed);
+@endif
                     document.addEventListener('click', function (e) {
                         if (e.target && e.target.closest && e.target.closest('a[href*="/sign_up"]')) {
                             pressed();

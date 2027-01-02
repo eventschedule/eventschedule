@@ -705,6 +705,24 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-finish-setups",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-setups",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "not_yet_run",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-prune-tool-handoffs",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -1576,6 +1594,24 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-finish-setups",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-setups",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-prune-tool-handoffs",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -2394,6 +2430,24 @@
                     },
                     {
                         "@object": "stdClass",
+                        "name": "app-finish-setups",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-setups",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
                         "name": "app-prune-tool-handoffs",
                         "expression": "0 * * * *",
                         "interval": 3600,
@@ -3186,6 +3240,24 @@
                     {
                         "@object": "stdClass",
                         "name": "app-prune-vendor-map-drafts",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-finish-setups",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-setups",
                         "expression": "0 * * * *",
                         "interval": 3600,
                         "row": null,

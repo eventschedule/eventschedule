@@ -13,6 +13,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleRefund;
+use App\Models\SetupRequest;
 use App\Models\SupportMessage;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
@@ -132,6 +133,9 @@ class AdminAlertService
         // Amber: a site serving a copy of the marketing pages (MarketingCopyWatch). Drains when
         // the operator marks it contacted or not a copy.
         'marketing_copies',
+        // Amber: somebody waits for the schedule they described, because the check was not sure
+        // (SetupScreen). Drains by the operator's answer, or after three days by itself (EndSetup).
+        'setups_held',
         'federation_flagged',
         'federation',
         'translation_suggestions',
@@ -460,6 +464,18 @@ class AdminAlertService
             'translation_suggestions' => fn () => $isNexus ? TranslationSuggestion::pending()->count() : 0,
 
             'blog_posts_held' => fn () => $isNexus ? BlogPost::heldForReview()->count() : 0,
+
+            'setups_held' => function () use ($isNexus) {
+                try {
+                    return $isNexus ? SetupRequest::where('status', SetupRequest::HELD)->count() : 0;
+                } catch (QueryException $e) {
+                    if ($e->getCode() !== '42S02') {
+                        report($e);
+                    }
+
+                    return 0;
+                }
+            },
         ];
     }
 
@@ -803,6 +819,7 @@ class AdminAlertService
             'mail_access_requests' => ['manage', 'mail-review', 'admin.mail_review', [], '#requests', 'amber', __('messages.mail_review')],
             'mail_flagged' => ['manage', 'mail-review', 'admin.mail_review', [], '#flagged', 'blue', __('messages.mail_review')],
             'marketing_copies' => ['manage', 'copies', 'admin.copies', [], '#copies', 'amber', __('messages.copies')],
+            'setups_held' => ['manage', 'setups', 'admin.setups', [], '#waiting', 'amber', __('messages.describe_admin_nav')],
             // ?status=flagged, not approved: the filter behind it repeats this row's own
             // count query, so the link lands on exactly the instances it counted rather
             // than on every approved install with those merely sorted to the top.

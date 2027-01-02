@@ -508,7 +508,7 @@ final class SaveEvent
     private function begin(SaveEventInput $input): array
     {
         if ($input->keep !== null && $input->event) {
-            return KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep);
+            return KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep, $input->actor);
         }
 
         return [];

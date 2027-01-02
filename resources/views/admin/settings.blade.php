@@ -712,6 +712,40 @@
             </form>
         </x-page-card>
 
+        {{-- "Describe it" on the homepage (App\Services\Setups\DescribeIt). Nexus only, and off until
+             somebody turns it on here. The edge keeps the homepage for ten minutes. --}}
+        @if ($describeItAvailable)
+        <x-page-card id="describe-it" class="scroll-mt-24" :title="__('messages.describe_it_title')" :lead="__('messages.describe_it_lead')">
+            <form method="POST" action="{{ route('admin.settings.update_describe_it') }}" class="{{ $formClass }}">
+                @csrf
+
+                <div class="page-form-fields">
+                    @if ($describeItNeedsKey)
+                    <x-page-notice tone="warn">{{ __('messages.describe_it_needs_key') }}</x-page-notice>
+                    @endif
+                    <div>
+                        <x-toggle name="describe_it" id="describe_it"
+                            :checked="old('describe_it', $describeIt)"
+                            :label="e(__('messages.describe_it_toggle'))"
+                            :help="e(__('messages.describe_it_toggle_help'))"
+                            :disabled="$demo" />
+                    </div>
+                    <div>
+                        <x-input-label for="describe_it_per_day" :value="__('messages.describe_it_per_day')" />
+                        <x-text-input id="describe_it_per_day" name="describe_it_per_day" type="number" min="0" max="{{ \App\Services\Setups\DescribeIt::MAX_PER_DAY }}"
+                            class="mt-1 block w-full sm:max-w-xs" :value="old('describe_it_per_day', $describeItPerDay)" :disabled="$demo" />
+                        <p class="sys-help">{{ __('messages.describe_it_per_day_help') }}</p>
+                        <x-input-error class="mt-2" :messages="$errors->get('describe_it_per_day')" />
+                    </div>
+                </div>
+
+                <div class="page-form-actions">
+                    <x-brand-button type="submit" data-quiet-until-change>{{ __('messages.save') }}</x-brand-button>
+                </div>
+            </form>
+        </x-page-card>
+        @endif
+
         {{-- The homepage's quotes (App\Services\Marketing\HomeQuotes). Nexus only: it serves the homepage they
              are printed on. A quote is shown with its schedule's own picture and page, under the
              person's name when the operator gives one (with their permission). --}}

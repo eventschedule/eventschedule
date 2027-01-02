@@ -11,6 +11,7 @@ final readonly class EmailedCodeInput
      * @param  string|null  $timezone  of the page the visitor is on
      * @param  string|null  $language  of the page the visitor is on; the visit's when the app has no such one
      * @param  string|null  $ip  the visitor's own address (Blocklist::address()), never the edge's
+     * @param  string|null  $homepage  the homepage it came from (users.hero_variant), for a form that stands on it
      */
     public function __construct(
         public string $email,
@@ -21,5 +22,6 @@ final readonly class EmailedCodeInput
         public ?string $language,
         public ?string $ip,
         public SignupArrival $arrival,
+        public ?string $homepage = null,
     ) {}
 }

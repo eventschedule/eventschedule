@@ -137,6 +137,8 @@ final class Subdomains
         'agenda-maker',
         'flyer',
         'flyer-maker',
+        'describe',
+        'setup',
         'event-flyer-maker',
         'event-landing-page',
         'eventbrite-alternative',

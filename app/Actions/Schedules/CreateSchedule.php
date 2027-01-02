@@ -4,6 +4,7 @@ namespace App\Actions\Schedules;
 
 use App\Models\GuestPageSetting;
 use App\Models\Role;
+use App\Models\User;
 use App\Queries\Schedules\ListingTargets;
 use App\Services\Admin\AuditService;
 use App\Services\Dashboard\SetupGuide;
@@ -100,7 +101,7 @@ final class CreateSchedule
             'page_design' => PageDesign::exists($request->input('page_design')) ? $request->input('page_design') : null,
         ]), GuestPageSetting::DEFAULTS));
 
-        if (! $role->email_verified_at) {
+        if (! $role->email_verified_at && ! $input->heldBack) {
             $role->sendEmailVerificationNotification();
         }
 
@@ -164,17 +165,8 @@ final class CreateSchedule
 
         $role->user_id = $user->id;
 
-        if (! config('app.hosted')) {
-            $role->email_verified_at = now();
-            if ($role->phone) {
-                $role->phone_verified_at = now();
-            }
-        } elseif ($role->email == $user->email) {
-            $role->email_verified_at = $user->email_verified_at;
-        }
-
-        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
-            $role->phone_verified_at = now();
+        if (! $input->heldBack) {
+            self::verifyContact($role, $user);
         }
 
         // As in update(): "Custom" is an empty select with two colours beside it, and the short
@@ -222,6 +214,23 @@ final class CreateSchedule
         GrantedNewSchedules::applyTo($role, $user);
 
         return $role;
+    }
+
+    /** What the account has proven of its own address and number holds for a schedule that uses them. */
+    private static function verifyContact(Role $role, User $user): void
+    {
+        if (! config('app.hosted')) {
+            $role->email_verified_at = now();
+            if ($role->phone) {
+                $role->phone_verified_at = now();
+            }
+        } elseif ($role->email == $user->email) {
+            $role->email_verified_at = $user->email_verified_at;
+        }
+
+        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
+            $role->phone_verified_at = now();
+        }
     }
 
     /** The account's pending choice cleared, and a first own schedule starts the setup guide: the new-schedule page's alone. */
@@ -315,6 +324,8 @@ final class CreateSchedule
             StoredFiles::store($file, $filename);
 
             $role->header_image_url = $filename;
+            // Theirs, and no built-in one: the column names those, and the fill put the upload's temporary name there.
+            $role->header_image = '';
 
             $role->save();
         }

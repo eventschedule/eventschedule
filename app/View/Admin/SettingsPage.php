@@ -12,6 +12,7 @@ use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\Stay22Service;
 use App\Services\Realtime\RealtimeTracker;
+use App\Services\Setups\DescribeIt;
 use App\Support\HomeSchedule;
 use App\Utils\MoneyUtils;
 
@@ -193,6 +194,10 @@ final class SettingsPage
             // The homepage's quotes: the nexus serves the homepage they are printed on.
             'homeQuotesAvailable' => (bool) config('app.is_nexus'),
             'homeQuoteRows' => $this->homeQuoteRows(),
+            'describeItAvailable' => DescribeIt::available(),
+            'describeIt' => DescribeIt::chosen(),
+            'describeItPerDay' => DescribeIt::perDay(),
+            'describeItNeedsKey' => blank(config('services.google.gemini_key')),
             'realtimeEnabled' => RealtimeTracker::enabled(),
             'realtimeOwnerView' => RealtimeTracker::ownerViewSetting(),
         ];

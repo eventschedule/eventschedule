@@ -2,19 +2,30 @@
 
 namespace App\Services\Accounts;
 
+use App\Actions\Setups\ForgetSetup;
 use App\Models\BackupJob;
+use App\Models\BoostCampaign;
+use App\Models\BoostPartner;
 use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\Role;
+use App\Models\SetupRequest;
 use App\Models\User;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Events\LinkRights;
+use App\Services\Marketing\HomeQuotes;
 use App\Services\Media\ImageUtils;
+use App\Services\Participants\ParticipantFiles;
+use App\Services\Promotions\BoostPartnerService;
 use App\Services\Ticketing\BuyersMail;
+use App\Services\VendorMaps\VendorMapImages;
+use App\Services\Venues\PlaceLookupService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Stripe\StripeClient;
 
 /**
  * What deleting an account does to everything AROUND the user row, before
@@ -86,15 +97,15 @@ class AccountDeletionService
         $this->attempt(fn () => $this->purgeRoleFiles($ownedRoleIds));
         // The venue map's address search keeps a venue's address and where it is, keyed by the
         // address itself and linked to nothing (place_lookups). A venue is often somebody's home.
-        $this->attempt(fn () => \App\Services\Venues\PlaceLookupService::forget(Role::whereIn('id', $ownedRoleIds ?: [0])->where('type', 'venue')->get()));
+        $this->attempt(fn () => PlaceLookupService::forget(Role::whereIn('id', $ownedRoleIds ?: [0])->where('type', 'venue')->get()));
         // A quote on the marketing homepage, and the name of the person who said it, are kept in
         // a Setting keyed to the schedule: they go with the schedules the account owned.
-        $this->attempt(fn () => \App\Services\Marketing\HomeQuotes::forget($ownedRoleIds));
+        $this->attempt(fn () => HomeQuotes::forget($ownedRoleIds));
         // The vendor maps' pictures and vendor photos, some of them on the public store: their
         // rows go by the same cascade, which runs no model event.
-        $this->attempt(fn () => \App\Services\VendorMaps\VendorMapImages::forgetSchedules($ownedRoleIds));
+        $this->attempt(fn () => VendorMapImages::forgetSchedules($ownedRoleIds));
         // Booking details' files and photos (private): their rows go by the same cascade.
-        $this->attempt(fn () => \App\Services\Participants\ParticipantFiles::forgetSchedules($ownedRoleIds));
+        $this->attempt(fn () => ParticipantFiles::forgetSchedules($ownedRoleIds));
         $this->attempt(fn () => $this->purgePhotos($user, $cascadingEventIds));
         $this->attempt(fn () => $this->forgetAccountRows($user));
         if ($this->addressIsProven($user)) {
@@ -127,18 +138,18 @@ class AccountDeletionService
     /** Runs one step; a failure is reported and the deletion goes on. */
     private function forgetBoostPartner(User $user): void
     {
-        $partner = \App\Models\BoostPartner::where('user_id', $user->id)->first();
+        $partner = BoostPartner::where('user_id', $user->id)->first();
         if (! $partner) {
             return;
         }
 
-        $service = app(\App\Services\Promotions\BoostPartnerService::class);
-        $partner->campaigns()->whereIn('status', \App\Models\BoostCampaign::PARTNER_OPEN_STATUSES)->each(
-            fn ($campaign) => $this->attempt(fn () => $service->stop($campaign, null, \App\Services\Promotions\BoostPartnerService::STOP_BY_PARTNER))
+        $service = app(BoostPartnerService::class);
+        $partner->campaigns()->whereIn('status', BoostCampaign::PARTNER_OPEN_STATUSES)->each(
+            fn ($campaign) => $this->attempt(fn () => $service->stop($campaign, null, BoostPartnerService::STOP_BY_PARTNER))
         );
 
         if ($partner->stripe_customer_id && config('services.stripe_platform.secret')) {
-            (new \Stripe\StripeClient(config('services.stripe_platform.secret')))->customers->delete($partner->stripe_customer_id);
+            (new StripeClient(config('services.stripe_platform.secret')))->customers->delete($partner->stripe_customer_id);
         }
 
         $partner->forceFill(['meta_token' => null, 'stripe_customer_id' => null, 'stripe_payment_method_id' => null])->save();
@@ -162,7 +173,7 @@ class AccountDeletionService
      *
      * @param  array<string, mixed>|null  $update  null deletes
      */
-    private function byIds(\Illuminate\Database\Query\Builder $query, ?array $update = null): void
+    private function byIds(Builder $query, ?array $update = null): void
     {
         $table = $query->from;
 
@@ -321,6 +332,10 @@ class AccountDeletionService
         // account and keep only a one-way hash, deleted by PrunePersonalData after 12 months, as
         // the privacy policy says. No foreign key reaches them.
         AudienceMailGuard::forgetFingerprints($user);
+
+        // What they sent to have a schedule set up, pictures included. What they asked for that the app
+        // does not do stays a count: its row loses the account with it (setup_topics.user_id).
+        SetupRequest::where('user_id', $user->id)->get()->each(ForgetSetup::everything(...));
     }
 
     /**
@@ -351,6 +366,9 @@ class AccountDeletionService
         foreach (['event_comments', 'event_photos', 'event_videos'] as $table) {
             $this->byIds(DB::table($table)->where('guest_email', $email), ['guest_email' => null]);
         }
+
+        // A schedule asked for from this address and never confirmed.
+        SetupRequest::where('email', $email)->get()->each(ForgetSetup::everything(...));
 
         // Support chats started from the marketing site before signing in (support_messages
         // cascade with their conversation). Not a selfhosted install's thread that gave the same

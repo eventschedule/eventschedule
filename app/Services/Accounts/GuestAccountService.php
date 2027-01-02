@@ -341,9 +341,12 @@ class GuestAccountService
      * account would be MADE, a new account where registration is closed, and off hosted an
      * account that waits for its owner (its set-password link is mailed instead).
      *
+     * @param  (\Closure(string): void)|null  $mail  sends the code in a mail of its own ("Describe it",
+     *                                               App\Services\Setups\SetupCodes)
+     *
      * @throws ValidationException under `email`
      */
-    public function sendSignInCode(string $email): void
+    public function sendSignInCode(string $email, ?\Closure $mail = null): void
     {
         $email = strtolower(trim($email));
         $existing = User::where('email', $email)->first();
@@ -364,7 +367,7 @@ class GuestAccountService
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         try {
-            Notification::route('mail', $email)->notifyNow(new SignupVerificationCode($code));
+            $mail ? $mail($code) : Notification::route('mail', $email)->notifyNow(new SignupVerificationCode($code));
         } catch (\Throwable $e) {
             report($e);
             throw ValidationException::withMessages(['email' => [__('messages.error_sending_code')]]);
@@ -431,7 +434,7 @@ class GuestAccountService
             'name' => mb_substr(trim($input->name), 0, 255) ?: Str::before($email, '@'),
             'timezone' => $input->timezone ?: 'UTC',
             'language_code' => is_valid_language_code($input->language) ? $input->language : ($input->arrival->language ?? 'en'),
-        ] + $input->arrival->attribution();
+        ] + ($input->homepage ? ['hero_variant' => $input->homepage] : []) + $input->arrival->attribution();
 
         if ($existing) {
             // A stub on hosted (off hosted refuseForSignIn() has already turned it away): the

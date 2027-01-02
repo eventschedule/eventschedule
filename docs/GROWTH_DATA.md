@@ -109,6 +109,7 @@ any two numbers.
 | `usage`, `boost`, `referrals`, `federation` | Install-wide | Recent months, as named |
 | `geography` | Same as the `schedules` rows | All time |
 | `hero_test` | Homepage visitors given a headline (nexus only), and EVERY account created carrying a current variant, with no verified or demo filter | Since `hero_test.reset_at`, all time when null |
+| `setup_requests` | Every "Describe it" request (nexus only), with no demo filter; one person may send several | `by_month`: 12 months. `topics`: all time |
 
 `meta.range_applies_to` lists the range-scoped sections. `meta.partial_month` names the month in
 progress: every month-keyed count for it is month-to-date.
@@ -411,10 +412,23 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
 - `referrals`: `by_status`, `created_by_month`.
 - `federation`: the selfhost installs that registered for federation, which is only a floor on
   selfhost installs. Fields: `by_status`, `active_30d`, `by_version`, `registered_by_month`.
+- `setup_requests`: "Describe it", the box on the homepage where people write what they need and the
+  schedule is set up for them. Null off the nexus; empty lists while nobody has used it.
+  - `by_month`: one row a month and `door` (which way in: `words` is the box), counted by the day the
+    request was sent: `sent`, `confirmed` (the address was confirmed, which is when an account exists),
+    `ready` (a schedule was made, the live ones included), `live` (the owner put it live), and how many stand at `held`
+    (waiting for the operator), `refused` or `failed` now.
+  - `topics`: what they asked for that the app does not do, one row a `topic` (our own keys,
+    `SetupKeys::TOPICS`; `other` is the rest): `requests` (each request counts once a topic),
+    `requests_30d`, and `want_mail`, how many ticked "mail me when it is there". It outlives the words,
+    which are deleted.
+  - Judge the box on `live` here and on all organizer signups in `daily`, not on `sent`: a request can
+    be an account that would have been made the ordinary way.
 - `hero_test`: the homepage headline A/B test (`App\Services\Marketing\HeroExperiment`), as the `/admin/growth`
   card shows it. Null off the nexus, and null if the test could not be evaluated.
   - `phase` is where the test stands:
-    - `baseline`: one headline only (from 2026-10-22), so nothing is being tested. It takes all
+    - `baseline`: one headline only (from 2026-10-22; `home_describe` while "Describe it" is switched
+      on, when the other homepage's key is absent here until it is off again), so nothing is being tested. It takes all
       the traffic, never becomes a candidate or a winner, and its `p_best` and `p_best_clicks`
       are 1 by definition; its counts are the baseline the next round is measured against;
     - `clicks`: learning, the traffic split still follows sign-up clicks;
@@ -714,6 +728,12 @@ created over the API or WhatsApp cannot carry a price.
   changelog below first.
 
 ## Changelog (`meta.schema_version`)
+
+- **35** (2027-01-01)
+  - **`setup_requests` is new:** the "Describe it" requests by month and door, and the topics they ask for.
+  - **`hero_test` can hold `home_describe`:** the homepage with the box at its top, a baseline of its own
+    while the switch is on. Its `clicks` count sending the box as well as a sign-up link. An account
+    made by confirming a request carries the key in `signups.hero_variant`, on any device.
 
 - **34** (2026-12-28)
   - **Guest-page views changed meaning:** `reach` (`page_views`, `views_*`, `event_page_views`) and

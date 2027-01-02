@@ -7,6 +7,7 @@
 @php
     $home = DaylightHome::data($discoverEvents);
     ['first' => $first, 'suffix' => $suffix, 'fees' => $fees, 'pro' => $pro] = $home;
+    $copy = $describe['copy'] ?? $hero['default'];
 @endphp
 <x-marketing-layout look="daylight" page="home">
     <x-slot name="title">{{ __('marketing.home_title') }}</x-slot>
@@ -18,6 +19,20 @@
     <x-slot name="headMeta">
         {{-- On a phone the cookie question covers the flyer box and the box for a link, so there it is
              asked once the page is moved. Nothing optional is set until it is answered. --}}
+@if ($describe)
+        {{-- The same with "Describe it" on the page, whose script says when somebody is writing
+             (describe.js): the keyboard moves the page, and the question would cover the box. --}}
+        <script {!! nonce_attr() !!}>
+            document.documentElement.classList.add('first-look');
+            window.addEventListener('scroll', function () {
+                var page = document.documentElement.classList;
+                if (window.scrollY > 40 && !page.contains('describing')) {
+                    page.remove('first-look');
+                }
+            }, { passive: true });
+        </script>
+        @vite(['resources/css/describe-box.css', 'resources/js/pages/daylight/describe.js'])
+@else
         <script {!! nonce_attr() !!}>
             document.documentElement.classList.add('first-look');
             window.addEventListener('scroll', function moved() {
@@ -27,6 +42,7 @@
                 }
             }, { passive: true });
         </script>
+@endif
         @include('marketing.daylight.hero-picker')
     </x-slot>
 
@@ -40,12 +56,16 @@
 </div>
 @endforeach
 </div>
+@if ($describe)
+<div class="mine" aria-hidden="true" data-mine><img class="mine-pic" alt="" hidden data-flyer-picture></div>
+@else
 <div class="mine" aria-hidden="true" data-mine><x-daylight.squares in pale tone="blue" lit="2,2 -2,3" /><small><span>On the wall</span><span>This week</span></small><b data-claim-name>Your name</b><span class="mono"><span data-claim-slug>your-name</span><wbr>{{ $suffix }}</span><img class="mine-pic" alt="" hidden data-flyer-picture></div>
+@endif
 <div class="wrap hero-say">
-<h1><span class="kick">Free event calendar</span> <span data-hero="l1">{{ $hero['default']['line1'] }}</span> <br><span class="lit" data-hero="l2">{{ $hero['default']['line2'] }}</span></h1>
-<p class="lead" data-hero="sub">{{ $hero['default']['subtitle'] }}</p>
+<h1><span class="kick">Free event calendar</span> <span data-hero="l1">{{ $copy['line1'] }}</span> <br><span class="lit" data-hero="l2">{{ $copy['line2'] }}</span></h1>
+<p class="lead" data-hero="sub">{{ $copy['subtitle'] }}</p>
 </div>
-@if (count($hero['variants']) > 1)
+@if (count($hero['variants']) > 1 && ! $describe)
 <script {!! nonce_attr() !!}>
     (function (copy) {
         copy && [['l1', 'line1'], ['l2', 'line2'], ['sub', 'subtitle']].forEach(function (at) {
@@ -55,6 +75,11 @@
 </script>
 @endif
 <div class="wrap hero-do">
+@if ($describe)
+@include('marketing.daylight.describe')
+<div data-flyer-way hidden>
+<button class="back" type="button" data-door-back>Back to describing it</button>
+@endif
 <div class="dropin needs-scripts" data-dropin data-has="nothing">
 <x-daylight.squares lit="1,3 -6,1 5,0" />
 <label class="drop-slot" for="flyer" data-drop-slot>
@@ -91,6 +116,9 @@
 </div>
 <p class="drop-kept" data-flyer-kept hidden>AI reads your flyer. We do not save the picture until you press Claim it free, and we delete it within three hours if you do not create an account.</p>
 </form>
+@if ($describe)
+</div>
+@endif
 </div>
 <div class="wrap" id="your-page" style="position: relative; z-index: 2; margin-top: 26px">
 <div class="sitebox">

@@ -572,6 +572,10 @@
             config('services.openai.api_key') ? 'OpenAI' : null,
         ]));
 
+        // "Describe it", the box on the homepage: said only while it can be used. Its times are
+        // App\Console\Commands\PruneSetups's.
+        $describesSetups = \App\Services\Setups\DescribeIt::on();
+
         // The map of venues on a schedule page (App\Services\Venues\VenueMap) uses two services, and an
         // operator may point them at different providers, so each is named from its own helper
         // and only where this install has it set: map_lookup() is the address search our servers
@@ -804,6 +808,9 @@
                                                     <li><strong>Buying, booking and RSVPs:</strong> the name, email address, and phone number if the organizer asks for one, answers to the organizer's questions, what was bought or booked, and whether it was paid. Card details are entered with the payment provider and never reach us; for a ticket paid in installments we keep the card type and its last four digits.</li>
                                                     <li><strong>Following and email lists:</strong> which schedules you follow. For a schedule's email sign-up: the address and name, the page language, the IP address it was entered from and the time it was confirmed, which are the record of your consent. For updates about a single event, asked for without an account: the email address you enter, the IP address it came from, and the language of the page. Schedule newsletters record whether each one was opened and which links were clicked.</li>
                                                     <li><strong>What you send us:</strong> support chat messages, with the page you wrote from and your country; and comments, photos and videos you post to events. If you run your own copy of Event Schedule and ask us a question from its Support page: the message, your name, the reply address you give, your site's address, its Event Schedule and PHP versions and your language, and the system details and error logs you choose to attach after reviewing them.</li>
+                                                    @if ($describesSetups)
+                                                    <li><strong>A schedule you ask us to set up:</strong> the words and pictures you send from the box on our homepage, and what you later ask us to change; your email address, language and time zone, and the IP address it was sent from; what was made of it; and what you asked for that the app cannot do yet.</li>
+                                                    @endif
                                                     <li><strong>Paid plans:</strong> billing is handled by Stripe, and we keep the card type, its last four digits, and the history of your plan. For fraud prevention we also keep the identifier Stripe gives the card used at checkout (its fingerprint, not the card number), to recognise one card behind several accounts; it is kept while your account exists, and when the account is deleted it is kept for 12 months more only as a one-way hash, so the same card can still be recognised, and then deleted.</li>
                                                     <li><strong>How you found us:</strong> when you create an account, the page you first landed on, the site that sent you and any campaign tags, if you allowed marketing cookies or signed up in the same visit. If you came through the sign-up or sign-in button on our homepage, also which headline the homepage was showing.</li>
                                                     <li><strong>Security records:</strong> while you are signed in, your session with its IP address and browser; a log of sensitive actions on your account with the IP address and browser, kept for 90 days; and the IP address your account was created from, kept for 90 days. If an account is blocked for abuse, its email address, and where the operator chooses its email domain, the IP address it was created from or the country that address is in, go on a list that refuses new accounts. When an account is created, the email address, the IP address and the country worked out from it are checked against that list; the country is not stored.</li>
@@ -874,6 +881,9 @@
                                             @case('ai-features')
                                                 <p>
                                                     Some features send content to an AI provider to do their job: reading an event from text or a flyer image that someone pastes or uploads, including events visitors submit to a schedule that accepts submissions, or from the text of a web page whose link a schedule's editor pastes; translating a schedule's and its events' text into other languages; writing event descriptions and email text when asked to; generating images; and drawing a market's or fair's vendor map from photos its organizer uploads. Those photos can show people at the market: they are kept privately, seen only by the schedule's editors, and deleted within a day, except the photos the organizer chooses to keep as the picture to draw the map over (the map's own, and one in each layout of the map they save), which are kept until they remove that picture or that layout, and are shown to visitors of the map only if the organizer turns that on.
+                                                    @if ($describesSetups)
+                                                        <span id="describe-it"></span>When you ask us on the homepage to set up your schedule, Google (Gemini) reads your words and pictures: first to check that the request is safe to act on, then to make the schedule, which only you can see until you put it live. Do not send pictures you would not want read this way. A request the check is not sure about is read by a person.
+                                                    @endif
                                                     @if ($aiProviders)
                                                         On this service the provider is {{ implode(' or ', $aiProviders) }}, depending on the feature.
                                                     @endif
@@ -1127,6 +1137,10 @@
                                                         </thead>
                                                         <tbody>
                                                             @foreach ([
+                                                                ...($describesSetups ? [
+                                                                    ['What you send when you ask us to set up your schedule', '3 days if you never confirm your address, 7 days if no schedule was made. Otherwise the pictures 30 days and all the rest 90 days after the last change you asked for. The schedule is yours and stays. What the app could not do is then only counted, without you'],
+                                                                    ['That you asked to be emailed when something is added', 'Until that email is sent, 12 months, or until you delete your account'],
+                                                                ] : []),
                                                                 ['Your account, and the schedules and events you publish', 'Until you delete them, or your account'],
                                                                 ['Sales, bookings and RSVPs', 'As long as the organizer keeps them. When an organizer deletes one, the buyer\'s name, email, phone and answers are removed 30 days later; the amounts stay in their books.'],
                                                                 ['Email sign-ups that were never confirmed', '30 days after the last confirmation email'],

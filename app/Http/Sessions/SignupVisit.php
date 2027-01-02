@@ -22,7 +22,8 @@ final class SignupVisit
     /** What only the sign-up form reads, and so only it uses up. */
     private const SIGN_UP = ['referral_code', 'signup_arrival_intent', HeroExperiment::SESSION_KEY, 'pending_follow_consent_dismissed', 'sms_token'];
 
-    public static function read(Request $request): SignupArrival
+    /** @param  string|null  $homepage  which homepage it was, where the visit itself does not say */
+    public static function read(Request $request, ?string $homepage = null): SignupArrival
     {
         // The browser-written es_attribution cookie, always last. Marketing HTML is served from the
         // CDN for anonymous visitors, so on that path there is no server session and no consented
@@ -37,7 +38,7 @@ final class SignupVisit
             referrerUrl: session('utm_referrer_url') ?? $request->cookie('utm_referrer_url') ?? $client['utm_referrer_url'],
             landingPage: session('utm_landing_page') ?? $request->cookie('utm_landing_page') ?? $client['utm_landing_page'],
             language: is_valid_language_code($language) ? $language : null,
-            heroVariant: CaptureUtmParameters::heroVariant($request),
+            heroVariant: CaptureUtmParameters::heroVariant($request) ?? $homepage,
             referralCode: session('referral_code') ?? $client['referral_code'],
             intent: signup_intent_from_session(),
             arrivalIntent: arrival_intent_from_session(),

@@ -269,17 +269,19 @@ final class Aurora
      */
     public function css(string $selector): string
     {
-        $vars = function (string $mode): string {
-            $t = $this->tokens($mode);
-            $out = '--aurora-ground:'.self::triplet($t['ground']).';';
-            foreach ($t['lights'] as $i => $light) {
-                $out .= '--aurora-c'.$i.':'.self::triplet($light).';';
-            }
+        return $selector.'{'.$this->vars('light').'}:where(.dark) '.$selector.'{'.$this->vars('dark').'}';
+    }
 
-            return $out.'--aurora-a:'.$t['alpha'].';--aurora-grain:'.$t['grain'].';';
-        };
+    /** One mode's properties alone, for what is drawn in the page's mode whatever is around it. */
+    public function vars(string $mode): string
+    {
+        $t = $this->tokens($mode);
+        $out = '--aurora-ground:'.self::triplet($t['ground']).';';
+        foreach ($t['lights'] as $i => $light) {
+            $out .= '--aurora-c'.$i.':'.self::triplet($light).';';
+        }
 
-        return $selector.'{'.$vars('light').'}:where(.dark) '.$selector.'{'.$vars('dark').'}';
+        return $out.'--aurora-a:'.$t['alpha'].';--aurora-grain:'.$t['grain'].';';
     }
 
     /**

@@ -68,13 +68,14 @@ final class RobotsTxt
      *    (the POST acts), but it still names an address and has no business in an index.
      *  - /agenda-maker/start/{token} and /flyer-maker/start/{token}: a free tool's hand-over of
      *    what was typed to Publish, and /flyer-maker/image/{token}, the flyer it hands over.
+     *  - /setup/{secret}: what a visitor asked us to set up, in their own words.
      *
      * Not on a schedule's own host. There /feedback/ is also where an event slugged "feedback"
      * lives (/feedback/{id}, /feedback/{id}/{date}), so the feedback page's own noindex is what
      * covers it. The other two never reach their pages there: the schedule's /{slug}/{id} route
      * answers first.
      */
-    private const APP_SECRET_PATHS = ['/feedback/', '/schedule-transfer/', '/user/unsubscribe', '/agenda-maker/start/', '/flyer-maker/start/', '/flyer-maker/image/'];
+    private const APP_SECRET_PATHS = ['/feedback/', '/schedule-transfer/', '/user/unsubscribe', '/agenda-maker/start/', '/flyer-maker/start/', '/flyer-maker/image/', '/setup/'];
 
     /**
      * The checkout, payment and gift-card return pages under a schedule's own address, each with

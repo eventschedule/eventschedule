@@ -330,19 +330,7 @@ final class GuestTheme
      */
     public function paletteCss(string $palette): string
     {
-        [$mode, $stage, $raised, $well, $ink, $ink2, $ink3] = self::PALETTES[$palette] ?? PageDesign::paletteOf($palette);
-        $grounds = [$stage, $raised, $well];
-        $darker = $mode === 'light';
-        $fix = fn (string $c, float $r) => ColorUtils::shiftUntil($c, $grounds, $darker, $r) ?? ($darker ? '#111111' : '#f5f5f5');
-        $tokens = [
-            '--gk-stage' => $stage,
-            '--gk-stage-raised' => $raised,
-            '--gk-stage-well' => $well,
-            '--gk-stage-ink' => $fix($ink, 7.0),
-            '--gk-stage-ink-2' => $fix($ink2, 5.5),
-            '--gk-stage-ink-3' => $fix($ink3, 4.5),
-            '--es-accent-readable' => $fix($darker ? $this->readable : $this->readableDark, 4.5),
-        ];
+        [$mode, $tokens] = $this->paletteTokens($palette);
 
         // Only in the palette's own brightness: a visitor whose first page set the other one keeps
         // it (theme-script, es_gp_mode), and this schedule then shows its automatic colours.
@@ -350,7 +338,43 @@ final class GuestTheme
         // it, must be able to overrule a palette as it overrules the automatic colours.
         $selector = $mode === 'dark' ? ':where(html.dark) body' : ':where(html:not(.dark)) body';
 
-        return $selector.' { '.implode(' ', array_map(fn ($k, $v) => $k.': '.$v.';', array_keys($tokens), $tokens)).' }';
+        return $selector.' { '.self::declarations($tokens).' }';
+    }
+
+    /** @return array{0: string, 1: array<string, string>} the palette's mode and its tokens */
+    private function paletteTokens(string $palette): array
+    {
+        [$mode, $stage, $raised, $well, $ink, $ink2, $ink3] = self::PALETTES[$palette] ?? PageDesign::paletteOf($palette);
+        $grounds = [$stage, $raised, $well];
+        $darker = $mode === 'light';
+        $fix = fn (string $c, float $r) => ColorUtils::shiftUntil($c, $grounds, $darker, $r) ?? ($darker ? '#111111' : '#f5f5f5');
+
+        return [$mode, [
+            '--gk-stage' => $stage,
+            '--gk-stage-raised' => $raised,
+            '--gk-stage-well' => $well,
+            '--gk-stage-ink' => $fix($ink, 7.0),
+            '--gk-stage-ink-2' => $fix($ink2, 5.5),
+            '--gk-stage-ink-3' => $fix($ink3, 4.5),
+            '--es-accent-readable' => $fix($darker ? $this->readable : $this->readableDark, 4.5),
+        ]];
+    }
+
+    /**
+     * What a schedule's page is drawn with in one mode, as declarations for an element that is drawn
+     * that way whatever is around it: a small copy of the page in a page of ours.
+     */
+    public function drawnCss(string $mode, ?string $palette): string
+    {
+        [$light, $dark] = $this->tokens();
+
+        return self::declarations(($palette ? $this->paletteTokens($palette)[1] : []) + ($mode === 'dark' ? $dark : []) + $light);
+    }
+
+    /** @param  array<string, string>  $tokens */
+    private static function declarations(array $tokens): string
+    {
+        return implode(' ', array_map(fn ($name, $value) => $name.': '.$value.';', array_keys($tokens), $tokens));
     }
 
     /**
@@ -441,11 +465,10 @@ final class GuestTheme
     public function css(string $selector = 'body'): string
     {
         [$light, $dark] = $this->tokens();
-        $body = fn (array $tokens) => implode(' ', array_map(fn ($name, $value) => $name.': '.$value.';', array_keys($tokens), $tokens));
 
         // :where(.dark) carries no weight, so the dark rule outranks the light one only by coming
         // second, and an owner's own `body { --es-accent: ... }`, printed later, outranks both.
-        return $selector.' { '.$body($light).' }'."\n".':where(.dark) '.$selector.' { '.$body($dark).' }';
+        return $selector.' { '.self::declarations($light).' }'."\n".':where(.dark) '.$selector.' { '.self::declarations($dark).' }';
     }
 
     /**
@@ -457,6 +480,6 @@ final class GuestTheme
     {
         [, $dark] = $this->tokens();
 
-        return $selector.' { '.implode(' ', array_map(fn ($name, $value) => $name.': '.$value.';', array_keys($dark), $dark)).' }';
+        return $selector.' { '.self::declarations($dark).' }';
     }
 }

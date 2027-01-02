@@ -28,7 +28,7 @@ class HeroExperimentTest extends TestCase
         $this->assertArrayHasKey(HeroExperiment::DEFAULT, HeroExperiment::VARIANTS);
 
         // The round waiting to go live is held to the same rules now, not when it is switched on.
-        foreach (HeroExperiment::VARIANTS + HeroExperiment::NEW_PAGE_ROUND as $key => $copy) {
+        foreach (HeroExperiment::VARIANTS + HeroExperiment::DESCRIBE + HeroExperiment::NEW_PAGE_ROUND as $key => $copy) {
             // Its words, and for a page round the homepage it shows (none is today's).
             $this->assertSame(['line1', 'line2', 'subtitle'], array_slice(array_keys($copy), 0, 3), $key);
             $this->assertSame([], array_diff(array_keys($copy), ['line1', 'line2', 'subtitle', 'page']), $key);

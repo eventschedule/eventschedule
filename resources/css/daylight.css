@@ -388,7 +388,7 @@ html.dark .es.green .blue{color:#63d8a8}
 @media (max-width:1240px){:where(.es) .nav-in{gap:18px}:where(.es) .nav-links{gap:0}:where(.es) .nav-links a{padding:0 10px}:where(.es) .nav-end{gap:2px}:where(.es) .nav-end a:not(.btn){padding:0 9px}}
 :where(.es) .nav-links a:hover{color:var(--ink);background:var(--soft)}
 :where(.es) .nav-links a[aria-current]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
-:where(.es) .nav-end{margin-left:auto;display:flex;align-items:center;gap:6px}
+:where(.es) .nav-end{margin-inline-start:auto;display:flex;align-items:center;gap:6px}
 :where(.es) .nav-end a:not(.btn){display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:9px;font-size:16px;font-weight:500;color:var(--ink2)}
 :where(.es) .nav-end a:not(.btn):hover{color:var(--ink);background:var(--soft)}
 :where(.es) .icon-btn{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:9px;background:none;color:var(--ink2);cursor:pointer}

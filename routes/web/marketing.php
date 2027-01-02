@@ -6,6 +6,8 @@ use App\Http\Controllers\DocsController;
 use App\Http\Controllers\HomeFlyerController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\SetupProgressController;
+use App\Http\Controllers\SetupRequestController;
 use App\Http\Controllers\ToolHandoffController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -221,6 +223,8 @@ if (config('app.is_nexus')) {
         // keeps nothing, and keeping one is the button that makes the page real.
         Route::post('/flyer/read', [HomeFlyerController::class, 'read'])->name('home_flyer.read')->withoutMiddleware(ValidateCsrfToken::class);
         Route::post('/flyer/keep', [HomeFlyerController::class, 'keep'])->name('home_flyer.keep')->withoutMiddleware(ValidateCsrfToken::class);
+        // "Describe it" on the homepage (SetupRequestController), on the same terms.
+        Route::post('/describe/send', [SetupRequestController::class, 'send'])->name('setup.send')->withoutMiddleware(ValidateCsrfToken::class);
         // A comparison or replacement page with no click in 26 weeks is a 301 to its hub, /compare
         // or /replace, which still sets that competitor or tool beside the app (2026-12-10).
         Route::get('/eventbrite-alternative', [ComparisonController::class, 'competitor'])->defaults('competitor', 'eventbrite')->name('marketing.compare_eventbrite');
@@ -617,6 +621,23 @@ if (config('app.is_nexus')) {
         ->name('flyer_maker.image')
         ->middleware(['app_subdomain', 'auth', 'throttle:120,1,flyer_maker_image'])
         ->where('token', '[A-Za-z0-9]{40}');
+
+    // What became of a request sent from "Describe it" (SetupRequestController): its page, found by
+    // the secret in the address, and what can be done on it. On the app's host, where the visitor is
+    // signed in once their address is confirmed.
+    Route::prefix('/setup/{secret}')->name('setup.')->where(['secret' => '[A-Za-z0-9]{40}'])->middleware('app_subdomain')->group(function () {
+        Route::get('/', [SetupRequestController::class, 'show'])->name('show')->middleware('throttle:120,1,setup_show');
+        Route::get('/picture/{picture}', [SetupRequestController::class, 'picture'])->name('picture')->where('picture', 'p[0-9]{1,2}')->middleware('throttle:240,1,setup_picture');
+        Route::post('/confirm', [SetupRequestController::class, 'confirm'])->name('confirm')->middleware('throttle:60,1,setup_confirm');
+        Route::post('/again', [SetupRequestController::class, 'again'])->name('again')->middleware('throttle:60,1,setup_again');
+        Route::get('/now', [SetupProgressController::class, 'now'])->name('now')->middleware('throttle:240,1,setup_now');
+        Route::post('/live', [SetupProgressController::class, 'live'])->name('live')->middleware('throttle:60,1,setup_live');
+        Route::post('/change', [SetupProgressController::class, 'change'])->name('change')->middleware('throttle:60,1,setup_change');
+        Route::post('/undo', [SetupProgressController::class, 'undo'])->name('undo')->middleware('throttle:60,1,setup_undo');
+        Route::post('/tell', [SetupProgressController::class, 'tell'])->name('tell')->middleware('throttle:60,1,setup_tell');
+        // Through the sign-in page and back, for an account that does not come in with a mailed code.
+        Route::get('/sign-in', [SetupRequestController::class, 'signIn'])->name('sign_in')->middleware('auth');
+    });
 } else {
     // Non-nexus: redirect marketing URLs to home (/events) or login
     Route::get('/', fn () => redirect()->route('login'));

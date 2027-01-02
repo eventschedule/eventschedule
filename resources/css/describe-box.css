@@ -1,0 +1,121 @@
+/*
+ * "Describe it", the box at the top of the homepage (marketing/daylight/describe) and the two other
+ * ways under it. Loaded only while it is switched on (App\Services\Setups\DescribeIt). Every colour
+ * and typeface is daylight.css's.
+ */
+.rich .hero{padding-top:116px}
+.rich .hero h1{font-size:clamp(40px,4.9vw,70px)}
+.es h1 .kick{margin-bottom:12px}
+.rich .hero .lead{max-width:680px;margin-top:16px}
+/* the walls of pictures go quiet while somebody writes */
+.corridor{transition:opacity .5s}
+.hero:has(.setbox :is(textarea,input):focus) .corridor{opacity:.38}
+.hero:has(.setbox :is(textarea,input):focus) .corridor *{animation-play-state:paused}
+/* The cookie question waits for the first move here at every width: it would cover the two other ways. */
+html.first-look [data-cookie-consent]{display:none}
+/* The one poster on the wall that is theirs: there once they have added a picture (describe.js). */
+.es .hero>.mine:not(.up){display:none}
+.es .setbox{position:relative;isolation:isolate;max-width:none;margin:32px 0 0;padding:14px;border-radius:30px;text-align:left;color:#fff;background:var(--login);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 46px 72px -34px rgba(20,60,200,.75);transition:box-shadow .2s}
+.setbox>.sq{--u:72px;--t:-34px;--o1:.13;--o2:.12;height:100%}
+.paper{position:relative;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 18px 30px -18px rgba(3,10,60,.55)}
+.setbox:focus-within .paper:has(textarea:focus){box-shadow:0 0 0 3px #a9d4ff,0 18px 30px -18px rgba(3,10,60,.55)}
+.es .paper textarea{display:block;width:100%;min-height:106px;padding:22px 26px 8px;border:0;border-radius:18px;outline:0;background:none;color:var(--ink);font:500 22px/1.45 "Red Hat Text",Inter,sans-serif;letter-spacing:-.01em;resize:none;overflow:auto;box-shadow:none}
+/* the box grows with its words, with no script where the browser can (describe.js does it elsewhere) */
+@supports (field-sizing:content){.es .paper textarea{field-sizing:content;max-height:330px}}
+.es .paper textarea::placeholder{color:var(--ink3)}
+.es .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:6px 26px 4px;list-style:none}
+.es .thumbs li{position:relative;animation:land .26s cubic-bezier(.2,.8,.3,1.15) both;animation-delay:calc(var(--n,0)*50ms)}
+@keyframes land{from{opacity:0;transform:scale(.7)}}
+.es .thumbs img{display:block;width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line2)}
+.es .thumbs button{position:absolute;top:-10px;inset-inline-end:-10px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer}
+.es .thumbs button::after{content:"";position:absolute;inset:-8px}
+.tools{display:flex;align-items:center;gap:8px 18px;min-height:60px;padding:6px 14px 10px}
+.add{flex:none;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 14px 0 12px;border-radius:10px;font-size:16px;font-weight:600;color:var(--link);cursor:pointer}
+.add:hover{background:var(--tint)}
+.es .paper input:focus-visible+.add{outline:3px solid var(--link);outline-offset:2px}
+.try,.helps{min-width:0;margin-left:auto;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink2)}
+.try>span,.helps>span{white-space:nowrap}
+.tries{display:flex;gap:8px}
+.es .tryit{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 15px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font:500 15px/1 "Red Hat Text",Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.es .tryit:hover{border-color:var(--ink3)}
+.stack{display:flex;margin-left:-5px}
+.es .stack img{width:24px;height:24px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 2px var(--card)}
+.es .stack img+img{margin-left:-9px}
+.helps{display:none}
+.setbox.has .helps{display:flex}.setbox.has .try{display:none}
+.es .helps ul{display:flex;gap:4px 14px;margin:0;padding:0;list-style:none}
+.helps li{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);white-space:nowrap}
+/* an empty square that becomes a tick in its own place, so the words beside it stay still */
+.es .helps svg{flex:none;width:16px;height:16px;padding:2.5px;border-radius:5px;color:transparent;box-shadow:inset 0 0 0 1.5px var(--ink3);transition:background-color .18s,color .12s .08s,box-shadow .18s}
+.helps li.on{color:var(--ok)}
+.es .helps li.on svg{background:var(--ok);color:var(--card);box-shadow:none}
+.dropped{position:absolute;inset:0;display:none;place-content:center;gap:4px;text-align:center;border-radius:18px;background:var(--card)}
+.dropped::after{content:"";position:absolute;inset:10px;border:2px dashed var(--accent);border-radius:12px}
+.dropped b{font:800 28px/1.2 "Red Hat Display",sans-serif;letter-spacing:-.03em}.dropped span{color:var(--ink2)}
+.setbox.over .dropped{display:grid}
+.setbox.over{box-shadow:0 0 0 6px color-mix(in srgb,var(--glow-a) 32%,transparent),0 46px 72px -34px rgba(20,60,200,.75)}
+.send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-top:12px}
+.es .send input{width:100%;height:60px;padding:0 22px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:500 18px/1.2 "Red Hat Text",Inter,sans-serif;box-shadow:none}
+.es .send input:focus{outline:3px solid #a9d4ff;outline-offset:0}
+.es .send input::placeholder{color:var(--ink3)}
+.es .btn.white{min-height:60px;padding:0 30px;border-radius:14px;background:#fff;color:#1b46cf;font-size:18px;box-shadow:0 14px 24px -14px rgba(3,10,50,.8)}
+.es .btn.white:hover{background:#eaf1ff}
+.es .setbox .btn:focus-visible{outline-color:#fff}
+.es .small{padding:12px 10px 2px;font-size:15px;line-height:1.4;color:#fff}
+.es .oops{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#fff;color:#8f2f06;font-size:16px;font-weight:600}
+/* the two other ways: in view, and quiet */
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;text-align:left}
+
+.es .door{display:block;width:100%;padding:12px 20px 13px;text-align:left;font-family:inherit;line-height:1.35;cursor:pointer;border:1px solid var(--line2);border-radius:16px;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);transition:border-color .15s}
+.es .door:hover{border-color:var(--link)}
+.door b{display:block;font-size:17px}.door span{font-size:15px;color:var(--ink2)}
+.es .back{display:block;min-height:44px;margin:26px 0 -34px;padding:0;border:0;background:none;color:var(--link);font:600 16px/1 "Red Hat Text",sans-serif;cursor:pointer}
+.es .back:hover{text-decoration:underline;text-underline-offset:4px}
+/* sending: nothing they wrote leaves, nothing moves, the button says it */
+.es .setbox[aria-busy=true] :is(.add,.try,.helps,.thumbs button){visibility:hidden}
+.es .setbox[aria-busy=true] :is(textarea,.to input){color:var(--ink2)}
+.es .btn.white{position:relative}
+.es .setbox[aria-busy=true] .btn.white{color:transparent;cursor:default}
+.beats{position:absolute;inset:0;display:none;place-content:center;grid-auto-flow:column;gap:7px}
+.setbox[aria-busy=true] .beats{display:grid}
+.beats i{width:11px;height:11px;border-radius:3.5px;background:#1b46cf;animation:beat .6s ease-in-out infinite alternate}
+.beats i:nth-child(2){animation-delay:.2s}.beats i:nth-child(3){animation-delay:.4s}
+@keyframes beat{from{opacity:.25}to{opacity:1}}
+.es .still{padding:12px 10px 0;font-size:15px;font-weight:600;color:#fff}
+.es [data-setbox-captcha]:not(:empty){margin-top:12px}
+
+@media (max-width:1100px){.try>span{display:none}}
+@media (max-width:640px){
+  .page.rich main>section.hero{padding-top:92px!important}
+  .rich .hero h1{font-size:clamp(33px,9.3vw,40px)}
+  .es h1 .kick{margin-bottom:8px;font-size:16px}
+  .rich .hero .lead{margin-top:12px;font-size:17px;line-height:1.42}
+  .es .setbox{margin-top:20px;padding:10px;border-radius:24px}
+  .setbox>.sq{--u:54px}
+  .paper,.es .paper textarea{border-radius:16px}
+  .es .paper textarea{min-height:92px;padding:16px 18px 4px;font-size:18px}
+  .es .thumbs{padding-inline:18px}.es .thumbs img{width:58px;height:58px}
+  .tools{flex-wrap:wrap;gap:0 10px;padding:2px 8px 10px}
+  .try{flex:1 0 100%;margin:0}
+  .tries{overflow-x:auto;margin-inline:-8px;padding-inline:8px;scrollbar-width:none}
+  .es .tryit{padding:0 12px}
+  .stack{display:none}
+  .helps{flex:1 0 100%;flex-wrap:wrap;gap:2px 10px;margin:0;padding:2px 10px 4px}
+  .helps>span{display:none}.es .helps ul{flex-wrap:wrap;gap:2px 11px}.helps li{font-size:14px}
+  .send{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+  .setbox:not(.has) .to{display:none}
+  .es .send input,.es .btn.white{height:54px;min-height:54px}
+  .es .small{padding:10px 8px 2px;font-size:14px}
+  .doors{gap:10px;margin-top:12px}
+  .es .door{display:grid;place-items:center;min-height:52px;padding:6px 8px;text-align:center}
+  .door b{font-size:16px}.door span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .es .thumbs li,.beats i{animation:none}
+  .corridor,.es .helps svg{transition:none}
+}
+
+.es .helps.no-boxes svg{display:none}
+.helps.no-boxes li.on{color:var(--ink2)}
+/* the box has the one blue button of the first screen; past it the header's leads back to it */
+.es:has([data-setbox]:not([hidden])) .nav-end .btn.go.sm:not(.is-back){background:var(--card);border-color:var(--line2);color:var(--ink);box-shadow:none}
